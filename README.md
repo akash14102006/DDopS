@@ -1,74 +1,136 @@
-# DDopS
+![DDopS — Trace a failure back to the request](docs/ddops.svg)
 
-**Team DDopS · R.M.K Engineering College**  
+<div align="center">
+
+**Team DDopS** · R.M.K Engineering College<br>
 Shaastra 2027 · IIT Madras × FedEx · Self-Healing Platform Hackathon
 
-A failed sign-in can be an expected rejection or the first symptom of an outage. DDopS lets a reviewer start with a live request, inspect its trace and check the model’s conclusion against the original records.
+[**Design PDF**](docs/design.pdf)　·　[**Jury briefing**](docs/briefing.pdf)　·　[**Watch the demo**](docs/walkthrough.mp4)　·　[**Explore a case**](samples/)
 
-[Technical design](docs/design.pdf) · [Jury briefing](docs/briefing.pdf) · [Animated slides](docs/briefing.html) · [Walkthrough](docs/walkthrough.mp4) · [Usage declaration](docs/usage.md) · [Investigation history](samples/history.json)
+</div>
 
-* **Technical design** · See how seven HTTP 401 entries map to four requests (p. 1), how DDopS builds a report (p. 2), when it withholds a diagnosis (p. 3) and which acceptance tests passed locally (p. 4). Each page links to supporting records or code.
-* **Jury briefing** · Start on page 3 for the agent diagram or page 4 to follow a rejected sign-in through review. For animations, download the HTML file and open it locally. Use the arrow keys to move between slides and select a screenshot to enlarge it.
+## What does DDopS do?
 
-## Run locally
+DDopS links each website error to its request. An AI agent proposes an explanation. A second agent checks the evidence. A person decides what to do.
 
-Use a fresh checkout on **Windows x64** with Node.js 24, npm, Python 3.12 with the `py` launcher, JDK 21 with `java` and `javac` on PATH, and `curl.exe`. Allow several GB of free space. The first launch needs internet access to install dependencies and download about 760 MB of model and service archives.
+| See the error | Follow the request | Check the finding |
+| --- | --- | --- |
+| A **log** records what happened. | A **trace** shows the steps the request took. | A **report** shows the evidence and what remains unknown. |
 
-From the repository root run
+**Try it without installing anything.** [See why seven error entries represent four requests.](samples/#count-the-requests)
+
+## Run it on Windows
+
+Use **Windows x64**, **Node.js 24+** with npm, **Python 3.12** with `py`, **JDK 21** and `curl.exe`. Make sure `java` and `javac` are on your PATH.
+
+Open PowerShell in the project folder and run
 
 ```powershell
 npm start
 ```
 
-Open [127.0.0.1:8787](http://127.0.0.1:8787). Use the login ID **jury** and the password provided privately to evaluators. The jury build uses local Qwen by default. No sign-in file or paid API key is required. The first run creates a dedicated workspace. A later launch reuses its history.
+1. Wait for the website and Python service to start.
+2. Open [127.0.0.1:8787](http://127.0.0.1:8787) or the address printed by the launcher.
+3. Sign in as **`jury`** with the password shared privately with evaluators.
 
-The command installs the locked JavaScript packages and Python dependencies, checks model and service downloads, compiles the Neo4j helper, builds the frontend and starts the services. Wait for the website and Python startup messages before investigating. Press **Ctrl+C** to stop. Use `npm run setup` to install without starting.
+> **First launch** downloads about 760 MB of models and services, plus dependencies. Allow several GB of free space. Later launches reuse your history.
 
-| Service | Loopback port | Override |
-| --- | ---: | --- |
-| Website and API | 8787 | PORT |
-| LangGraph companion | 8791 | DDOPS_AGENT_PORT |
-| Prometheus | 19090 | DDOPS_METRICS_PORT |
+The default model runs locally. No paid API key or sign-in file is needed. Press **Ctrl+C** to stop.
 
-If a port is busy, stop the other instance or set distinct port overrides in PowerShell before starting. Open the URL printed by the launcher. Use the exact IP address shown for the session cookie and origin checks. If an install fails, fix the reported dependency or connection and rerun the command. A checksum mismatch blocks installation.
+## Investigate your first request
 
-## Review one request
+| Step | Where to click | What to look for |
+| :---: | --- | --- |
+| 1 | **Agent workspace → Website logs** | Pick a request. Clear *Errors only* to see successful requests too. |
+| 2 | **Investigate trace** | Match the log and trace using their trace and span IDs. |
+| 3 | **Investigation steps** | Read the proposed cause, the judge’s verdict and the cited records. |
+| 4 | **Knowledge graph** | Follow a connection back to its evidence. |
 
-1. In **Agent workspace**, open **Website logs**. Clear *Errors only* to inspect successful requests too. The live feed covers up to 100 recent logs in the last 15 minutes of this server run.
-2. Select a row. Compare its trace ID and span ID with the matching request log. Choose **Investigate trace**.
-3. Expand **Investigation steps**. The local worker may be processing another case. Inspect the cited records, judge’s verdict and report when the run finishes.
-4. Open **LLM observability** for receipts or **Knowledge graph** for relationships. Reading the dashboard does not make a model request.
+The feed shows up to 100 recent logs from the last 15 minutes of this run. **LLM observability** shows model usage. Refreshing it consumes no model tokens.
 
-In the [recorded test](samples/jury-login.json) an incorrect password produced one real 401. The agent could verify the denial but lacked the tester’s intent. It flagged a possible false alarm and left the case open. The [sample files](samples/) stay separate from live telemetry. The walkthrough shortens waiting periods and labels the playback speed.
+## Jury resources
 
-## Repository map
-
-| Location | Contents |
+| I want to… | Open |
 | --- | --- |
-| [frontend](frontend/) | Sign-in form, workspace, live logs, dashboard and local motion assets |
-| [backend/src](backend/src/) | Request handlers, role checks, delivery rules and optional carrier integration |
-| [backend/observer](backend/observer/) | OpenTelemetry capture, SQLite evidence and read-only MCP tools |
-| [backend/agents](backend/agents/) | Python LangGraph, prompts, local inference, Groq gateway and request ledger |
-| [backend/graph](backend/graph/) | Evidence projection, graph tools and 3D viewer |
-| [backend/scripts](backend/scripts/) | HTTP server, streaming, service supervision and build tools |
-| [backend/drizzle](backend/drizzle/) | Ordered schema migrations |
-| [samples](samples/) | Redacted errors, four reports and chronological history |
+| Understand the design in four pages | [Technical design](docs/design.pdf) |
+| Follow an investigation | [Briefing, page 4](docs/briefing.pdf#page=4) or [animated slides](docs/briefing.html) |
+| Inspect the saved evidence | [Error logs](samples/error-logs.jsonl) · [Run history](samples/history.json) |
+| Review models, prompts and costs | [AI and tool usage](docs/usage.md) |
 
-## Access and configuration
+Download the animated slides and open them locally. Use the arrow keys to navigate. The demo labels sped-up sections.
 
-* **Jury** can investigate, inspect reports and manage its own chats. Administrative settings, approval, key issuance and carrier activation are blocked. The shared credential is for isolated evaluation only. Anyone who controls a local checkout can change its code. Keep this build off public networks and do not use private operational data.
-* **Operator** mode remains available in a separate fresh checkout. Run `npm run setup` and then `npm --prefix backend start` there. Keep the operator session and role configuration private. The launcher rejects mixed data directories.
-* **FedEx** remains disabled. The interface includes the operator switch, but no carrier credentials or shipment records ship with this repository.
-* **Groq** is optional. Setting a backend `GROQ_API_KEY` before launch enables hosted inference and can incur usage for automatic investigations. Never share a key with the jury. Review the [prompts, providers and limits](docs/usage.md) before enabling it.
+## Team DDopS
 
-## Verification
+**R.M.K Engineering College**
 
-After setup, run `npm test` from the root. Run the Python suite from `backend/agents` with `.\.venv\Scripts\python.exe -m unittest test_groq test_integration`. To check a running jury instance, supply the private password through the process environment as `DDOPS_JURY_PASSWORD` and run `node backend/tests/jury.live.mjs`. That test creates real sign-in and authorization events.
+| Member | LinkedIn profile |
+| --- | --- |
+| **Akash M** | [akash14102006 ↗](https://www.linkedin.com/in/akash14102006/) |
+| **Buvanraj V** | [buvanraj-v- ↗](https://www.linkedin.com/in/buvanraj-v-/) |
+| **Baby PA** | [babyadikesavalu ↗](https://www.linkedin.com/in/babyadikesavalu/) |
+| **Fatima Riya V** | [fatima-riya-v-s-b7a467333 ↗](https://www.linkedin.com/in/fatima-riya-v-s-b7a467333/) |
 
-The application uses one local worker and a local data store. Hosted deployment, multi-tenant security, failover and live carrier operations require separate verification.
+## Setup and developer notes
 
-## Team
+<details>
+<summary><strong>Installation and busy ports</strong></summary>
 
-[Akash M](https://www.linkedin.com/in/akash14102006/) · [Buvanraj V](https://www.linkedin.com/in/buvanraj-v-/) · [Baby PA](https://www.linkedin.com/in/babyadikesavalu/) · [Fatima Riya V](https://www.linkedin.com/in/fatima-riya-v-s-b7a467333/)
+`npm start` installs dependencies, checks downloads, compiles the Neo4j helper and builds the website. Use `npm run setup` to install without starting.
+
+| Service | Port | Setting |
+| --- | ---: | --- |
+| Website and API | 8787 | `PORT` |
+| Agents | 8791 | `DDOPS_AGENT_PORT` |
+| Metrics | 19090 | `DDOPS_METRICS_PORT` |
+
+* **Busy port?** Stop the other instance or set a new port before starting. For example, run `$env:PORT = "8788"` in PowerShell.
+* **Sign-in failed?** Use the exact IP address and port printed by the launcher.
+* **Download failed?** Fix the connection and rerun setup. A failed checksum stops installation.
+
+</details>
+
+<details>
+<summary><strong>Permissions, privacy and optional services</strong></summary>
+
+* **Jury** can investigate and manage its own chats. It cannot approve changes, issue keys or enable FedEx.
+* **Operator** needs a separate fresh checkout. Run `npm run setup`, then `npm --prefix backend start`. Keep the operator session private.
+* **FedEx** starts disabled. The project includes no shipment records or carrier credentials.
+* **Groq** is optional. The server reads `GROQ_API_KEY`. Automatic investigations may send evidence to Groq and incur charges. [Review limits.](docs/usage.md)
+
+Keep this single-worker evaluation build on your own machine. Use no private operational data. Hosting, tenant isolation, failover and live carrier operations need separate testing.
+
+</details>
+
+<details>
+<summary><strong>Find the code</strong></summary>
+
+| Folder | Purpose |
+| --- | --- |
+| [frontend](frontend/) | Website and agent workspace |
+| [backend/src](backend/src/) | API, access rules and delivery logic |
+| [backend/observer](backend/observer/) | OpenTelemetry capture and read-only MCP tools |
+| [backend/agents](backend/agents/) | LangGraph agents, local Qwen and Groq |
+| [backend/graph](backend/graph/) | Neo4j relationships and 3D viewer |
+| [backend/scripts](backend/scripts/) | Startup, builds and live updates |
+| [backend/drizzle](backend/drizzle/) | Database changes |
+
+</details>
+
+<details>
+<summary><strong>Run the tests</strong></summary>
+
+After setup, run these commands from the project folder in PowerShell.
+
+```powershell
+npm test
+npm --prefix backend/graph test
+Push-Location backend/agents
+.\.venv\Scripts\python.exe -m unittest test_groq test_integration
+Pop-Location
+```
+
+For a running jury instance, supply `DDOPS_JURY_PASSWORD` privately in the process environment. Run `node backend/tests/jury.live.mjs` to create real sign-in and access checks.
+
+</details>
 
 [Third-party notices](docs/THIRD_PARTY_NOTICES.txt)
