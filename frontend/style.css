@@ -144,3 +144,7 @@ body.juryGate{background:radial-gradient(ellipse at top left,#e8e3ff,transparent
 }
 
 @media(max-width:370px){.accessArt{transform:translateY(-48%) scale(.36);right:-18px}.accessStory h2{font-size:20px}.accessHero{padding:17px}}
+.passLabel{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:16px 0 7px}
+.juryCard .passLabel label[for=juryPassword]{margin:0}
+.passLabel a{font-size:13px;font-weight:600;color:#6324c5;text-underline-offset:3px;padding:5px 0}
+.passLabel a:hover{color:#451395}

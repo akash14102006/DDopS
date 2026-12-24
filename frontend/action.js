@@ -38,9 +38,9 @@ function modelOptions(){
 }
 function composer(){
  return `<form id="actionForm"><div id="fileChips">${fileChips()}</div>
- <textarea aria-label="Investigation question" id="query" rows="2" maxlength="400" placeholder="${pending(activeThread)?'Analyzing…':'Describe an issue or attach files…'}">${esc(draft)}</textarea>
+ <textarea aria-label="Investigation question" id="query" rows="2" maxlength="400" placeholder="${pending(activeThread)?'Analyzing…':me.guest?'Describe a website issue…':'Describe an issue or attach files…'}">${esc(draft)}</textarea>
  <div class="composeTools"><input hidden id="files" type="file" multiple><input hidden id="folder" type="file" webkitdirectory multiple>
- ${ib('attach','Plus','Attach files or folder')}<label class="pick">${icon(rolesUI[focusAgent][1])}<select aria-label="Choose agent" id="focusAgent">${Object.entries(rolesUI).map(([k,[v]])=>'<option value="'+k+'" '+(focusAgent===k?'selected':'')+'>'+v+'</option>').join('')}</select></label>
+ ${me.guest?'':ib('attach','Plus','Attach files or folder')}<label class="pick">${icon(rolesUI[focusAgent][1])}<select aria-label="Choose agent" id="focusAgent">${Object.entries(rolesUI).map(([k,[v]])=>'<option value="'+k+'" '+(focusAgent===k?'selected':'')+'>'+v+'</option>').join('')}</select></label>
  <label class="pick">${icon('Box')}<select aria-label="Investigation model" id="modelChoice">${modelOptions()}</select></label>
  <span class="spacer"></span>${pending(activeThread)?ib('stopChat','Pause','Cancel investigation'):'<button type="submit" aria-label="Investigate" class="send" '+(requesting?'disabled':'')+'>'+icon('ArrowRight',23)+'</button>'}</div>
  <div class="attachMenu" hidden>${btn('pickFiles','Add files','Paperclip')}${btn('pickFolder','Review folder','FolderOpen')}</div></form>`
@@ -54,6 +54,7 @@ function actionPage(){
  return `<section class="actionHome ${r?'inChat':''}">${r?'<div id="reply">'+resultPanel(r)+'</div>':'<div class="halo">'+cube+'</div><h1>Agent workspace</h1>'}
  ${r?logArea(r):''}
  ${composer()}
+ ${!r&&me.guest?'<p class="runHint">Public jury · Use your private invitation for Groq and API logs.</p>':''}
  ${!r&&modelChoice===hostedModel?'<p class="runHint">Groq receives your text and filtered evidence.</p>':''}
  <div class="specialists">${moreAgents().map(([k,[label,ic]])=>`<button data-a="focus:${k}" ${pending(r)||requesting?"disabled":""} aria-pressed="${focusAgent===k}" title="Investigate ${label}">${icon(ic,23)}${label}</button>`).join('')}</div>
  ${r?'':logArea(r)}</section>`
@@ -314,7 +315,7 @@ async function actionClick(key,v){
  case 'expandAgents':menuOpen=!menuOpen;actionShell();return
  case 'fresh':chatVersion++;chatStream?.close();activeThread=null;selectedFiles=[];draft='';focusAgent='auto';sessionStorage.removeItem('ddops-thread');return goto(5)
  case 'history':return historyDrawer()
- case 'usage':if(['admin','jury'].includes(me.role)){lm.tab='Activity';return goto(12)}modal('Usage & cost','<div id="usageLive">'+usagePanel()+'</div>');return updateUsage()
+ case 'usage':if(['admin','jury'].includes(me.role)){lm.tab=me.guest?'Metrics':'Activity';return goto(12)}modal('Usage & cost','<div id="usageLive">'+usagePanel()+'</div>');return updateUsage()
  case 'chatMenu':return chatMenu(v)
  case 'library':return libraryAction(v)
  case 'editChat':return editChat(v)

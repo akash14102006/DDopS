@@ -16,15 +16,19 @@ async function showJuryLogin(){
    <section class="juryCard">
     <div class="accessLabel">JURY ACCESS</div>
     <h1>Welcome to DDopS</h1>
-    <p>${methods.catalyst?'Open your private invite link for instant access, or sign in below.':'Enter your jury password to continue.'}</p>
+    <p>${methods.catalyst?'Use the jury password on GitHub or open your private invitation.':'Enter your jury password to continue.'}</p>
     <form id="juryForm">
      <label>Login ID<input autocomplete="username" name="login" maxlength="64" value="jury" required></label>
-     <label for="juryPassword">Password</label><div class="accessPass"><input type="password" id="juryPassword" placeholder="Jury password" autocomplete="current-password" name="password" maxlength="128" required><button type="button" id="passView">Show</button></div>
+     <div class="passLabel"><label for="juryPassword">Password</label>${methods.catalyst?'<a href="https://github.com/akash14102006/DDopS/blob/main/docs/jury-access.md" rel="noopener noreferrer" target="_blank">View jury password ↗</a>':''}</div><div class="accessPass"><input type="password" id="juryPassword" placeholder="Jury password" autocomplete="current-password" name="password" maxlength="128" required><button type="button" id="passView">Show</button></div>
      <button type="submit" class="primary">Open workspace ${icon('ArrowRight',17)}</button>
      <div id="loginError" role="alert"></div>
     </form>
     <small>${icon('LockKeyhole',14)} ${methods.catalyst?'Zoho Catalyst · Temporary workspace':'Local evaluation workspace'}</small>
    </section></div>`
+ if(methods.catalyst&&location.hash==='#public-jury'){
+  history.replaceState(null,'',location.pathname)
+  $('#juryPassword').value='Trace2027'
+ }
  $('#passView').onclick=()=>{
   const input=$('#juryPassword')
   input.type=input.type==='text'?'password':'text'

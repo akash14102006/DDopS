@@ -8,7 +8,7 @@ const lmTime=t=>new Date(t*1000).toISOString().replace('T',' ').slice(0,19)
 const lmOpt=(k,v,x)=>'<option value="'+esc(String(k))+'" '+(String(x)===String(k)?'selected':'')+'>'+esc(v)+'</option>'
 const lmRange={30:'Last 30 minutes',60:'Last hour',180:'Last 3 hours',300:'Last 5 hours',360:'Last 6 hours',720:'Last 12 hours',1440:'Last 24 hours',4320:'Last 3 days',7200:'Last 5 days',10080:'Last 7 days',0:'Custom range'}
 function lmTabs(){
- return ['Metrics','Activity','Cost','API logs'].map(x=>btn('llm:tab:'+x,x,'',x===lm.tab?'selected':'')).join('')
+ return (me.guest?['Metrics']:['Metrics','Activity','Cost','API logs']).map(x=>btn('llm:tab:'+x,x,'',x===lm.tab?'selected':'')).join('')
 }
 function surfaceTheme(){
  try{return localStorage.getItem('ddops-surface')==='dark'?'dark':'light'}catch{return 'light'}
@@ -16,8 +16,8 @@ function surfaceTheme(){
 function llmPage(){
  return '<section id="llmDesk" data-mode="'+surfaceTheme()+'"><div class="lmTop"><div class="lmNav">'+lmTabs()+'</div><span id="lmState" role="status">Loading…</span>'+btn('llm:refresh','Refresh','RefreshCw')+'<button type="button" id="lmMode"></button></div>'+
  '<div class="lmToolbar"><select aria-label="Time range" data-lm="window">'+[30,60,180,300,360,720,1440,4320,7200,10080,0].map(k=>lmOpt(k,lmRange[k],lm.window)).join('')+'</select>'+
- ['model','alias','role','run','http','vendor'].map(k=>'<select aria-label="'+lmColumns[k]+'" data-lm="'+k+'">'+lmOpt('','All '+lmColumns[k].toLowerCase(),'')+'</select>').join('')+
- '<input type="search" data-lm="search" placeholder="Search requests" aria-label="Search requests" value="'+esc(lm.filter.search||'')+'">'+
+ (me.guest?['model','role','http','vendor']:['model','alias','role','run','http','vendor']).map(k=>'<select aria-label="'+lmColumns[k]+'" data-lm="'+k+'">'+lmOpt('','All '+lmColumns[k].toLowerCase(),'')+'</select>').join('')+
+ '<input '+(me.guest?'hidden ':'')+'type="search" data-lm="search" placeholder="Search requests" aria-label="Search requests" value="'+esc(lm.filter.search||'')+'">'+
  [['errors','Errors only'],['limits','Show limits'],['live','Live updates'],['daily','Daily']].map(([k,label])=>'<label><input type="checkbox" data-lm="'+k+'" '+((k==='errors'?lm.filter.errors:lm[k])?'checked':'')+'>'+label+'</label>').join('')+
  btn('llm:reset','Reset')+'</div><div id="lmPeriod"></div><div id="lmData"><p>Reading request ledger…</p></div></section>'
 }
@@ -195,7 +195,7 @@ function lmRender(){
   lmChart('Requests','Calls / '+scope,[['All','n','#b998ff'],['Successful','ok','#53e2b0'],['Failed','bad','#ff7185'],['429','rateLimited','#ffbd62']],'rp',true)+
   lmChart('Tokens','Tokens / '+scope,[['Input','prompt'],['Output','completion'],['Total','total'],['Cached','cached']],'tp')+
   lmChart('Latency','ms',[['P50','p50'],['P95','p95'],['P99','p99'],['TTFT','ttft']])+'</div>'+
-  '<p class="lmScope">'+esc(label)+' · Select a point to inspect requests.</p>'
+  '<p class="lmScope">'+esc(label)+(me.guest?' · Aggregate usage only.':' · Select a point to inspect requests.')+'</p>'
  }else if(lm.tab==='API logs'){
   content='<div class="lmActions"><b>Requests · '+s.n+'</b>'+btn('llm:csv','CSV','Download')+btn('llm:json','JSON','Download')+'</div><div class="lmScroll"><table><thead><tr>'+
    Object.entries(lmColumns).map(([k,name])=>'<th>'+btn('llm:sort:'+k,name+(k===lm.sort?lm.desc?' ↓':' ↑':''))+'</th>').join('')+'</tr></thead><tbody>'+
@@ -261,6 +261,7 @@ document.addEventListener('click',e=>{
  const pt=e.target.closest('[data-point]')
  if(!pt||!pt.closest('#llmDesk'))return
  const plot=lm.charts[pt.closest('svg').dataset.chart],key=pt.dataset.key
+ if(me.guest)return
  const start=plot.base+Number(pt.dataset.point)*plot.stride*lm.data.bins
  lm.window=0;lm.start=Math.max(start,lm.data.start);lm.end=Math.min(lm.data.end,start+plot.stride*lm.data.bins)
  if(/^http\d/.test(key))lm.filter.http=key.slice(4)
