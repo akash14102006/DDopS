@@ -20,7 +20,9 @@ if(jury&&!fs.existsSync('data/.jury')){
 }
 if(!jury&&!preview&&fs.existsSync('data/.jury'))throw Error('Keep operator and jury workspaces in separate checkouts.')
 let monitor
-if (local) {
+const catalyst = production && process.env.DDOPS_CATALYST==='1' && process.env.X_ZOHO_CATALYST_LISTEN_PORT &&
+  process.env.FEDEX_ENABLED==='false' && !process.env.USERS_FILE && !preview
+if (local || catalyst) {
   const users = process.env.USERS_FILE
   const privateStore = !users || JSON.parse(require('node:fs').readFileSync(users, 'utf8')).every(u => u.scope === 'local')
   if (privateStore) {

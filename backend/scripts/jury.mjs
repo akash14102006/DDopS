@@ -14,7 +14,7 @@ export function localJury(env,preview,host,origin,port){
  }
  return true
 }
-export function juryLogin(){
+export function juryLogin(credentials=verifier,allowStream=false){
  let busy=false
  const attempts=[]
  return async function check(req){
@@ -23,15 +23,21 @@ export function juryLogin(){
   if(busy||attempts.length>=5)return {status:429,retry:Math.max(1,Math.ceil((attempts[0]+60000-now)/1000))}
   attempts.push(now)
   if(req.headers['content-type']?.split(';')[0]!=='application/json')return {status:415}
-  if(!/^[0-9]{1,4}$/.test(req.headers['content-length'])||Number(req.headers['content-length'])>512)return {status:413}
+  const size=req.headers['content-length']
+  if(!(allowStream&&size===undefined)&&(!/^[0-9]{1,4}$/.test(size)||Number(size)>512))return {status:413}
   busy=true
   try{
-   let body=''
-   for await(const chunk of req)body+=chunk
-   const data=JSON.parse(body)
+   const chunks=[]
+   let bytes=0
+   for await(const chunk of req){
+    bytes+=Buffer.byteLength(chunk)
+    if(bytes>512)return {status:413}
+    chunks.push(Buffer.from(chunk))
+   }
+   const data=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    const password=typeof data?.password==='string'?data.password:''
-   const key=await derive(password,verifier.salt,64,settings)
-   if(!timingSafeEqual(key,Buffer.from(verifier.hash,'hex'))||data?.login!=='jury')return {status:401}
+   const key=await derive(password,credentials.salt,64,allowStream?{...settings,N:16384,p:8}:settings)
+   if(!timingSafeEqual(key,Buffer.from(credentials.hash,'hex'))||data?.login!=='jury')return {status:401}
    attempts.length=0
    return {status:204,user:{actor:'jury',role:'jury',scope:'local'}}
   }catch{return {status:400}}

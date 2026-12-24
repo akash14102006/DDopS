@@ -15,7 +15,12 @@ const prod=process.env.NODE_ENV==='production'
 const origin=process.env.ORIGIN||'http://127.0.0.1:'+port
 if(!preview&&((prod&&!origin.startsWith('https://'))||(!prod&&host!=='127.0.0.1')))throw Error('Configure HTTPS ORIGIN for a network deployment.')
 if(prod&&preview)throw Error('Preview disabled in production.')
-const jury=localJury(process.env,preview,host,origin,port)?juryLogin():null
+// AppSail gets a fresh, isolated read-only account. Never accept the local jury verifier online.
+const catalyst=prod&&!!process.env.X_ZOHO_CATALYST_LISTEN_PORT&&process.env.DDOPS_CATALYST==='1'
+if(catalyst&&(process.env.USERS_FILE||process.env.FEDEX_ENABLED!=='false'||process.env.DDOPS_JURY||
+    !/^https:\/\/[a-z0-9-]+\.development\.catalystappsail\.in$/.test(origin)))throw Error('Invalid Catalyst development configuration')
+const jury=catalyst?juryLogin(JSON.parse(readFileSync('cloud-verifier.json','utf8')),true):
+ localJury(process.env,preview,host,origin,port)?juryLogin():null
 const dbPath=process.env.DB_FILE||'data/ddops.db'
 mkdirSync('data',{recursive:true})
 
@@ -35,7 +40,7 @@ if(process.env.USERS_FILE){
   if(!/^[a-f0-9]{64}$/.test(tokenHash)||!['admin','operator','reviewer','viewer'].includes(role)||![scope,actor].every(x=>typeof x==='string'&&/^[\w.-]{1,80}$/.test(x)))throw Error('Invalid identity config.')
   users.set(tokenHash,{actor,scope,role})
  }
-}else if(prod)throw Error('USERS_FILE required.')
+}else if(prod&&!catalyst)throw Error('USERS_FILE required.')
 else if(!preview&&!jury){
  const token=random()
  users.set(hash(token),{actor:'local-admin',scope:'local',role:'admin'})
@@ -47,7 +52,7 @@ else if(!preview&&!jury){
 }
 const cookie=prod?'__Host-ddops':'ddops'
 const ttl=8*3600
-const runtime={DB,STANDALONE:true,LOOPBACK:preview,MONITOR:monitor,OBSERVER:observer?.route,REVIEW:observer?.decide,BRIDGE:bridge?.route,
+const runtime={DB,CATALYST:catalyst,STANDALONE:true,LOOPBACK:preview,MONITOR:monitor,OBSERVER:observer?.route,REVIEW:observer?.decide,BRIDGE:bridge?.route,
  FEDEX_ENABLED:!preview&&process.env.FEDEX_ENABLED==='true'?'true':'false'}
 if(!preview)for(const key of ['FEDEX_SCOPE','FEDEX_METRICS_TOKEN','FEDEX_LOCAL_RCA','AI_BASE_URL','OTEL_EXPORTER_OTLP_ENDPOINT','MCP_PROFILES']){
  runtime[key]=process.env[key]
@@ -93,10 +98,13 @@ async function poll(){
 }
 const server=http.createServer(async(req,res)=>{
  try{
+  // AppSail terminates TLS and rewrites Host. Pin browser writes to the configured
+  // HTTPS origin, never to a client-provided forwarded header.
+  const trustedHost=catalyst?(!req.headers.origin||req.headers.origin===origin):req.headers.host===new URL(origin).host
   if(!req.url.startsWith('/')||req.url.startsWith('//')){res.writeHead(400).end();return}
   const url=new URL(req.url,origin)
   if(url.pathname==='/api/session/methods'&&req.method==='GET'){
-   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({jury:!!jury}))
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({jury:!!jury,...(catalyst?{catalyst:true}:{})}))
    return
   }
   const auth=req.headers.authorization?.replace(/^Bearer /,'')
@@ -104,7 +112,7 @@ const server=http.createServer(async(req,res)=>{
   const session=sessions.get(hash(sid||''))
   let who=preview?{actor:'preview',role:'admin',scope:'preview'}:auth?users.get(hash(auth)):session?.expires>Date.now()?session.user:null
   if(!preview&&url.pathname==='/api/session'&&req.method==='POST'){
-   if(req.headers.origin!==origin||req.headers.host!==new URL(origin).host){res.writeHead(403).end();return}
+   if(req.headers.origin!==origin||!trustedHost){res.writeHead(403).end();return}
    if(!auth&&jury){
     const result=await jury(req)
     console.info(JSON.stringify({at:new Date().toISOString(),action:'jury.login',status:result.status}))
@@ -117,11 +125,11 @@ const server=http.createServer(async(req,res)=>{
    sessions.delete(hash(sid||''))
    const id=random()
    sessions.set(hash(id),{user:who,expires:Date.now()+ttl*1000})
-   res.writeHead(204,{'Set-Cookie':cookie+'='+id+'; Path=/; Max-Age='+ttl+'; HttpOnly; SameSite=Strict'+(prod?'; Secure':''),'Cache-Control':'no-store'}).end();return
+   res.writeHead(catalyst?200:204,{'Content-Type':'application/json','Set-Cookie':cookie+'='+id+'; Path=/; Max-Age='+ttl+'; HttpOnly; SameSite=Strict'+(prod?'; Secure':''),'Cache-Control':'no-store'}).end(catalyst?JSON.stringify({signedIn:true}):undefined);return
   }
   if(!preview&&url.pathname==='/api/logout'&&req.method==='POST'){
    if(req.headers.origin!==origin){res.writeHead(403).end();return}
-   sessions.delete(hash(sid||''));res.writeHead(204,{'Set-Cookie':cookie+'=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'+(prod?'; Secure':'')}).end();return
+   sessions.delete(hash(sid||''));res.writeHead(catalyst?200:204,{'Content-Type':'application/json','Set-Cookie':cookie+'=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'+(prod?'; Secure':'')}).end(catalyst?JSON.stringify({signedIn:false}):undefined);return
   }
   const headers=new Headers(req.headers)
   headers.delete('oai-authenticated-user-id')
@@ -130,7 +138,7 @@ const server=http.createServer(async(req,res)=>{
   const request=new Request(url,{method:req.method,headers,body:['GET','HEAD'].includes(req.method)?undefined:Readable.toWeb(req),duplex:'half',signal:abort.signal})
   const sameOrigin=req.headers.origin===origin
   const interactive=!preview&&!auth&&!!who&&session?.expires>Date.now()&&sameOrigin
-  const privateReader=!preview&&!!who&&(!req.headers.origin||sameOrigin)&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin')&&req.headers.host===new URL(origin).host
+  const privateReader=!preview&&!!who&&(!req.headers.origin||sameOrigin)&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin')&&trustedHost
   if(url.pathname==='/ops/graph'||url.pathname.startsWith('/ops/graph/')){
    if(!bridge)return res.writeHead(404).end()
    const sessionKey=hash(sid||'')

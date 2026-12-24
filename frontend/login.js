@@ -12,7 +12,7 @@ async function showJuryLogin(){
      <button type="submit" class="primary">Sign in ${icon('ArrowRight',17)}</button>
      <div id="loginError" role="alert"></div>
     </form>
-    <small>${icon('LockKeyhole',14)} Local evaluation workspace</small>
+    <small>${icon('LockKeyhole',14)} ${methods.catalyst?'Zoho Catalyst · Temporary workspace':'Local evaluation workspace'}</small>
    </section>`
  const form=$('#juryForm'),submit=form.querySelector('button'),msg=$('#loginError')
  form.onsubmit=async e=>{
@@ -22,9 +22,9 @@ async function showJuryLogin(){
   msg.textContent=''
   try{
    const res=await fetch('/api/session',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
-   if(res.status===204){form.reset();location.reload();return}
+   if(res.status===204||methods.catalyst&&res.status===200&&(await res.json()).signedIn===true){form.reset();location.reload();return}
    msg.textContent=res.status===429?'Try again in '+(res.headers.get('Retry-After')||60)+' seconds.':'Check your login ID and password.'
-  }catch{msg.textContent='Connection lost. Check the local server.'}
+  }catch{msg.textContent='Connection lost. Check the server.'}
   finally{submit.disabled=false}
  }
  return true
