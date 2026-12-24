@@ -35,9 +35,11 @@ export function juryLogin(credentials=verifier,allowStream=false){
     chunks.push(Buffer.from(chunk))
    }
    const data=JSON.parse(Buffer.concat(chunks).toString('utf8'))
-   const password=typeof data?.password==='string'?data.password:''
+   const invited=allowStream&&typeof data?.invitation==='string'
+   const password=invited?data.invitation:typeof data?.password==='string'?data.password:''
    const key=await derive(password,credentials.salt,64,allowStream?{...settings,N:16384,p:8}:settings)
-   if(!timingSafeEqual(key,Buffer.from(credentials.hash,'hex'))||data?.login!=='jury')return {status:401}
+   if(invited&&(!credentials.invite||!(credentials.until>Date.now())))return {status:401}
+   if(!timingSafeEqual(key,Buffer.from(invited?credentials.invite:credentials.hash,'hex'))||data?.login!=='jury')return {status:401}
    attempts.length=0
    return {status:204,user:{actor:'jury',role:'jury',scope:'local'}}
   }catch{return {status:400}}

@@ -51,6 +51,11 @@ const secret=readFileSync(passFile,'utf8').trim()
 if(secret.length<28)throw Error('Invalid cloud credential')
 const salt=randomBytes(24).toString('hex')
 const hash=scryptSync(secret,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
-writeFileSync(out+'/cloud-verifier.json',JSON.stringify({salt,hash}))
+// A separately revocable invitation. Its fragment never goes to the HTTP server.
+const ticket=randomBytes(32).toString('base64url')
+const invite=scryptSync(ticket,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
+const until=Date.now()+30*86400000
+writeFileSync(out+'/cloud-verifier.json',JSON.stringify({salt,hash,invite,until}))
+writeFileSync(base+'/invite-'+out.split(/[\\/]/).pop()+'.txt',origin+'/#jury='+ticket+'\n',{mode:0o600})
 writeFileSync(out+'/scripts/jury-verifier.json','{}')
 console.log(out)

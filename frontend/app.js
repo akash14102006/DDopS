@@ -602,6 +602,20 @@ async function locked(error){
  }
 }
 async function start(){
+ if(location.protocol==='https:'&&window.top===window.self&&/^#jury=[A-Za-z0-9_-]{43}$/.test(location.hash)){
+  const invitation=location.hash.slice(6)
+  history.replaceState(null,'',location.pathname)
+  const methods=await fetch('/api/session/methods',{cache:'no-store'}).then(r=>r.json())
+  if(methods.catalyst){
+   const result=await fetch('/api/session',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:'jury',invitation})})
+   if(result.status!==200||!(await result.json()).signedIn){
+    await showJuryLogin()
+    $('#loginError').textContent=result.status===429?'Too many attempts. Try again in a minute.':'Invitation expired or invalid. Use your jury password.'
+    return
+   }
+   sessionStorage.setItem('ddops-verified',String(Date.now()))
+  }
+ }
  if(location.hash.startsWith('#login=')){
   const token=location.hash.slice(7);history.replaceState(null,'',location.pathname)
   await signIn(token)

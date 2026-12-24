@@ -26,3 +26,16 @@ test('Jury authentication rejects invalid credentials and throttles failures',as
  assert.ok(limited.retry>0)
 })
 
+
+test('Hosted invitations grant jury access only during their validity window',async()=>{
+ const {randomBytes,scryptSync}=await import('node:crypto')
+ const token=randomBytes(32).toString('base64url')
+ const salt=randomBytes(24).toString('hex')
+ const invite=scryptSync(token,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
+ const login=juryLogin({salt,invite,until:Date.now()+60000},true)
+ const request=(login='jury')=>Object.assign(Readable.from([JSON.stringify({login,invitation:token})]),{headers:{'content-type':'application/json'}})
+ assert.equal((await login(request('admin'))).status,401)
+ assert.deepEqual((await login(request())).user,{actor:'jury',role:'jury',scope:'local'})
+ const expired=juryLogin({salt,invite,until:Date.now()-1},true)
+ assert.equal((await expired(request())).status,401)
+})
