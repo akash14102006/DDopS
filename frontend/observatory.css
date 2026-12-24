@@ -1,0 +1,119 @@
+
+/* Notebook activity stays in the normal conversation flow. */
+.agentNotebook,.noteEvidence{margin:10px 0;color:#605979;font-size:14px}
+.inChat :is(.agentNotebook,.noteEvidence) summary{display:flex;align-items:center;gap:8px;padding:6px 0;font-weight:530;color:#534d68}
+.agentNotebook[open] summary .ico:last-child{transform:rotate(180deg)}
+.agentNotebook ol{display:grid;gap:14px;border-left:1px solid #dcdbea;padding:0 0 0 20px;margin:14px 8px 20px}
+.agentNotebook li{display:flex;gap:10px;align-items:baseline}
+.agentNotebook b{color:#353047;font-weight:550}
+.agentNotebook small{display:block;margin-top:4px;color:#736f82}
+.agentNotebook .isReading b{color:#7736c7}
+.noteEvidence summary:before{content:'+'}.noteEvidence[open] summary:before{content:'−'}
+.evidenceNote{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.evidenceNote code{padding:7px 10px;background:#f0eef7;color:#383447;border-radius:7px;font:12px/1.6 Consolas,monospace}
+#main:has(#llmDesk){padding:0;width:100%;max-width:none;background:#10121a;min-height:calc(100dvh - 62px)}
+#llmDesk{--stroke:#2b3040;color-scheme:dark;color:#f0f2fa;background:#10121a;font-size:13px;padding:clamp(14px,2vw,32px);min-width:0;min-height:calc(100dvh - 62px);overflow:hidden}
+#llmDesk :is(button,input,select){background:#1c202c;color:#dce0f0;border:1px solid #323748;font:inherit;font-size:12px;min-height:34px;border-radius:8px;padding:6px 11px;width:auto;max-width:100%;margin:0}
+#llmDesk button:hover,#llmDesk select:hover{background:#292e3f;border-color:#656a88}
+#llmDesk :is(button,select,input):focus-visible{outline:2px solid #b691ff}
+#llmDesk select{max-width:min(190px,100%);text-overflow:ellipsis}
+.lmTop,.lmToolbar,.lmNav,.lmActions,.lmChart header,.lmChart footer,#lmPeriod{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.lmTop{border-bottom:1px solid var(--stroke);padding-bottom:15px;margin-bottom:15px}
+#llmDesk .lmNav{gap:2px}
+#llmDesk .lmNav button{font-size:14px;font-weight:550;background:none;border:0;padding:9px 14px;color:#a6acc2}
+#llmDesk .lmNav .selected{color:#e4d7ff;background:#382a57}
+#lmState{font-size:12px;margin-left:auto;color:#aab5cd}
+#llmDesk label{display:flex;align-items:center;gap:6px;color:#babed2;font:inherit;font-size:12px;cursor:pointer;margin:0}
+#llmDesk input[type=checkbox]{min-height:0;accent-color:#a27af4;width:15px;height:15px}
+#lmPeriod:not(:empty){padding-top:12px}
+#llmDesk small,.lmScope{color:#9da7bd;font-size:12px;line-height:1.6}
+#llmDesk .lmScope{margin:16px 0;color:#a5adc2}
+.lmKpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));border:1px solid var(--stroke);border-radius:12px;margin:14px 0;overflow:hidden;background:#171a25}
+.lmKpis>div{padding:15px 18px;box-shadow:1px 0 var(--stroke)}
+.lmKpis strong{display:block;font-size:clamp(18px,1.4vw,25px);font-weight:560;letter-spacing:-.6px;margin:5px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lmGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#llmDesk article{background:#151822;border:1px solid var(--stroke);border-radius:12px;box-shadow:none;padding:18px 16px;min-width:0}
+.lmChart header{position:static;background:none;border:0;justify-content:space-between;min-height:0;height:auto;padding:0}
+.lmChart header b{font-weight:580;font-size:15px}
+.lmChart.wide{grid-column:1/-1}
+.lmPlot{position:relative;margin:10px 0}
+.lmPlot span{position:absolute;inset:42% 0 auto;text-align:center;color:#979eb5}
+.lmPlot svg{width:100%;display:block;max-height:300px;overflow:visible}
+.lmPlot svg text{font:11px Inter,sans-serif;fill:#a4aec4}
+.lmPlot circle{cursor:pointer}
+.lmPlot circle:hover{stroke:white;stroke-width:2px;r:6px}
+#llmDesk .lmChart footer{padding:0;justify-content:center;background:none;border:0;gap:5px}
+#llmDesk .lmChart footer button{background:none;border:0;min-height:22px;padding:3px 6px;font-size:12px}
+#llmDesk .lmChart footer button:before{content:'●';font-size:10px;margin-right:4px}
+#llmDesk .lmChart button[aria-pressed=false]{opacity:.48;text-decoration:line-through}
+#llmDesk .lmChart footer small{color:#ff9a92;margin-left:6px}
+#lmTip{position:fixed;z-index:200;pointer-events:none;background:#080912;color:#edf0fb;border:1px solid #43495d;border-radius:11px;width:222px;box-shadow:0 8px 25px #0005;padding:14px;font-size:12px}
+#lmTip div{display:flex;justify-content:space-between;margin-top:8px}
+.lmActions{margin:17px 0 10px}
+.lmActions b{margin-right:auto}
+.lmScroll{overflow:auto;max-height:64vh;border:1px solid var(--stroke);border-radius:12px}
+#llmDesk table{font:12px/1.6 Inter,sans-serif;color:#d7dcee;min-width:100%;border-collapse:separate;border-spacing:0;background:#151822;width:auto}
+#llmDesk :is(td,th){padding:12px;border:0;border-bottom:1px solid #282d3b;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+#llmDesk th{position:sticky;top:0;background:#202432;color:#acb6cd}
+#llmDesk th button{background:none;border:0;padding:0;min-height:0}
+#llmDesk tr[data-a]{cursor:pointer}
+#llmDesk tbody tr:hover{background:#23283a}
+#llmDesk .good{color:#5fe3b0}#llmDesk .fail{color:#ff8291}#llmDesk .warn{color:#ffc15b}
+.lmEmpty{padding:75px 0;text-align:center;color:#b5bed4}
+.lmInspector dl{display:grid;grid-template-columns:115px 1fr;gap:9px;font-size:13px}
+.lmInspector dt{color:#716b83}.lmInspector dd{overflow-wrap:anywhere;margin:0}
+.lmInspector summary{padding:10px 0;cursor:pointer}
+.lmInspector pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#1b1d27;color:#ecedf8;border-radius:9px;padding:12px}
+@media(max-width:1190px){.lmGrid{grid-template-columns:1fr}.lmChart.wide svg{max-height:none}}
+@media(max-width:650px){#llmDesk .lmNav button{font-size:12px;padding:7px 9px}.lmToolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#llmDesk .lmToolbar :is(select,input[type=search]){width:100%;max-width:none}.lmKpis{grid-template-columns:1fr 1fr}.lmKpis>div{padding:11px}.lmKpis strong{font-size:18px}.lmTop #lmState{margin-left:0;margin-right:auto}#llmDesk article{padding:12px 7px}.lmChart.wide svg{min-width:0}.lmPlot{overflow:auto}.lmChart header b{font-size:13px}.lmPlot svg text{font-size:13px}}
+
+
+.inChat .specialists,.inChat .runHint{display:none}
+.actionHome.inChat{min-height:calc(100dvh - 130px);max-width:820px;gap:28px}
+.inChat #actionForm{position:static;margin-top:auto;background:white;border-radius:25px;z-index:2}
+.inChat #actionForm textarea{min-height:38px;height:44px}
+.agentNotebook .isReading small{color:#7842be}
+.lmQuota{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;color:#b8bed4;font:12px/1.6 Inter,sans-serif}
+.lmQuota b{color:#ede4ff;font-weight:520}
+#llmDesk .lmScope{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#llmDesk .lmScope button{min-height:20px;padding:4px 7px}
+
+
+.actionHome:not(.inChat):has(.logArea){padding-top:24px;justify-content:flex-start}
+.actionHome:has(.logArea) .halo{display:none}
+.actionHome:has(.logArea) h1{font-size:31px;margin:8px 0 22px}
+.logArea{width:100%;margin:24px auto 0;--sub:#62657d;--line:#e3e4ee;color:#23223b;text-align:left}
+.inChat .logArea{margin-top:0}
+#logFeed{width:100%;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#logFeed summary{cursor:pointer;display:flex;align-items:center;gap:9px;font-size:15px;font-weight:640;padding:14px 2px}
+#logFeed summary:after{content:'⌄';color:var(--sub);font-size:16px}
+#logFeed[open] summary:after{transform:rotate(180deg)}
+#feedState{margin-left:auto;color:var(--sub);font-size:12px;font-weight:480}
+.logTools{display:flex;gap:14px;align-items:center;margin:0 0 8px}
+#logSearch{width:100%;max-width:340px;flex:1;min-width:0;border-radius:9px;padding:8px 12px;font-size:13px;min-height:34px}
+.logTools label{margin:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+#logErrors{width:14px;height:14px;min-height:0;margin:0;accent-color:#7b3ce2}
+#logToggle{font-size:12px;margin-left:auto;border:1px solid var(--line);border-radius:9px;padding:6px 14px;min-height:32px}
+#liveLogRows{max-height:175px;overflow-y:auto;position:relative;overflow-anchor:none}
+#liveLogRows p{font-size:13px;color:var(--sub)}
+#liveLogRows .webLog{display:grid;grid-template-columns:145px 56px 1fr 148px 110px;align-items:center;width:100%;text-align:left;justify-content:stretch;padding:8px 5px;border:0;border-radius:0;border-bottom:1px solid #eff0f6;color:inherit;gap:8px;background:transparent;font-size:12px;font-weight:500;min-height:36px}
+#liveLogRows .webLog:hover{background:#f5f2ff}
+.webLog time,.webLog code{font:12px Consolas,monospace}
+.webLog code{color:#7347ba;text-align:right}
+.webLog b{color:#067258}
+#liveLogRows .attention b{color:#c43646}
+.webLog time,.webLog small,#logFeed>small{color:var(--sub);font-size:12px}
+#logFeed>small{display:block;padding:10px 0}
+.quotaTitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px;font-size:14px;font-weight:610;margin:16px 0 10px}
+.quotaBands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;--stroke:#e4e2ef}
+#llmDesk .quotaBands{--stroke:#303548}
+.quotaBand{padding:12px 14px;border-radius:12px;border:1px solid var(--stroke);font-size:12px;font-variant-numeric:tabular-nums;min-width:0}
+.quotaBand header{position:static;height:auto;min-height:0;display:flex;justify-content:space-between;background:none;padding:0;border:0;gap:5px;align-items:center;flex-wrap:wrap}
+.logArea .quotaBand small,.logArea .quotaTitle small{color:var(--sub);font-size:11px;font-weight:450}
+.quotaBand>div{display:grid;grid-template-columns:58px 1fr auto auto;align-items:center;gap:9px;margin:9px 0 4px}
+.quotaBand progress{width:100%;min-width:0;height:8px;accent-color:#8654eb}
+.quotaBand.near progress{accent-color:#d68622}
+.quotaBand.exhausted progress{accent-color:#de3854}
+@media(max-width:1160px){.quotaBands{grid-template-columns:1fr}#liveLogRows .webLog{grid-template-columns:130px 44px 1fr 100px}.webLog small{display:none}}
+@media(max-width:650px){#liveLogRows .webLog{grid-template-columns:44px 1fr auto;gap:3px 6px}.webLog time{grid-column:1/-1}.webLog span{overflow-wrap:anywhere}.webLog code{font-size:11px}.logTools{gap:7px;flex-wrap:wrap}#logSearch{min-width:100%;order:2}.quotaBand>div{font-size:11px;gap:4px;grid-template-columns:auto 1fr auto auto}.quotaBand{padding:10px}.quotaTitle small{line-height:1.5}.inChat #actionForm{position:static}#logFeed summary{font-size:13px;gap:5px}}
+
