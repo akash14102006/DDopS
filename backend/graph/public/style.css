@@ -805,3 +805,22 @@ button:focus-visible {
  .embedded #inspect{max-width:93vw}
 }
 @media(max-width:360px){.embedded header h1{display:none}}
+
+.embedded #mini,.embedded .keys,.embedded header h1{display:none}
+.embedded #legend{width:150px}
+#mode{display:flex;align-items:center;justify-content:center;min-width:72px;font-size:13px}
+:root[data-mode=light]{color-scheme:light;--bg:#f4f6fc;--panel:white;--line:#dee4ef;--muted:#596681;--ink:#192340;--purple:#622cbc}
+[data-mode=light] :is(header,#bar,footer,#inspect,#grid,#warning,option,#tracebar){background:white;color:var(--ink);border-color:var(--line)}
+[data-mode=light] :is(#status,#types button,.filter,#search,#search input,#source,#counts,#details,#inspect button,.heading,#empty,#grid td,#grid th){color:var(--ink)}
+[data-mode=light] :is(.filter,#search,.segments,#toolbar button,header button,footer button,#tracebar select,#grid th,#types button span,kbd){background:#f5f6fc;border-color:#d7deeb;color:#253552}
+[data-mode=light] :is(button:not(.node):hover,select:hover,.segments [aria-pressed=true],#grid tr:hover,#types button:hover){color:#5417b8;background:#ede6ff}
+[data-mode=light] #board{background:radial-gradient(ellipse at center,#fff,#f0f3fe)}
+[data-mode=light] .caption{background:#ffffffed;border:1px solid #dce2ef;text-shadow:none;color:#172044;box-shadow:0 2px 5px #312c6410}
+[data-mode=light] .node.current .caption,[data-mode=light] .node:hover .caption{color:white!important;background:#412079}
+[data-mode=light] #inspect :is(p,b,dd,dt,code,h2,span){color:#354365}
+@media(max-width:760px){.embedded #legend{display:none}}
+
+[data-mode=light] :is(#toolbar,#inspect button:not(.related),#full){background:#f6f5ff;color:#432192;border-color:#d8d3f5}
+[data-mode=light] #inspect button:hover{background:#eae5ff}
+[data-mode=light] #inspect .label{color:#515e7c}
+[data-mode=light] #types button b{background:#eaeef8;color:#243254}

@@ -130,8 +130,8 @@ let data = { nodes: [], edges: [] },
   manual = false;
 const graph = createView({ icon, pick, edgePick });
 const narrow = matchMedia("(max-width:960px)");
-$("inspect").hidden = narrow.matches;
-narrow.addEventListener('change',e=>{$("inspect").hidden=e.matches})
+$("inspect").hidden = true;
+narrow.addEventListener('change',e=>{if(e.matches)$("inspect").hidden=true})
 if(location.pathname==='/ops/graph/'){
  document.body.classList.add('embedded')
  document.querySelector('header h1').textContent='Operational evidence'
@@ -370,11 +370,10 @@ function update(payload) {
     );
   const messages = [];
   if (data.reason)
-    messages.push(data.reason + ". Last successful graph retained.");
+    messages.push(data.reason + (data.nodes.length ? ". Showing the last snapshot." : ""));
   if (data.skipped)
     messages.push(data.skipped + " incompatible records skipped.");
-  if (data.limited)
-    messages.push("Showing up to 150 observations, including recent citations.");
+  $("counts").title = data.limited ? "Most recent 150 observations" : "";
   if (data.nodes.length && data.readAt - data.nodes[0].at > 900000)
     messages.push("No new evidence in 15 minutes.");
   warn(messages.join(" "));
@@ -539,11 +538,11 @@ function render() {
     shown.edges.length +
     " links";
   $("source").innerHTML =
-    icon("Database") + " Neo4j · " + esc(data.scope || "local");
+    icon("Database") + " " + esc(data.engine || "Neo4j");
   $("empty").hidden = !!nodes.length || view === "table";
   $("empty").textContent =
     data.status === "connecting"
-      ? "Connecting to Neo4j…"
+      ? "Reading evidence…"
       : data.nodes.length
         ? "No matching signals. Try a different view or time range."
         : "No telemetry available from the connected sources.";
@@ -766,4 +765,16 @@ if (offline) {
     }
   }
   listen();
+}
+
+function setPalette(mode) {
+  document.documentElement.dataset.mode=mode;
+  $("mode").textContent=mode==="light"?"☾  Dark":"☀  Light";
+}
+try { setPalette(localStorage.getItem("ddops-surface")==="dark"?"dark":"light") }
+catch { setPalette("light") }
+$("mode").onclick=()=>{
+  const mode=document.documentElement.dataset.mode==="light"?"dark":"light"
+  setPalette(mode)
+  try { localStorage.setItem("ddops-surface",mode) } catch {}
 }
