@@ -7,10 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Install locked packages
@@ -19,6 +19,12 @@ jobs:
           do
             npm ci --prefix "$dir" --include=dev --ignore-scripts --no-audit --no-fund
           done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify the MiniLM encoder
+        working-directory: backend
+        run: python scripts/assets.py --encoder-only
       - name: Build the graph and website
         run: |
           npm --prefix backend/graph run build
@@ -31,10 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Test the gateway and investigation worker

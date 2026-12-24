@@ -4,7 +4,7 @@ from hashlib import file_digest
 from subprocess import run
 from zipfile import ZipFile
 from concurrent.futures import ThreadPoolExecutor
-import os, shutil
+import os, shutil, sys
 
 def fetch(spec):
     dest, url, expected = spec
@@ -23,7 +23,7 @@ def fetch(spec):
         shutil.copyfile(Path(cache) / path, temp)
     else:
         print("Fetching", dest, flush=True)
-        run(["curl.exe", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
+        run(["curl.exe" if os.name=="nt" else "curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
              "--connect-timeout", "30", "--max-time", "900", "--retry", "3", url, "-o", str(temp)], check=True)
     if not verified(temp):
         raise ValueError("Checksum mismatch for " + dest)
@@ -43,6 +43,10 @@ for name, sha in {
     "onnx/model_quantized.onnx":"AFDB6F1A0E45B715D0BB9B11772F032C399BABD23BFC31FED1C170AFC848BDB1"
 }.items():
     files.append(("models/minilm/"+name,encoder+name,sha))
+if sys.argv[1:] == ["--encoder-only"]:
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(fetch, (f for f in files if f[0].startswith("models/minilm/"))))
+    sys.exit(0)
 with ThreadPoolExecutor(3) as pool:
     archives = list(pool.map(fetch, files))[:2]
 for archive in archives:
