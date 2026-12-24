@@ -48,6 +48,7 @@ async function operations(c){
    const recent=await s.list('run',100)
    const collector=await one('SELECT created FROM keys WHERE scope=?',c.scope)
    const metrics=await one("SELECT COUNT(*) n,AVG(json_extract(body,'$.elapsed')) ms,SUM(json_extract(body,'$.tokens')) tokens,SUM(json_extract(body,'$.reduced')) reduced,SUM(CASE WHEN json_extract(body,'$.rating')=1 THEN 1 ELSE 0 END) correct, COUNT(json_extract(body,'$.rating')) rated FROM ops WHERE tenant=? AND kind='run'",tenant)
+   if(c.guest)return json({settings,lib,models:false,connectors:[],metrics:{},collector:false,log:[],recent:[]})
    return json({settings,lib,models,connectors,metrics,collector:!!collector,log:await rows('SELECT * FROM ledger WHERE tenant=? ORDER BY seq DESC LIMIT 50',tenant),recent})
   }
   if(key==='events'){

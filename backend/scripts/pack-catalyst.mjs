@@ -1,7 +1,7 @@
 // Builds a clean directory for Catalyst's standalone AppSail uploader.
 // Run in backend after building the web client and graph. Never upload the parent folder.
 import {build} from 'esbuild'
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync,mkdtempSync,existsSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync,mkdtempSync,existsSync,statSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import {randomBytes,scryptSync} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
@@ -51,11 +51,16 @@ const secret=readFileSync(passFile,'utf8').trim()
 if(secret.length<28)throw Error('Invalid cloud credential')
 const salt=randomBytes(24).toString('hex')
 const hash=scryptSync(secret,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
-// A separately revocable invitation. Its fragment never goes to the HTTP server.
-const ticket=randomBytes(32).toString('base64url')
+// Preserve an existing invitation and its original expiry on routine updates.
+const existing=base+'/jury-invite.txt'
+const previous=existsSync(existing)?readFileSync(existing,'utf8').trim():''
+const priorExpiry=previous?Math.floor(statSync(existing).mtimeMs)+30*86400000:0
+const reuse=process.argv.includes('--keep-invite')&&previous.startsWith(origin+'/#jury=')&&/^[\w-]{43}$/.test(previous.slice(origin.length+7))&&priorExpiry>Date.now()
+const ticket=reuse?previous.slice(origin.length+7):randomBytes(32).toString('base64url')
+
 const invite=scryptSync(ticket,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
-const until=Date.now()+30*86400000
-writeFileSync(out+'/cloud-verifier.json',JSON.stringify({salt,hash,invite,until}))
+const until=reuse?priorExpiry:Date.now()+30*86400000
+writeFileSync(out+'/cloud-verifier.json',JSON.stringify({salt,hash,invite,until,publicJury:true}))
 writeFileSync(base+'/invite-'+out.split(/[\\/]/).pop()+'.txt',origin+'/#jury='+ticket+'\n',{mode:0o600})
 writeFileSync(out+'/scripts/jury-verifier.json','{}')
 console.log(out)

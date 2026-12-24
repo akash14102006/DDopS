@@ -39,3 +39,20 @@ test('Hosted invitations grant jury access only during their validity window',as
  const expired=juryLogin({salt,invite,until:Date.now()-1},true)
  assert.equal((await expired(request())).status,401)
 })
+
+test('The published pass creates separate guest sessions only in the hosted workspace',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const {scryptSync}=await import('node:crypto')
+ const pass=readFileSync(new URL('../../docs/jury-access.md',import.meta.url),'utf8').match(/\| `jury` \| `([^`]+)`/)[1]
+ const body=JSON.stringify({login:'jury',password:pass})
+ const request=()=>Object.assign(Readable.from([body]),{headers:{'content-type':'application/json','content-length':String(body.length)}})
+ const auth=juryLogin({publicJury:true},true)
+ const {user}=await auth(request())
+ assert.equal(user.guest,true)
+ assert.equal(user.role,'jury')
+ assert.match(user.actor,/^guest-/)
+ assert.notEqual((await auth(request())).user.actor,user.actor)
+ assert.equal((await juryLogin()(request())).status,401)
+ const locked=juryLogin({salt:'isolated',hash:scryptSync('private','isolated',64).toString('hex')},true)
+ assert.equal((await locked(request())).status,401)
+})

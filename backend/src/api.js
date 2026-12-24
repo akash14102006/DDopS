@@ -59,6 +59,11 @@ async function api(request,env,local){
  }
  if(!identity||!roles[identity.role])throw new Problem(401,'Sign in to continue.')
  const {scope,actor,role}=identity
+ if(identity.guest){
+  const readOnly=/^\/api\/(me|ops\/(overview|settings|events|sources|incidents(?:\/[a-f0-9]{32})?|investigations(?:\/logs|\/[a-f0-9]{32}(?:\/events)?)?|journeys|llm\/live)|observer\/(summary|trace\/[a-f0-9]{32}))$/
+  const interactive=/^\/api\/ops\/(llm|investigations(?:\/[a-f0-9]{32}\/(library|cancel))?)$/
+  if(!env.CATALYST||!env.ACTIVE_SESSION?.()||url.search||!(method==='GET'?readOnly.test(path):method==='POST'&&interactive.test(path)))throw new Problem(403,'Private invitation required.')
+ }
  if(role==='jury'&&method!=='GET'&&!(method==='POST'&&/^\/api\/ops\/(investigations(?:\/[a-f0-9]{32}\/(library|cancel))?|llm(?:\/investigate)?)$/.test(path)))throw new Problem(403,'A workspace administrator or reviewer is required.')
  function allow(action){if(!roles[role].includes(action))throw new Problem(403,'Insufficient permissions.')}
  if(method==='POST'&&path!=='/mcp'){
@@ -70,10 +75,10 @@ async function api(request,env,local){
  }
  if(!incoming)allow('read')
  const drill=false,tenant=scope+':fedex'
- const context={env,scope,actor,role,request,url,method,path,tenant,drill,db,stmt,rows,one,allow,now}
+ const context={env,scope,actor,role,guest:!!identity.guest,request,url,method,path,tenant,drill,db,stmt,rows,one,allow,now}
  if(/^\/api\/ops\/(investigations|incidents|journeys|sources|usage|llm)(\/|$)/.test(path)){
   if(!env.BRIDGE)throw new Problem(503,'Local investigation backend unavailable.')
-  const large=path==='/api/ops/investigations'&&scope==='local'&&env.PRIVATE_READER&&env.INTERACTIVE&&['admin','reviewer','jury'].includes(role)
+  const large=!identity.guest&&path==='/api/ops/investigations'&&scope==='local'&&env.PRIVATE_READER&&env.INTERACTIVE&&['admin','reviewer','jury'].includes(role)
   return env.BRIDGE(context,method==='POST'?await readJSON(request,large?5000000:96000):undefined)
  }
  if(path==='/api/observer/decision'&&method==='POST'){
@@ -91,7 +96,7 @@ async function api(request,env,local){
  if(path==='/mcp'||path.startsWith('/api/ops/'))return operations(context)
  if(path==='/api/me'&&method==='GET'){
   const key=await one('SELECT created FROM keys WHERE scope=?',scope)
-  return json({role,actor,actions:roles[role],stages,rules,collector:key?.created||null,local:!!local})
+  return json({role,actor,guest:!!identity.guest,actions:roles[role],stages,rules,collector:key?.created||null,local:!!local})
  }
  if(path==='/api/key'&&method==='POST'){
   allow('manage')

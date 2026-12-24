@@ -143,9 +143,9 @@ const server=http.createServer(async(req,res)=>{
    if(!bridge)return res.writeHead(404).end()
    const sessionKey=hash(sid||'')
    const valid=()=>!auth&&!req.headers['x-fedex-service']&&session&&sessions.get(sessionKey)===session&&session.expires>Date.now()&&authorized(who,privateReader,graphScope)
-   return bridge.graph.route(req,res,url,valid)
+   return bridge.graph.route(req,res,url,valid,!!who?.guest)
   }
-  const env={...runtime,INTERACTIVE:interactive,PRIVATE_READER:privateReader,ACTIVE_SESSION:()=>!!session&&!auth&&sessions.get(hash(sid||''))===session&&session.expires>Date.now()}
+  const env={...runtime,PUBLIC_JURY:!!who?.guest,INTERACTIVE:interactive,PRIVATE_READER:privateReader,ACTIVE_SESSION:()=>!!session&&!auth&&sessions.get(hash(sid||''))===session&&session.expires>Date.now()}
   const execute=()=>serve(request,env,who)
   const response=await (monitor?monitor.handle(req,execute):execute())
   res.writeHead(response.status,Object.fromEntries(response.headers))

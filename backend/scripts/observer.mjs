@@ -115,7 +115,7 @@ export function observer(run,DB,delivery,bridge){
    const last=traces[0]?.observed_at
    let agentsView
    try{agentsView=agents.summary()}catch{agentsView={status:'Storage unavailable',incidents:[]}}
-   return reply(200,{agents:agentsView,service,traces,external,workers,volume:volume[0],errors:errors[0],
+   return reply(200,{agents:env.PUBLIC_JURY?undefined:agentsView,service,traces,external,workers,volume:volume[0],errors:errors[0],
     coverage,state:coverage.length?'Partial':!last?'No data':Date.now()-Date.parse(last)>120000?'Stale':'Observed'})
   }catch{
    if(session&&session===current){const old=session;session=null;await old.close().catch(()=>{});reconnect()}

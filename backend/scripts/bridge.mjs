@@ -293,7 +293,8 @@ export function createBridge(DB,run,companion=localClient){
   finally{busy=false}
  }
  const started=Date.now()
- function allowed(r,c){return r&&(r.actor===c.actor||r.kind==='auto'||c.role==='admin'||(c.role==='reviewer'&&r.state==='awaiting_review'))}
+ function allowed(r,c){if(c.guest)return r?.actor===c.actor
+  return r&&(r.actor===c.actor||r.kind==='auto'||c.role==='admin'||(c.role==='reviewer'&&r.state==='awaiting_review'))}
  async function route(c,body){
   const {path,method,role,scope,env,actor,request,url}=c
   if(scope!=='local'||!env.PRIVATE_READER||!['admin','reviewer','jury'].includes(role)||request.headers.has('X-FedEx-Service')||url.search)return reply({error:'Private investigation access required'},403)
@@ -302,6 +303,20 @@ export function createBridge(DB,run,companion=localClient){
   if(method==='POST'&&(!body||typeof body!=='object'||Array.isArray(body)))return reply({error:'Expected JSON object'},422)
   const key=path.slice('/api/ops/'.length)
   try{
+   if(c.guest){
+    if(key==='sources')return reply({hosted:true,clock:iso(Date.now()),feed:'Public jury · Website telemetry',fedex:'disabled',companion:{},infra:{}})
+    if(key==='journeys')return reply([])
+    if(key==='investigations'&&method==='POST'){
+     if(body.model!=='evidence'||body.files||body.parent||body.target?.length===64)deny(403,'Private invitation required')
+     if(one("SELECT COUNT(*) n FROM ai_runs WHERE actor LIKE 'guest-%' AND created>?",Date.now()-60000).n>=12)deny(429,'Please wait before investigating again.')
+    }
+    if(key==='llm'){
+     if(Object.keys(body).some(k=>!['start','end','daily','sort','desc','offset','size','errors','http','model','role','vendor'].includes(k)))deny(403,'Private invitation required')
+     const {summary,start,end,now,bins,series,groups,options,caps}=await companion.llm({...body,size:1})
+     const {model,role,http,vendor}=options
+     return reply({summary,start,end,now,bins,series,groups:{model:groups.model},options:{model,role,http,vendor},caps,provider:{},logs:[]})
+    }
+   }
    if(key==='investigations/logs'&&method==='GET'){
     if(!env.ACTIVE_SESSION?.())deny(403,'Sign in to view logs')
     return streamLogs(run,request.signal,env.ACTIVE_SESSION)

@@ -46,7 +46,8 @@ export function authorized(who,privateReader,graphScope){
 }
 export function signals(run){
  let state={scope,status:'connecting',nodes:[],edges:[]},java,timer,reader,pending,lastStart=0,stopping=false
- const clients=new Map()
+ const clients=new Map(),publicStreams=new WeakSet()
+ let publicView={scope,status:'connecting',nodes:[],edges:[]}
  const hosted=process.env.DDOPS_CATALYST==='1'&&!!process.env.X_ZOHO_CATALYST_LISTEN_PORT
  const reports=new Map()
  function record(id,output){
@@ -58,7 +59,7 @@ export function signals(run){
  const snapshot=resolve(home,'snapshot.json')
  function send(res,valid){
   if(!valid()){res.end();clients.delete(res);return}
-  if(res.writableLength<500000)res.write('data: '+JSON.stringify(state)+'\n\n')
+  if(res.writableLength<500000)res.write('data: '+JSON.stringify(publicStreams.has(res)?publicView:state)+'\n\n')
  }
  function publish(next){
   state={...next,scope,tag:model.hash(next.revision,next.status,next.reason,next.limited,next.skipped)}
@@ -69,6 +70,7 @@ export function signals(run){
   for(const [res,valid] of clients)send(res,valid)
  }
  function stale(reason){
+  if(hosted)publicView={...publicView,status:'stale',reason}
   if(state.status!=='stale'||state.reason!==reason)publish({...state,status:'stale',reason})
  }
  function launch(){
@@ -101,7 +103,9 @@ export function signals(run){
     if(sources.observer!=='read')return stale('Telemetry unavailable')
     const g=model.project(rows),revision=model.hash(g)
     if(state.status==='connected'&&revision===state.revision&&Date.now()-state.readAt<10000)return
-    for(const n of g.nodes)n.fields=JSON.parse(n.fields)
+    const shared=model.project(reader.read([]).rows)
+    publicView={...shared,scope,engine:'OpenTelemetry',revision:model.hash(shared),status:'connected',readAt:Date.now()}
+    for(const n of [...shared.nodes,...g.nodes])n.fields=JSON.parse(n.fields)
     publish({...g,revision,engine:'OpenTelemetry',limited,skipped,status:'connected',readAt:Date.now()})
    }catch{stale('Projection unavailable')}
    return
@@ -130,7 +134,8 @@ export function signals(run){
   publish(state)
   tick();timer=setInterval(tick,2200).unref()
  }
- function route(req,res,url,valid){
+ function route(req,res,url,valid,guest=false){
+  if(guest)publicStreams.add(res)
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:")
@@ -143,7 +148,7 @@ export function signals(run){
    const [file,type]=files.get(name)
    return res.writeHead(200,{'Content-Type':type}).end(readFileSync(publicDir+file))
   }
-  if(name==='api/graph')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(state))
+  if(name==='api/graph')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(guest?publicView:state))
   if(name!=='api/stream')return res.writeHead(404).end()
   if(clients.size>=12)return res.writeHead(429).end()
   res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
