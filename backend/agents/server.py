@@ -307,7 +307,16 @@ async def protect(request: Request, call_next):
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
     if request.method == "POST":
         length = request.headers.get("content-length", "")
-        if not length.isdecimal() or int(length) > 65536:
+        if not length and os.getenv("X_ZOHO_CATALYST_LISTEN_PORT"):
+            # AppSail forwards chunked POSTs. Bound bytes before FastAPI parses JSON.
+            body = bytearray()
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > 65536:
+                    return JSONResponse({"error": "Size limit"}, status_code=413)
+                body.extend(chunk)
+            # Starlette's BaseHTTPMiddleware replays the cached body to call_next.
+            request._body = bytes(body)
+        elif not length.isdecimal() or len(length) > 6 or int(length) > 65536:
             return JSONResponse({"error": "Size limit"}, status_code=413)
     res = await call_next(request)
     res.headers["cache-control"] = "no-store"

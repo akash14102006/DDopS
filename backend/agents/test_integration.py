@@ -14,6 +14,19 @@ def item(kind,**kwargs):
     return dict(service='isolated',signal=kind,id=uuid.uuid4().hex,observed_at=t.isoformat(),**kwargs)
 
 class Gates(unittest.TestCase):
+    def test_app_sail_chunked_posts(self):
+        from unittest.mock import patch
+        headers = {"Authorization": "Bearer " + server.token, "Content-Type": "application/json"}
+        with patch.dict(os.environ, X_ZOHO_CATALYST_LISTEN_PORT="8080"):
+            with TestClient(server.app, headers=headers) as client:
+                # Missing fields reach schema validation. Oversized streams stop before parsing.
+                valid_size = client.post("/host", content=iter([b"{", b"}"]))
+                self.assertEqual(valid_size.status_code, 422)
+                too_large = client.post("/host", content=iter([b" " * 65536, b" "]))
+                self.assertEqual(too_large.status_code, 413)
+                denied = client.post("/host", headers={"Origin": "https://example.org"}, content=b"{}")
+                self.assertEqual(denied.status_code, 401)
+
     def test_scan_display_comparison(self):
         scan=Event(**item('delivery',stage='delivered',customer_stage='in_transit',parcel_hash='a'*64)).row()
         self.assertEqual([kind for kind,_ in problems([scan],stamp())],['display_mismatch'])
