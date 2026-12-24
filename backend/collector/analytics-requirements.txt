@@ -1,0 +1,8 @@
+-r requirements.txt
+prophet==1.6.0
+networkx==3.7
+statsmodels==0.15.0
+drain3==0.9.11
+scikit-learn==1.8.0
+opentelemetry-sdk==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2

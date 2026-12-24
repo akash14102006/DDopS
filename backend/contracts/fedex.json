@@ -1,0 +1,1473 @@
+{
+  "endpoint": "https://apis.fedex.com/track/v1/trackingnumbers",
+  "request": {
+    "oneOf": [
+      {
+        "ref": "Full_Schema_Tracking_Numbers"
+      }
+    ]
+  },
+  "headers": [
+    {
+      "name": "x-customer-transaction-id",
+      "required": false,
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "content-type",
+      "required": true,
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "x-locale",
+      "required": false,
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "authorization",
+      "required": true,
+      "schema": {
+        "type": "string"
+      }
+    }
+  ],
+  "responses": {
+    "200": {
+      "ref": "TrkcResponseVO_TrackingNumber"
+    },
+    "400": {
+      "ref": "ErrorResponseVO"
+    },
+    "401": {
+      "ref": "ErrorResponseVO401"
+    },
+    "403": {
+      "ref": "ErrorResponseVO403"
+    },
+    "404": {
+      "ref": "ErrorResponseVO404"
+    },
+    "500": {
+      "ref": "ErrorResponseVO500"
+    },
+    "503": {
+      "ref": "ErrorResponseVO503"
+    }
+  },
+  "definitions": {
+    "Full_Schema_Tracking_Numbers": {
+      "required": [
+        "includeDetailedScans",
+        "trackingInfo"
+      ],
+      "type": "object",
+      "properties": {
+        "includeDetailedScans": {
+          "type": "boolean"
+        },
+        "trackingInfo": {
+          "type": "array",
+          "items": {
+            "ref": "TrackingInfo"
+          }
+        }
+      }
+    },
+    "TrackingInfo": {
+      "required": [
+        "trackingNumberInfo"
+      ],
+      "type": "object",
+      "properties": {
+        "shipDateBegin": {
+          "type": "string"
+        },
+        "shipDateEnd": {
+          "type": "string"
+        },
+        "trackingNumberInfo": {
+          "ref": "TrackingNumberInfo"
+        }
+      }
+    },
+    "TrackingNumberInfo": {
+      "required": [
+        "trackingNumber"
+      ],
+      "type": "object",
+      "properties": {
+        "trackingNumber": {
+          "type": "string"
+        },
+        "carrierCode": {
+          "type": "string",
+          "enum": [
+            "FDXE",
+            "FDXG",
+            "FXSP",
+            "FXFR",
+            "FDXC",
+            "FXCC",
+            "FEDEX_CARGO",
+            "FEDEX_CUSTOM_CRITICAL",
+            "FEDEX_EXPRESS",
+            "FEDEX_FREIGHT",
+            "FEDEX_GROUND",
+            "FEDEX_OFFICE",
+            "FEDEX_KINKOS",
+            "FX",
+            "FDFR",
+            "FDEG",
+            "FXK",
+            "FDC",
+            "FDCC"
+          ]
+        },
+        "trackingNumberUniqueId": {
+          "type": "string"
+        }
+      }
+    },
+    "TrkcResponseVO_TrackingNumber": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "customerTransactionId": {
+          "type": "string"
+        },
+        "output": {
+          "ref": "BaseProcessOutputVO_TrackingNumber"
+        }
+      }
+    },
+    "BaseProcessOutputVO_TrackingNumber": {
+      "ref": "TrackingNumbersResponse"
+    },
+    "TrackingNumbersResponse": {
+      "type": "object",
+      "properties": {
+        "completeTrackResults": {
+          "type": "array",
+          "items": {
+            "ref": "CompleteTrackResult"
+          }
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "ref": "Alert"
+          }
+        }
+      }
+    },
+    "CompleteTrackResult": {
+      "type": "object",
+      "properties": {
+        "trackingNumber": {
+          "type": "string"
+        },
+        "trackResults": {
+          "type": "array",
+          "items": {
+            "ref": "TrackResult"
+          }
+        }
+      }
+    },
+    "TrackResult": {
+      "type": "object",
+      "properties": {
+        "trackingNumberInfo": {
+          "ref": "TrackingNumberInfo_1"
+        },
+        "additionalTrackingInfo": {
+          "ref": "AdditionalTrackingInfo"
+        },
+        "distanceToDestination": {
+          "ref": "Distance"
+        },
+        "consolidationDetail": {
+          "type": "array",
+          "items": {
+            "ref": "ConsolidationDetail"
+          }
+        },
+        "meterNumber": {
+          "type": "string"
+        },
+        "returnDetail": {
+          "ref": "ReturnDetail"
+        },
+        "serviceDetail": {
+          "ref": "ServiceDescriptionDetail"
+        },
+        "destinationLocation": {
+          "allOf": [
+            {
+              "ref": "LocationDetail1"
+            }
+          ]
+        },
+        "latestStatusDetail": {
+          "ref": "StatusDetail"
+        },
+        "serviceCommitMessage": {
+          "ref": "ServiceCommitMessage"
+        },
+        "informationNotes": {
+          "type": "array",
+          "items": {
+            "ref": "InformationNoteDetail"
+          }
+        },
+        "error": {
+          "ref": "CXSError"
+        },
+        "specialHandlings": {
+          "type": "array",
+          "items": {
+            "ref": "TrackSpecialHandling"
+          }
+        },
+        "availableImages": {
+          "type": "array",
+          "items": {
+            "ref": "AvailableImagesDetail"
+          }
+        },
+        "deliveryDetails": {
+          "ref": "DeliveryDetails"
+        },
+        "scanEvents": {
+          "type": "array",
+          "items": {
+            "ref": "ScanEvent"
+          }
+        },
+        "dateAndTimes": {
+          "type": "array",
+          "items": {
+            "ref": "TrackingDateAndTime"
+          }
+        },
+        "packageDetails": {
+          "ref": "PackageDetail"
+        },
+        "goodsClassificationCode": {
+          "type": "string"
+        },
+        "holdAtLocation": {
+          "allOf": [
+            {
+              "ref": "LocationDetail1"
+            }
+          ]
+        },
+        "customDeliveryOptions": {
+          "type": "array",
+          "items": {
+            "ref": "CustomDeliveryOption"
+          }
+        },
+        "estimatedDeliveryTimeWindow": {
+          "allOf": [
+            {
+              "ref": "TimeWindow"
+            }
+          ]
+        },
+        "pieceCounts": {
+          "type": "array",
+          "items": {
+            "ref": "PieceCountDetail"
+          }
+        },
+        "originLocation": {
+          "ref": "OriginLocation"
+        },
+        "recipientInformation": {
+          "allOf": [
+            {
+              "ref": "ContactAndAddress1"
+            }
+          ]
+        },
+        "standardTransitTimeWindow": {
+          "allOf": [
+            {
+              "ref": "TimeWindow"
+            }
+          ]
+        },
+        "shipmentDetails": {
+          "ref": "TrackShipmentDetail"
+        },
+        "reasonDetail": {
+          "ref": "ReasonDetail"
+        },
+        "availableNotifications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shipperInformation": {
+          "allOf": [
+            {
+              "ref": "ContactAndAddress1"
+            }
+          ]
+        },
+        "lastUpdatedDestinationAddress": {
+          "allOf": [
+            {
+              "ref": "AddressVO1"
+            }
+          ]
+        }
+      }
+    },
+    "TrackingNumberInfo_1": {
+      "type": "object",
+      "properties": {
+        "trackingNumber": {
+          "type": "string"
+        },
+        "carrierCode": {
+          "type": "string",
+          "enum": [
+            "FDXE",
+            "FDXG",
+            "FXSP",
+            "FXFR",
+            "FDXC",
+            "FXCC",
+            "FEDEX_CARGO",
+            "FEDEX_CUSTOM_CRITICAL",
+            "FEDEX_EXPRESS",
+            "FEDEX_FREIGHT",
+            "FEDEX_GROUND",
+            "FEDEX_OFFICE",
+            "FEDEX_KINKOS",
+            "FX",
+            "FDFR",
+            "FDEG",
+            "FXK",
+            "FDC",
+            "FDCC"
+          ]
+        },
+        "trackingNumberUniqueId": {
+          "type": "string"
+        }
+      }
+    },
+    "AdditionalTrackingInfo": {
+      "type": "object",
+      "properties": {
+        "hasAssociatedShipments": {
+          "type": "boolean"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "packageIdentifiers": {
+          "type": "array",
+          "items": {
+            "ref": "PackageIdentifier"
+          }
+        },
+        "shipmentNotes": {
+          "type": "string"
+        }
+      }
+    },
+    "PackageIdentifier": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "BILL_OF_LADING",
+            "COD_RETURN_TRACKING_NUMBER",
+            "CUSTOMER_AUTHORIZATION_NUMBER",
+            "CUSTOMER_REFERENCE",
+            "DEPARTMENT",
+            "DOCUMENT_AIRWAY_BILL",
+            "EXPRESS_ALTERNATE_REFERENCE",
+            "FEDEX_OFFICE_JOB_ORDER_NUMBER",
+            "FREE_FORM_REFERENCE",
+            "GROUND_INTERNATIONAL",
+            "GROUND_SHIPMENT_ID",
+            "GROUP_MPS",
+            "INTERNATIONAL_DISTRIBUTION",
+            "INVOICE",
+            "JOB_GLOBAL_TRACKING_NUMBER",
+            "ORDER_GLOBAL_TRACKING_NUMBER",
+            "ORDER_TO_PAY_NUMBER",
+            "OUTBOUND_LINK_TO_RETURN",
+            "PART_NUMBER",
+            "PARTNER_CARRIER_NUMBER",
+            "PURCHASE_ORDER",
+            "REROUTE_TRACKING_NUMBER",
+            "RETURN_MATERIALS_AUTHORIZATION",
+            "RETURNED_TO_SHIPPER_TRACKING_NUMBER",
+            "SHIPPER_REFERENCE",
+            "STANDARD_MPS",
+            "TRACKING_CONTROL_NUMBER",
+            "TRACKING_NUMBER_OR_DOORTAG",
+            "TRANSBORDER_DISTRIBUTION",
+            "TRANSPORTATION_CONTROL_NUMBER",
+            "VIRTUAL_CONSOLIDATION"
+          ]
+        },
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trackingNumberUniqueId": {
+          "type": "string"
+        }
+      }
+    },
+    "Distance": {
+      "type": "object",
+      "properties": {
+        "units": {
+          "type": "string",
+          "enum": [
+            "KM",
+            "MI"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "ConsolidationDetail": {
+      "type": "object",
+      "properties": {
+        "timeStamp": {
+          "type": "string"
+        },
+        "consolidationID": {
+          "type": "string"
+        },
+        "reasonDetail": {
+          "allOf": [
+            {
+              "ref": "ReasonDetail"
+            }
+          ]
+        },
+        "packageCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "eventType": {
+          "type": "string"
+        }
+      }
+    },
+    "ReasonDetail": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "ReturnDetail": {
+      "type": "object",
+      "properties": {
+        "authorizationName": {
+          "type": "string"
+        },
+        "reasonDetail": {
+          "type": "array",
+          "items": {
+            "ref": "ReasonDetail"
+          }
+        }
+      }
+    },
+    "ServiceDescriptionDetail": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "shortDescription": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "LocationDetail1": {
+      "type": "object",
+      "properties": {
+        "locationId": {
+          "type": "string"
+        },
+        "locationContactAndAddress": {
+          "ref": "ContactAndAddress1"
+        },
+        "locationType": {
+          "type": "string",
+          "enum": [
+            "FEDEX_AUTHORIZED_SHIP_CENTER",
+            "FEDEX_OFFICE",
+            "FEDEX_SELF_SERVICE_LOCATION",
+            "FEDEX_GROUND_TERMINAL",
+            "FEDEX_ONSITE",
+            "FEDEX_EXPRESS_STATION",
+            "FEDEX_FACILITY",
+            "FEDEX_FREIGHT_SERVICE_CENTER",
+            "FEDEX_HOME_DELIVERY_STATION",
+            "FEDEX_SHIP_AND_GET",
+            "FEDEX_SHIPSITE",
+            "FEDEX_SMART_POST_HUB"
+          ]
+        }
+      }
+    },
+    "ContactAndAddress1": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "allOf": [
+            {
+              "ref": "AddressVO1"
+            }
+          ]
+        }
+      }
+    },
+    "AddressVO1": {
+      "type": "object",
+      "properties": {
+        "addressClassification": {
+          "type": "string"
+        },
+        "residential": {
+          "type": "boolean",
+          "enum": [
+            true,
+            false
+          ]
+        },
+        "streetLines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "city": {
+          "type": "string"
+        },
+        "stateOrProvinceCode": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string"
+        },
+        "countryCode": {
+          "type": "string"
+        },
+        "countryName": {
+          "type": "string"
+        }
+      }
+    },
+    "StatusDetail": {
+      "type": "object",
+      "properties": {
+        "scanLocation": {
+          "allOf": [
+            {
+              "ref": "AddressVO1"
+            }
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "derivedCode": {
+          "type": "string"
+        },
+        "ancillaryDetails": {
+          "type": "array",
+          "items": {
+            "ref": "StatusAncillaryDetail"
+          }
+        },
+        "statusByLocale": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "delayDetail": {
+          "ref": "DelayDetail"
+        }
+      }
+    },
+    "StatusAncillaryDetail": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "reasonDescription": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "actionDescription": {
+          "type": "string"
+        }
+      }
+    },
+    "DelayDetail": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "WEATHER",
+            "OPERATIONAL",
+            "LOCAL",
+            "GENERAL",
+            "CLEARANCE"
+          ]
+        },
+        "subType": {
+          "type": "string",
+          "enum": [
+            "SNOW",
+            "TORNADO",
+            "EARTHQUAKE etc"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DELAYED",
+            "ON_TIME",
+            "EARLY"
+          ]
+        }
+      }
+    },
+    "ServiceCommitMessage": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "BROKER_DELIVERED_DESCRIPTION",
+            "CANCELLED_DESCRIPTION",
+            "DELIVERY_IN_MULTIPLE_PIECE_SHIPMENT",
+            "ESTIMATED_DELIVERY_DATE_UNAVAILABLE",
+            "EXCEPTION_IN_MULTIPLE_PIECE_SHIPMENT",
+            "FINAL_DELIVERY_ATTEMPTED",
+            "FIRST_DELIVERY_ATTEMPTED",
+            "HELD_PACKAGE_AVAILABLE_FOR_RECIPIENT_PICKUP",
+            "HELD_PACKAGE_AVAILABLE_FOR_RECIPIENT_PICKUP_WITH_ADDRESS",
+            "HELD_PACKAGE_NOT_AVAILABLE_FOR_RECIPIENT_PICKUP",
+            "SHIPMENT_LABEL_CREATED",
+            "SUBSEQUENT_DELIVERY_ATTEMPTED",
+            "USPS_DELIVERED",
+            "USPS_DELIVERING\""
+          ]
+        }
+      }
+    },
+    "InformationNoteDetail": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "CXSError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "Parameter": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "TrackSpecialHandling": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "paymentType": {
+          "type": "string"
+        }
+      }
+    },
+    "AvailableImagesDetail": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "string",
+          "enum": [
+            "SMALL",
+            "LARGE"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "SIGNATURE_PROOF_OF_DELIVERY",
+            "BILL_OF_LADING"
+          ]
+        }
+      }
+    },
+    "DeliveryDetails": {
+      "type": "object",
+      "properties": {
+        "receivedByName": {
+          "type": "string"
+        },
+        "destinationServiceArea": {
+          "type": "string"
+        },
+        "destinationServiceAreaDescription": {
+          "type": "string"
+        },
+        "locationDescription": {
+          "type": "string"
+        },
+        "actualDeliveryAddress": {
+          "ref": "AddressVO1"
+        },
+        "deliveryToday": {
+          "type": "boolean"
+        },
+        "locationType": {
+          "type": "string",
+          "enum": [
+            "RECEPTIONIST_OR_FRONT_DESK",
+            "SHIPPING_RECEIVING",
+            "MAILROOM",
+            "RESIDENCE",
+            "GUARD_OR_SECURITY_STATION",
+            "FEDEX_LOCATION",
+            "IN_BOND_OR_CAGE",
+            "PHARMACY",
+            "GATE_HOUSE",
+            "MANAGER_OFFICE",
+            "MAIN_OFFICE",
+            "LEASING_OFFICE",
+            "RENTAL_OFFICE",
+            "APARTMENT_OFFICE",
+            "OTHER"
+          ]
+        },
+        "signedByName": {
+          "type": "string"
+        },
+        "officeOrderDeliveryMethod": {
+          "type": "string"
+        },
+        "deliveryAttempts": {
+          "type": "string"
+        },
+        "deliveryOptionEligibilityDetails": {
+          "type": "array",
+          "items": {
+            "ref": "DeliveryOptionElgibilityDetails"
+          }
+        }
+      }
+    },
+    "DeliveryOptionElgibilityDetails": {
+      "type": "object",
+      "properties": {
+        "option": {
+          "type": "string",
+          "enum": [
+            "DISPUTE_DELIVERY",
+            "INDIRECT_SIGNATURE_RELEASE",
+            "REDIRECT_TO_HOLD_AT_LOCATION",
+            "REROUTE",
+            "RESCHEDULE",
+            "RETURN_TO_SHIPPER",
+            "SUPPLEMENT_ADDRESS"
+          ]
+        },
+        "eligibility": {
+          "type": "string"
+        }
+      }
+    },
+    "ScanEvent": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "derivedStatus": {
+          "type": "string"
+        },
+        "scanLocation": {
+          "allOf": [
+            {
+              "ref": "AddressVO1"
+            }
+          ]
+        },
+        "locationId": {
+          "type": "string"
+        },
+        "locationType": {
+          "type": "string",
+          "enum": [
+            "AIRPORT",
+            "CUSTOMS_BROKER",
+            "CUSTOMER",
+            "DELIVERY_LOCATION",
+            "DESTINATION_AIRPORT",
+            "DROP_BOX",
+            "DESTINATION_FEDEX_FACILITY",
+            "ENROUTE",
+            "FEDEX_FACILITY",
+            "INTERLINE_CARRIER",
+            "FEDEX_OFFICE_LOCATION",
+            "NON_FEDEX_FACILITY",
+            "ORIGIN_AIRPORT",
+            "ORIGIN_FEDEX_FACILITY",
+            "PORT_OF_ENTRY",
+            "PICKUP_LOCATION",
+            "PLANE",
+            "SORT_FACILITY",
+            "SHIP_AND_GET_LOCATION",
+            "TURNPOINT",
+            "VEHICLE"
+          ]
+        },
+        "exceptionDescription": {
+          "type": "string"
+        },
+        "eventDescription": {
+          "type": "string"
+        },
+        "eventType": {
+          "type": "string"
+        },
+        "derivedStatusCode": {
+          "type": "string"
+        },
+        "exceptionCode": {
+          "type": "string"
+        },
+        "delayDetail": {
+          "ref": "DelayDetail"
+        }
+      }
+    },
+    "TrackingDateAndTime": {
+      "type": "object",
+      "properties": {
+        "dateTime": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "ACTUAL_DELIVERY",
+            "ACTUAL_PICKUP",
+            "ACTUAL_TENDER",
+            "ANTICIPATED_TENDER",
+            "APPOINTMENT_DELIVERY",
+            "ATTEMPTED_DELIVERY",
+            "COMMITMENT",
+            "ESTIMATED_ARRIVAL_AT_GATEWAY",
+            "ESTIMATED_DELIVERY",
+            "ESTIMATED_PICKUP",
+            "ESTIMATED_RETURN_TO_STATION",
+            "SHIP",
+            "SHIPMENT_DATA_RECEIVED"
+          ]
+        }
+      }
+    },
+    "PackageDetail": {
+      "type": "object",
+      "properties": {
+        "physicalPackagingType": {
+          "type": "string"
+        },
+        "sequenceNumber": {
+          "type": "string"
+        },
+        "undeliveredCount": {
+          "type": "string"
+        },
+        "packagingDescription": {
+          "ref": "PackagingDescription"
+        },
+        "count": {
+          "type": "string"
+        },
+        "weightAndDimensions": {
+          "ref": "TrackingWeightAndDimensions"
+        },
+        "packageContent": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contentPieceCount": {
+          "type": "string"
+        },
+        "declaredValue": {
+          "allOf": [
+            {
+              "ref": "Amount"
+            }
+          ]
+        }
+      }
+    },
+    "PackagingDescription": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "TrackingWeightAndDimensions": {
+      "type": "object",
+      "properties": {
+        "weight": {
+          "type": "array",
+          "items": {
+            "ref": "Weight"
+          }
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "ref": "Dimensions"
+          }
+        }
+      }
+    },
+    "Weight": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "enum": [
+            "KG",
+            "LB"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "Dimensions": {
+      "type": "object",
+      "properties": {
+        "length": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "width": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "height": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "CM",
+            "IN"
+          ]
+        }
+      }
+    },
+    "Amount": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "CustomDeliveryOption": {
+      "type": "object",
+      "properties": {
+        "requestedAppointmentDetail": {
+          "ref": "RequestedAppointmentDetail"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "REROUTE",
+            "APPOINTMENT",
+            "DATE_CERTAIN",
+            "EVENING",
+            "REDIRECT_TO_HOLD_AT_LOCATION",
+            "ELECTRONIC_SIGNATURE_RELEASE"
+          ]
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "RequestedAppointmentDetail": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "window": {
+          "type": "array",
+          "items": {
+            "ref": "TimeWindow"
+          }
+        }
+      }
+    },
+    "TimeWindow": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "window": {
+          "ref": "TimeRange"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "ACTUAL_DELIVERY",
+            "ACTUAL_PICKUP",
+            "ACTUAL_TENDER",
+            "ANTICIPATED_TENDER",
+            "APPOINTMENT_DELIVERY",
+            "ATTEMPTED_DELIVERY",
+            "COMMITMENT",
+            "ESTIMATED_ARRIVAL_AT_GATEWAY",
+            "ESTIMATED_DELIVERY",
+            "ESTIMATED_PICKUP",
+            "ESTIMATED_RETURN_TO_STATION",
+            "SHIP",
+            "SHIPMENT_DATA_RECEIVED",
+            "TYPICAL",
+            "PROJECTED",
+            "PRE_DELIVERY"
+          ]
+        }
+      }
+    },
+    "TimeRange": {
+      "type": "object",
+      "properties": {
+        "begins": {
+          "type": "string"
+        },
+        "ends": {
+          "type": "string"
+        }
+      }
+    },
+    "PieceCountDetail": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "DESTINATION",
+            "ORIGIN"
+          ]
+        }
+      }
+    },
+    "OriginLocation": {
+      "allOf": [
+        {
+          "ref": "LocationDetail_origin"
+        }
+      ]
+    },
+    "LocationDetail_origin": {
+      "type": "object",
+      "properties": {
+        "locationId": {
+          "type": "string"
+        },
+        "locationContactAndAddress": {
+          "ref": "ContactAndAddress1"
+        }
+      }
+    },
+    "TrackShipmentDetail": {
+      "type": "object",
+      "properties": {
+        "contents": {
+          "type": "array",
+          "items": {
+            "ref": "ShipmentContent"
+          }
+        },
+        "beforePossessionStatus": {
+          "type": "boolean"
+        },
+        "weight": {
+          "type": "array",
+          "items": {
+            "ref": "Weight"
+          }
+        },
+        "contentPieceCount": {
+          "type": "string"
+        },
+        "splitShipments": {
+          "type": "array",
+          "items": {
+            "ref": "TrackSplitShipment"
+          }
+        }
+      }
+    },
+    "ShipmentContent": {
+      "type": "object",
+      "properties": {
+        "itemNumber": {
+          "type": "string"
+        },
+        "receivedQuantity": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "partNumber": {
+          "type": "string"
+        }
+      }
+    },
+    "TrackSplitShipment": {
+      "type": "object",
+      "properties": {
+        "pieceCount": {
+          "type": "string"
+        },
+        "statusDescription": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "statusCode": {
+          "type": "string"
+        }
+      }
+    },
+    "Alert": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "alertType": {
+          "type": "string",
+          "enum": [
+            "NOTE",
+            "WARNING"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "ErrorResponseVO": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "customerTransactionId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "ref": "CXSError_2"
+          }
+        }
+      }
+    },
+    "CXSError_2": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "ErrorResponseVO401": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "ref": "CXSError401"
+          }
+        }
+      }
+    },
+    "CXSError401": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {}
+      }
+    },
+    "ErrorResponseVO403": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "ref": "CXSError403"
+          }
+        }
+      }
+    },
+    "CXSError403": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {}
+      }
+    },
+    "ErrorResponseVO404": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "ref": "CXSError404"
+          }
+        }
+      }
+    },
+    "CXSError404": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {}
+      }
+    },
+    "ErrorResponseVO500": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "customerTransactionId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "ref": "CXSError500"
+          }
+        }
+      }
+    },
+    "CXSError500": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {}
+      }
+    },
+    "ErrorResponseVO503": {
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "ref": "CXSError503"
+          }
+        }
+      }
+    },
+    "CXSError503": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "parameterList": {
+          "type": "array",
+          "items": {
+            "ref": "Parameter"
+          }
+        },
+        "message": {}
+      }
+    }
+  },
+  "codes": [
+    "FORBIDDEN.ERROR",
+    "INTERNAL.SERVER.ERROR",
+    "NOT.AUTHORIZED.ERROR",
+    "NOT.FOUND.ERROR",
+    "SERVICE.UNAVAILABLE.ERROR",
+    "TRACKING.DATA.NOTFOUND",
+    "TRACKING.REFERENCETYPE.INVALID",
+    "TRACKING.TCN.NOTFOUND",
+    "TRACKING.TRACKINGNUMBER.EMPTY",
+    "TRACKING.TRACKINGNUMBER.NOTFOUND"
+  ],
+  "audit": {
+    "sha256": "5e7a915b03cfddd3ad3c30751027508013bf197edc5126a1cc95b7d1e3ce8e69",
+    "paths": [
+      "/track/v1/associatedshipments",
+      "/track/v1/notifications",
+      "/track/v1/referencenumbers",
+      "/track/v1/tcn",
+      "/track/v1/trackingdocuments",
+      "/track/v1/trackingnumbers"
+    ],
+    "schemas": 106,
+    "refs": 166
+  }
+}

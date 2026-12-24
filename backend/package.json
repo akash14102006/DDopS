@@ -1,0 +1,37 @@
+{
+  "name": "ddops-ai-runtime",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --require ./scripts/preload.cjs scripts/server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:worker": "node scripts/runtime-test.mjs",
+    "verify:live": "node scripts/verify-live.mjs",
+    "poll:site": "node scripts/poll-site.mjs",
+    "observer:install": "npm ci --prefix observer --ignore-scripts --no-audit --no-fund",
+    "observer:register": "node scripts/register-observer.mjs",
+    "test:observer": "npm test --prefix observer"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.0",
+    "@huggingface/transformers": "3.8.1",
+    "@langchain/core": "^1.0.0",
+    "@langchain/langgraph": "1.8.2",
+    "esbuild": "^0.27.0",
+    "leaflet": "1.9.4",
+    "lottie-web": "^5.13.0",
+    "lucide": "^0.577.0",
+    "papaparse": "^5.5.3",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "2.0.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1"
+  },
+  "version": "3.1.0",
+  "engines": {
+    "node": ">=24"
+  }
+}
