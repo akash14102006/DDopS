@@ -1,22 +1,62 @@
-# Investigation records
+# Read a real investigation
 
-These are redacted exports of real application requests from two workspaces. They are never imported into the live dashboard. All times are UTC.
+These four reports came from two local workspaces. We removed sensitive details. All times are UTC.
 
-| File | What to check |
+**Saved reports stay separate from the live dashboard.**
+
+## Count the requests
+
+| 7 entries | → 6 records | → 4 requests |
+| :---: | :---: | :---: |
+| Count every HTTP 401 in the four reports. | Count log **30508** once. It appears twice. | Match each log to its trace using both IDs. |
+
+Two pairs share the same trace and span IDs. Each pair describes one denied request.
+
+| Website log | Matching trace record | Where to check |
+| --- | --- | --- |
+| 30508 | 30509 | [Access check](access-denied.json) |
+| 288 | 289 | [Jury sign-in](jury-login.json) |
+| 31031 and 31039 | No matching spans in this report | [Log review](log-review.json) |
+
+[Open the four request logs](error-logs.jsonl) · [See the timeline](history.json) · [View the diagram](../docs/design.pdf)
+
+## Follow one case
+
+Open [Jury sign-in](jury-login.json). A tester entered a wrong password on purpose.
+
+1. Find **288** and **289** in `observations`.
+2. Compare `trace_id` and `span_id`. Both match.
+3. Read `assessment`. The judge flagged a **possible false alarm**.
+
+The system saw the denial. It could not see the tester’s intent. The case stayed open.
+
+## Compare the outcomes
+
+| Report | What happened | What the team could conclude |
+| --- | --- | --- |
+| [Access check](access-denied.json) | The website denied access. | The cause was unclear. |
+| [Provider rejection](provider-rejected.json) | Groq returned HTTP 400. | The logs survived. Token use and cost are unknown. |
+| [Log review](log-review.json) | The agent read 35 logs. | Successful and denied requests appeared together. The proposed cause lacked proof. |
+| [Jury sign-in](jury-login.json) | One request returned HTTP 401. | A person still needs to confirm the test. |
+
+<details>
+<summary><strong>What do the report fields mean?</strong></summary>
+
+| Field | Meaning |
 | --- | --- |
-| [Error logs](error-logs.jsonl) | Four unique request logs. Each line is a separate JSON object. |
-| [Run history](history.json) | Four runs in timestamp order. Follow the file field to the report. |
-| [Access denied](access-denied.json) | Automatic case for a denied identity check. Match log 30508 to trace 30509. The judge challenged the proposed cause. |
-| [Provider rejection](provider-rejected.json) | Groq returned HTTP 400 while processing logs. DDopS retained the evidence. Missing tokens and cost remain null. |
-| [Log review](log-review.json) | The agent read 35 records. Successful and denied requests both appeared. The judge found insufficient proof of the proposed cause. |
-| [Jury login](jury-login.json) | We deliberately submitted a wrong password as an access-control test. Log 288 and trace 289 represent a single denial. The judge flagged a possible false alarm. |
+| `id`, `started`, `agent`, `model` | Which investigation ran, when and with which model |
+| `observations[].ref` | The label used to cite a record |
+| `diagnosis.output` | A proposed cause, an alternative and a suggested check |
+| `judge.output` | The judge’s verdict and supporting evidence |
+| `timeline`, `graph.calls` | Steps that ran and graph tools used |
+| `state`, `review_required` | Whether a person still needs to review the report |
 
-## Reading the report
+**Check a citation.** In the jury case, match `graph.ref` and each `evidence_selection.selected_model_refs` entry to an observation. The model received 10 of 11 records.
 
-* **Identity** — `id`, `started`, `kind`, `agent` and `model` identify the run. The history index stores the observation count. The full report contains an array of selected records.
-* **Evidence** — `observations[].ref` is a citation key. Match `trace_id` and `span_id` to correlate records. Metric totals are cumulative within a run. The same event can appear in multiple investigations.
-* **Jury login** — Match each entry in `evidence_selection.selected_model_refs` and the graph’s `ref` to `observations[].ref` in this report. Ten of the eleven observations were selected for the model. The source and packet sizes count characters, not tokens.
-* **Findings** — `diagnosis.output` records the model's proposal, alternative, evidence gap, suggested check and references. Treat those statements as hypotheses. Compare them with `judge.output` and `assessment` before relying on them.
-* **Confidence** — the recorded vote is categorical. There is no calibrated probability. An insufficient vote withholds the recommendation. A possible false alarm needs independent confirmation.
-* **Execution** — `timeline` contains actual node events. `graph.calls` identifies the graph reads. Each model stage has an outcome and usage if reported. The specialist field is included when a separate local specialist call was recorded.
-* **Review** — `state` and `review_required` describe the review queue at export. A pending review is not approval. No remediation ran. Credentials, headers, personal identifiers, uploads and raw prompt bodies are excluded.
+**Read the units.** Packet sizes count characters. Model receipts count tokens. Metric totals accumulate within a run.
+
+**Read the verdict.** A vote is a category, not a probability. Insufficient evidence blocks the recommendation. No repair ran in these cases.
+
+</details>
+
+[← Back to DDopS](../README.md)
