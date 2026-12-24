@@ -27,11 +27,13 @@ DDopS links each website error to its request. An AI agent proposes an explanati
 
 [**Submission page**](https://ddops-jury-prxzhzng.onslate.in/)　·　[**Sign in to DDopS**](https://ddops-50049432039.development.catalystappsail.in/)
 
-1. Use the private jury invitation. The hosted and local passwords are different.
+1. Open the private invitation link to sign in directly. The standard form also accepts your hosted jury password.
 2. Open **Website logs** and select a request to match its log and trace.
 3. Select **Investigate trace** to review the evidence and download the report.
 
-Zoho Catalyst Development runs the website and LangGraph in separate AppSail services. Slate hosts the submission page. The hosted workspace uses real website telemetry and runs in **evidence-only mode**. FedEx, model inference and Neo4j are off. Sessions and history can reset when an instance restarts. Use the local setup for the full stack.
+Choose **Groq · GPT-OSS 20B** for a model review or **Evidence only** to keep the investigation on Catalyst. Groq receives the question and selected evidence when you choose it. Use **LLM observability** to check requests, tokens and latency.
+
+Slate hosts the submission page. Two AppSail services run the website and LangGraph. The cloud graph links website telemetry to cited findings. Neo4j runs locally. FedEx is off. Development instances can lose sessions and history on restart.
 
 ## Run it on Windows
 
