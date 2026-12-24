@@ -1,0 +1,120 @@
+"""No operator database, network listener, model or actual shipment is used."""
+import os, tempfile, uuid, time, unittest, json
+from datetime import timedelta
+from pathlib import Path
+from fastapi.testclient import TestClient
+tmp=tempfile.TemporaryDirectory()
+os.environ.update(DDOPS_HOME=tmp.name,DDOPS_BRIDGE='1',DDOPS_PARENT_WATCH='0',DDOPS_MODEL='',DDOPS_DISPATCH_SOURCE='isolated')
+from evidence import now, stamp, select, problems, Event, summarize
+import server
+from graph import report,correlate
+
+def item(kind,**kwargs):
+    t=kwargs.pop('at',now())
+    return dict(service='isolated',signal=kind,id=uuid.uuid4().hex,observed_at=t.isoformat(),**kwargs)
+
+class Gates(unittest.TestCase):
+    def test_scan_display_comparison(self):
+        scan=Event(**item('delivery',stage='delivered',customer_stage='in_transit',parcel_hash='a'*64)).row()
+        self.assertEqual([kind for kind,_ in problems([scan],stamp())],['display_mismatch'])
+        fixed=dict(scan,customer_stage='delivered',observed_at=(now()+timedelta(seconds=1)).isoformat())
+        self.assertEqual(list(problems([fixed,scan],(now()+timedelta(seconds=2)).isoformat())),[])
+        self.assertEqual(list(problems([dict(scan,customer_stage=None)],stamp())),[])
+
+    def test_restart(self):
+        headers={'Authorization':'Bearer '+server.token}
+        run=uuid.uuid4().hex
+        current=now()
+        trace=uuid.uuid4().hex
+        row=item('trace',trace_id=trace,span_id=trace[:16],status=503,ms=5)
+        with TestClient(server.app,headers=headers) as c:
+            self.assertEqual(c.get('/health',headers={'Origin':'http://localhost'}).status_code,401)
+            self.assertEqual(c.get('/health',headers={'Authorization':'Bearer invalid'}).status_code,401)
+            payload=dict(id=run,kind='auto',question='Inspect the isolated failure',records=[row],sources={},as_of=stamp())
+            for _ in range(2):self.assertEqual(c.post('/host',json=payload).status_code,202)
+            self.assertEqual(len(c.get('/runs').json()),1)
+            result=c.get('/runs/'+run+'/stream')
+            self.assertIn('awaiting_review',result.text)
+            output=c.get('/runs/'+run).json()['output']
+            self.assertEqual(output['ai']['status'],'no_model_configured')
+            self.assertIsNone(output['report']['recommendation'])
+            hist=c.get('/runs/'+run+'/history').json()
+            events=c.get('/runs/'+run+'/stream',headers={'Last-Event-ID':str(hist[-2]['seq'])})
+            self.assertEqual(events.text.count('data: '),1)
+            parcel='c'*64
+            older=item('delivery',at=current-timedelta(hours=3),due=(current-timedelta(hours=2)).isoformat(),stage='accepted',parcel_hash=parcel)
+            newer=item('delivery',stage='delivered',parcel_hash=parcel,lat=12,lon=18)
+            self.assertEqual(c.post('/events',json=[newer,older]).json()['inserted'],2)
+            self.assertEqual(c.post('/events',json=[older]).json()['inserted'],0)
+            self.assertEqual(c.post('/events',json=[dict(older,stage='exception')]).status_code,409)
+            self.assertEqual(c.post('/events',json=[dict(older,service='unapproved')]).status_code,403)
+            rows,found=select(c.get('/journeys').json(),stamp(),parcel=parcel)
+            self.assertEqual([x['stage'] for x in rows],['accepted','delivered'])
+            self.assertFalse(found)
+            self.assertTrue(list(problems(rows[:1],stamp())))
+        # Reopen the checkpoint store in a fresh application lifespan.
+        from langgraph.checkpoint.sqlite import SqliteSaver
+        import sqlite3
+        server.saver.conn.close()
+        server.saver=SqliteSaver(sqlite3.connect(Path(tmp.name)/'checkpoints.db',check_same_thread=False))
+        server.graph=server.build(server.saver,server.emit)
+        with TestClient(server.app,headers=headers) as c:
+            decision=dict(reviewer='reviewer',choice='reject',reason='Isolated test')
+            path='/runs/'+run
+            self.assertEqual(c.get(path).json()['state'],'awaiting_review')
+            self.assertEqual(c.post(path+'/review',json=decision).status_code,202)
+            self.assertEqual(c.post(path+'/review',json=decision).status_code,409)
+            c.get(path+'/stream')
+            self.assertFalse(c.get(path).json()['output']['review']['executed'])
+        server.saver.conn.close()
+    def test_packet(self):
+        tr=uuid.uuid4().hex
+        logs=[Event(**item('log',level='INFO',event='read',group='storage')).row() for _ in range(50)]
+        parent=Event(**item('trace',span_id='b'*16,trace_id=tr,status=200,ms=10)).row()
+        child=Event(**item('trace',span_id='a'*16,parent='b'*16,trace_id=tr,status=500,ms=5.283)).row()
+        sql=Event(**item('sql',trace_id=tr,sql_code='SQLITE_ERROR',fingerprint='f'*16)).row()
+        rows=[parent,child,sql]+logs
+        findings=[dict(x,kind=k) for k,x in problems(rows,stamp())]
+        packet=correlate(dict(findings=findings,evidence=rows))['packet']
+        self.assertEqual(next(x['occurrences'] for x in packet if x['signal']=='log'),50)
+        self.assertEqual(next(x['ms'] for x in packet if x['ref']==child['ref']),5.283)
+        self.assertTrue(any(x.get('detected')=='database_error' for x in packet))
+        self.assertEqual(summarize('trace',rows)['call_edges'],[{'from':parent['ref'],'to':child['ref']}])
+        self.assertLessEqual(len(json.dumps(packet)),3200)
+        self.assertLessEqual(len(packet),10)
+        state=dict(evidence=rows,packet=packet,sections={},sources={},findings=findings,
+                   ai={'status':'responded','data':dict(hypothesis='HTTP 500',alternative='Unknown',next_read='Check response',refs=[child['ref']])},
+                   judge={'status':'responded','data':dict(vote='supported',refs=[child['ref'],'outside'])})
+        self.assertTrue(report(state)['report']['unsupported'])
+        state['judge']={'status':'unavailable'}
+        self.assertIsNone(report(state)['report']['recommendation'])
+    def test_delivery_context(self):
+        event=Event(**item('delivery',stage='exception',parcel_hash='a'*64,lat=42,lon=42)).row()
+        packet=correlate(dict(evidence=[event],findings=[dict(event,kind='reported_exception')],sources={'delivery_query':True}))['packet']
+        self.assertEqual(packet[0]['service'],'isolated')
+        self.assertFalse(set(packet[0]).intersection(['lat','lon','parcel_hash']))
+    def test_queue(self):
+        q=server.RunQueue()
+        with server.db() as c:
+            for k in ['auto','manual']:
+                c.execute("INSERT INTO runs VALUES(?,?,'complete',?,NULL)",(k,stamp(),k))
+        for _ in range(31):q.put_nowait(('auto',{}))
+        q.put_nowait(('manual',{}))
+        self.assertTrue(q.full())
+        self.assertEqual(q.get_nowait()[2][0],'manual')
+        with server.db() as c:c.execute("DELETE FROM runs WHERE id IN ('manual','auto')")
+    def test_detector(self):
+        series=[Event(**item('trace',trace_id=uuid.uuid4().hex,span_id='a'*16,ms=5)).row() for _ in range(12)]
+        self.assertFalse(list(problems(series,stamp())))
+        series.append(Event(**item('trace',trace_id=uuid.uuid4().hex,span_id='b'*16,ms=900)).row())
+        self.assertEqual(list(problems(series,stamp()))[0][0],'slow_span')
+        hb=Event(**item('heartbeat',at=now()-timedelta(hours=2),due=(now()-timedelta(hours=1)).isoformat())).row()
+        self.assertEqual(list(problems([hb],stamp()))[0][0],'heartbeat_overdue')
+        self.assertFalse(list(problems([hb,Event(**item('heartbeat',due=(now()+timedelta(hours=1)).isoformat())).row()],stamp())))
+        counters=[Event(**item('metric',run='a',metric='volume',total=n,result='all')).row() for n in [10,12,1]]
+        self.assertIsNone(summarize('metric',counters)['counters'][0]['change'])
+        s=dict(ai={'status':'responded','data':{'hypothesis':'Carrier failure','alternative':'Unknown','refs':['a'],'next_read':'Check logs'}},judge={'status':'responded','data':{'vote':'supported','refs':['b']}},findings=[],evidence=[],sources={},sections={},packet=[])
+        self.assertIsNone(report(s)['report']['recommendation'])
+if __name__=='__main__':
+    unittest.main()
+
