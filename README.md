@@ -7,7 +7,7 @@ A failed sign-in can be an expected rejection or the first symptom of an outage.
 
 [Technical design](docs/design.pdf) · [Jury briefing](docs/briefing.pdf) · [Animated slides](docs/briefing.html) · [Walkthrough](docs/walkthrough.mp4) · [Usage declaration](docs/usage.md) · [Investigation history](samples/history.json)
 
-* **Technical design** · Page 1 maps the evidence store. Page 2 explains detection rules. Page 3 covers retries and restart recovery. Page 4 documents quota enforcement and test results. Each page links to the relevant source files.
+* **Technical design** · See how seven HTTP 401 entries map to four requests (p. 1), how DDopS builds a report (p. 2), when it withholds a diagnosis (p. 3) and which acceptance tests passed locally (p. 4). Each page links to supporting records or code.
 * **Jury briefing** · Start on page 3 for the agent diagram or page 4 to follow a rejected sign-in through review. For animations, download the HTML file and open it locally. Use the arrow keys to move between slides and select a screenshot to enlarge it.
 
 ## Run locally
