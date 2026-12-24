@@ -1,0 +1,353 @@
+{
+  "id": "b69be846fe114ec4a6416b170d7d7920",
+  "started": "2026-12-24T14:32:50.129Z",
+  "kind": "manual",
+  "agent": "auto",
+  "state": "awaiting_review",
+  "model": "embedded-qwen",
+  "observations": [
+    {
+      "id": "288",
+      "service": "ddops-website",
+      "signal": "log",
+      "observed_at": "2026-12-24T14:32:38.478+00:00",
+      "trace_id": "72659deafdd1376c0461f304917134a0",
+      "span_id": "ebede52bb3146878",
+      "method": "POST",
+      "group": "api.session",
+      "status": 401,
+      "result": "4xx",
+      "level": "WARN",
+      "event": "request.finished",
+      "ref": "0760936903afdc3205a42eaf"
+    },
+    {
+      "id": "289",
+      "service": "ddops-website",
+      "signal": "trace",
+      "observed_at": "2026-12-24T14:32:38.479+00:00",
+      "trace_id": "72659deafdd1376c0461f304917134a0",
+      "span_id": "ebede52bb3146878",
+      "method": "POST",
+      "group": "api.session",
+      "status": 401,
+      "ms": 1094.29,
+      "result": "4xx",
+      "ref": "d5221e6677175de62bfa45c8"
+    },
+    {
+      "id": "code-289",
+      "service": "ddops-website",
+      "signal": "code",
+      "observed_at": "2026-12-24T14:32:38.479+00:00",
+      "trace_id": "72659deafdd1376c0461f304917134a0",
+      "symbol": "scripts.server.mjs:94",
+      "ref": "2ce544bb5641505ca7a62c06"
+    },
+    {
+      "id": "345",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:41.055+00:00",
+      "result": "all",
+      "metric": "website.volume",
+      "total": 22,
+      "ref": "e124dd6cfd7dc76d49d4627e"
+    },
+    {
+      "id": "346",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:41.056+00:00",
+      "result": "all",
+      "metric": "website.errors",
+      "total": 4,
+      "ref": "7bc55e421278ef16dbc0a928"
+    },
+    {
+      "id": "347",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:41.057+00:00",
+      "result": "2xx",
+      "metric": "website.requests",
+      "total": 18,
+      "ref": "40e8c749565520a487f171d6"
+    },
+    {
+      "id": "348",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:41.059+00:00",
+      "result": "4xx",
+      "metric": "website.requests",
+      "total": 4,
+      "ref": "1c04647fc7c22e087cd9945a"
+    },
+    {
+      "id": "349",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:46.063+00:00",
+      "result": "all",
+      "metric": "website.volume",
+      "total": 22,
+      "ref": "9c76e818c618fbd8c478a519"
+    },
+    {
+      "id": "350",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:46.070+00:00",
+      "result": "all",
+      "metric": "website.errors",
+      "total": 4,
+      "ref": "dd8b8faa0e9f4beeed5db254"
+    },
+    {
+      "id": "351",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:46.071+00:00",
+      "result": "2xx",
+      "metric": "website.requests",
+      "total": 18,
+      "ref": "68d0da5172c3f3ada6de83e3"
+    },
+    {
+      "id": "352",
+      "service": "ddops-website",
+      "signal": "metric",
+      "observed_at": "2026-12-24T14:32:46.074+00:00",
+      "result": "4xx",
+      "metric": "website.requests",
+      "total": 4,
+      "ref": "0b144dbfd82a7ac7e495bd19"
+    }
+  ],
+  "assessment": "possible_false_alarm",
+  "context": "Local access-control check. The tester deliberately used an incorrect password. The model saw only redacted telemetry.",
+  "specialist": {
+    "status": "responded",
+    "output": {
+      "hypothesis": "api.session returned HTTP 401.",
+      "alternative": "The observation may be isolated. Recurrence requires separate evidence.",
+      "refs": [
+        "d5221e6677175de62bfa45c8"
+      ],
+      "next_read": "Inspect the matching log and child spans for api.session.",
+      "gap": "The session state before this request is unknown."
+    },
+    "usage": {
+      "input": 205,
+      "output": 105
+    }
+  },
+  "diagnosis": {
+    "status": "responded",
+    "output": {
+      "hypothesis": "api.session returned HTTP 401.",
+      "alternative": "The observation may be isolated. Recurrence requires separate evidence.",
+      "refs": [
+        "d5221e6677175de62bfa45c8"
+      ],
+      "next_read": "Inspect the matching log and child spans for api.session.",
+      "gap": "The session state before this request is unknown."
+    },
+    "usage": {
+      "input": 875,
+      "output": 68
+    }
+  },
+  "judge": {
+    "status": "responded",
+    "output": {
+      "vote": "possible_false_alarm",
+      "refs": [
+        "d5221e6677175de62bfa45c8"
+      ],
+      "reason": "The evidence does not establish the proposed cause."
+    },
+    "usage": {
+      "input": 738,
+      "output": 32
+    }
+  },
+  "recommendation": null,
+  "review_required": true,
+  "graph": {
+    "status": "read",
+    "calls": [
+      "find_signals",
+      "inspect_signal",
+      "evidence_path"
+    ],
+    "relation": "RETURNED",
+    "kinds": [
+      "Span",
+      "Error"
+    ]
+  },
+  "timeline": [
+    {
+      "at": "2026-12-24T14:32:50.208+00:00",
+      "node": "planner",
+      "phase": "queued"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "api",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.267+00:00",
+      "node": "trace",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.267+00:00",
+      "node": "api",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.267+00:00",
+      "node": "trace",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "heartbeat",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.293+00:00",
+      "node": "heartbeat",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "metric",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.307+00:00",
+      "node": "metric",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.267+00:00",
+      "node": "sql",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.330+00:00",
+      "node": "sql",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "delivery",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.347+00:00",
+      "node": "delivery",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "file",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.377+00:00",
+      "node": "file",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "code",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.407+00:00",
+      "node": "code",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.259+00:00",
+      "node": "log",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:26.447+00:00",
+      "node": "log",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:26.467+00:00",
+      "node": "knowledge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:28.513+00:00",
+      "node": "knowledge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:28.527+00:00",
+      "node": "correlation",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:28.541+00:00",
+      "node": "correlation",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:28.549+00:00",
+      "node": "specialist",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:39.212+00:00",
+      "node": "specialist",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:39.221+00:00",
+      "node": "diagnosis",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:33:57.018+00:00",
+      "node": "diagnosis",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:33:57.031+00:00",
+      "node": "judge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:34:10.367+00:00",
+      "node": "judge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:34:10.387+00:00",
+      "node": "reporter",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T14:34:10.403+00:00",
+      "node": "reporter",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T14:34:10.437+00:00",
+      "node": "workflow",
+      "phase": "awaiting_review"
+    }
+  ]
+}

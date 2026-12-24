@@ -1,0 +1,323 @@
+{
+  "id": "fb5561836ecb40dca4541b8a1bcfe3d5",
+  "started": "2026-12-24T13:51:02.797Z",
+  "kind": "manual",
+  "agent": "log",
+  "state": "evidence_only",
+  "model": "groq/openai/gpt-oss-20b",
+  "observations": [
+    {
+      "id": "30508",
+      "ref": "59481b8fa2d912ecd9c9b4e1",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:43.470+00:00",
+      "trace_id": "e6e53a58db91405bf2c579fac9daeec5",
+      "span_id": "ee18e445155bacee",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 401,
+      "result": "4xx",
+      "level": "WARN"
+    },
+    {
+      "id": "30522",
+      "ref": "a5e1a9c40daa6071e45ddf72",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:50.231+00:00",
+      "trace_id": "dfd148847ed6e5715f6f565a29656ebf",
+      "span_id": "f17677a1470de0ca",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "30525",
+      "ref": "fecb79110324d43672701138",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:50.260+00:00",
+      "trace_id": "90aae9e6a35847aa363dbad767384d4e",
+      "span_id": "d823f1b39455191d",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "30531",
+      "ref": "96fcb60d9159c816ca3f651b",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:50.277+00:00",
+      "trace_id": "356f159db8e1e388e9300661954e6ca3",
+      "span_id": "825576ce8953c0c9",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "30539",
+      "ref": "0dd903e3f6ff6bf869ab1511",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:50.290+00:00",
+      "trace_id": "1b283f002817dbc297132709cf83452c",
+      "span_id": "eac9745bb989aa56",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "30541",
+      "ref": "bf9fa8c53e770402e7473c81",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:50.338+00:00",
+      "trace_id": "2ed8640b8b492a143537e6850b3a7694",
+      "span_id": "8a0eb8c698c4e6da",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "30555",
+      "ref": "172c5aa3b21be14dcb2415bd",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:51:00.337+00:00",
+      "trace_id": "4b1e51089d94eef467c77a4f58f99217",
+      "span_id": "1c53ec9f734324b2",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "30563",
+      "ref": "01f86b2e5e7d2a08cba995ec",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:51:00.356+00:00",
+      "trace_id": "02dc40fac7239427c606046e7a845133",
+      "span_id": "8b0161c554711b3e",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    }
+  ],
+  "assessment": "unassessed",
+  "diagnosis": {
+    "status": "provider_http_400",
+    "output": null,
+    "usage": {
+      "input": null,
+      "output": null,
+      "estimated_usd": null
+    }
+  },
+  "judge": {
+    "status": "skipped",
+    "output": null,
+    "usage": null
+  },
+  "recommendation": null,
+  "review_required": false,
+  "graph": {
+    "status": "read",
+    "calls": [
+      "find_signals",
+      "inspect_signal",
+      "evidence_path"
+    ],
+    "relation": "LOGGED",
+    "kinds": [
+      "Trace",
+      "Log"
+    ],
+    "ref": "01f86b2e5e7d2a08cba995ec"
+  },
+  "timeline": [
+    {
+      "at": "2026-12-24T13:51:02.811+00:00",
+      "node": "planner",
+      "phase": "queued"
+    },
+    {
+      "at": "2026-12-24T13:51:02.843+00:00",
+      "node": "api",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.851+00:00",
+      "node": "log",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.851+00:00",
+      "node": "api",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.859+00:00",
+      "node": "log",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.851+00:00",
+      "node": "delivery",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.865+00:00",
+      "node": "delivery",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.843+00:00",
+      "node": "code",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.872+00:00",
+      "node": "code",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.851+00:00",
+      "node": "trace",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.895+00:00",
+      "node": "trace",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.848+00:00",
+      "node": "heartbeat",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.914+00:00",
+      "node": "heartbeat",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.848+00:00",
+      "node": "file",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.934+00:00",
+      "node": "file",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.851+00:00",
+      "node": "metric",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.968+00:00",
+      "node": "metric",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:02.851+00:00",
+      "node": "sql",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:02.999+00:00",
+      "node": "sql",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:03.015+00:00",
+      "node": "knowledge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:04.172+00:00",
+      "node": "knowledge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:04.188+00:00",
+      "node": "correlation",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:04.200+00:00",
+      "node": "correlation",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:04.209+00:00",
+      "node": "specialist",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:04.217+00:00",
+      "node": "specialist",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:04.225+00:00",
+      "node": "diagnosis",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:05.551+00:00",
+      "node": "diagnosis",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:05.567+00:00",
+      "node": "judge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:05.571+00:00",
+      "node": "judge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:05.587+00:00",
+      "node": "reporter",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:51:05.595+00:00",
+      "node": "reporter",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:51:05.613+00:00",
+      "node": "workflow",
+      "phase": "evidence_only"
+    }
+  ]
+}

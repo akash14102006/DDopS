@@ -1,0 +1,338 @@
+{
+  "id": "323590bab68c485b87250df6c3d0ebad",
+  "started": "2026-12-24T13:50:46.211Z",
+  "kind": "auto",
+  "agent": "auto",
+  "state": "awaiting_review",
+  "model": "groq/openai/gpt-oss-20b",
+  "observations": [
+    {
+      "id": "30494",
+      "ref": "9bd712f809e0af11d3d0bcb8",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:32.635+00:00",
+      "result": "all",
+      "metric": "website.errors",
+      "total": 0
+    },
+    {
+      "id": "30495",
+      "ref": "c259160ec54062b9b7342cfb",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:32.637+00:00",
+      "result": "2xx",
+      "metric": "website.requests",
+      "total": 50
+    },
+    {
+      "id": "30496",
+      "ref": "98af12f9b4dc76024728b318",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:37.643+00:00",
+      "result": "all",
+      "metric": "website.volume",
+      "total": 50
+    },
+    {
+      "id": "30497",
+      "ref": "ec9d7843b3e5b39991538b87",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:37.645+00:00",
+      "result": "all",
+      "metric": "website.errors",
+      "total": 0
+    },
+    {
+      "id": "30498",
+      "ref": "cfbe47c3a585805e2d1aac0e",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:37.647+00:00",
+      "result": "2xx",
+      "metric": "website.requests",
+      "total": 50
+    },
+    {
+      "id": "30499",
+      "ref": "d841ceb30efeea092aa33f4b",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:42.644+00:00",
+      "result": "all",
+      "metric": "website.volume",
+      "total": 50
+    },
+    {
+      "id": "30500",
+      "ref": "2a34c93cf09a186b60675f4b",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:42.645+00:00",
+      "result": "all",
+      "metric": "website.errors",
+      "total": 0
+    },
+    {
+      "id": "30501",
+      "ref": "9e4a66e431aa123b35094866",
+      "signal": "metric",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:42.646+00:00",
+      "result": "2xx",
+      "metric": "website.requests",
+      "total": 50
+    },
+    {
+      "id": "30508",
+      "ref": "59481b8fa2d912ecd9c9b4e1",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:43.470+00:00",
+      "trace_id": "e6e53a58db91405bf2c579fac9daeec5",
+      "span_id": "ee18e445155bacee",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 401,
+      "result": "4xx",
+      "level": "WARN"
+    },
+    {
+      "id": "30509",
+      "ref": "eeacb8fd647e9a63fe745192",
+      "signal": "trace",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:43.472+00:00",
+      "trace_id": "e6e53a58db91405bf2c579fac9daeec5",
+      "span_id": "ee18e445155bacee",
+      "method": "GET",
+      "group": "api.me",
+      "status": 401,
+      "result": "4xx",
+      "ms": 3.11
+    },
+    {
+      "id": "code-30509",
+      "ref": "a71ad5071dc3641eee5a4bbd",
+      "signal": "code",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:50:43.472+00:00",
+      "trace_id": "e6e53a58db91405bf2c579fac9daeec5"
+    }
+  ],
+  "assessment": "insufficient",
+  "diagnosis": {
+    "status": "responded",
+    "output": {
+      "hypothesis": "The GET /api.me request was denied (401) due to missing or invalid authentication.",
+      "alternative": "The 401 resulted from a client error unrelated to authentication, such as malformed request.",
+      "refs": [
+        "eeacb8fd647e9a63fe745192"
+      ],
+      "next_read": "Inspect log E2 for request details",
+      "gap": "No evidence of authentication headers or request payload in the provided logs."
+    },
+    "usage": {
+      "input": 755,
+      "output": 155,
+      "estimated_usd": 0.00018415000000000003
+    }
+  },
+  "judge": {
+    "status": "responded",
+    "output": {
+      "vote": "insufficient",
+      "refs": [
+        "eeacb8fd647e9a63fe745192"
+      ],
+      "reason": "No authentication headers or payload seen in E1, so 401 cannot be confirmed as auth failure."
+    },
+    "usage": {
+      "input": 579,
+      "output": 88,
+      "estimated_usd": 0.00013011
+    }
+  },
+  "recommendation": null,
+  "review_required": true,
+  "graph": {
+    "status": "read",
+    "calls": [
+      "find_signals",
+      "inspect_signal",
+      "evidence_path"
+    ],
+    "relation": "RETURNED",
+    "kinds": [
+      "Span",
+      "Error"
+    ],
+    "ref": "eeacb8fd647e9a63fe745192"
+  },
+  "timeline": [
+    {
+      "at": "2026-12-24T13:50:46.231+00:00",
+      "node": "planner",
+      "phase": "queued"
+    },
+    {
+      "at": "2026-12-24T13:50:46.261+00:00",
+      "node": "code",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.272+00:00",
+      "node": "log",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.275+00:00",
+      "node": "heartbeat",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.278+00:00",
+      "node": "log",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.278+00:00",
+      "node": "heartbeat",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.283+00:00",
+      "node": "code",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.275+00:00",
+      "node": "metric",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.292+00:00",
+      "node": "metric",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.261+00:00",
+      "node": "api",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.306+00:00",
+      "node": "api",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.269+00:00",
+      "node": "trace",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.318+00:00",
+      "node": "trace",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.266+00:00",
+      "node": "file",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.335+00:00",
+      "node": "file",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.266+00:00",
+      "node": "delivery",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.358+00:00",
+      "node": "delivery",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.276+00:00",
+      "node": "sql",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:46.389+00:00",
+      "node": "sql",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:46.396+00:00",
+      "node": "knowledge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:47.991+00:00",
+      "node": "knowledge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:48.009+00:00",
+      "node": "correlation",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:48.017+00:00",
+      "node": "correlation",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:48.026+00:00",
+      "node": "specialist",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:48.034+00:00",
+      "node": "specialist",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:48.042+00:00",
+      "node": "diagnosis",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:48.854+00:00",
+      "node": "diagnosis",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:48.857+00:00",
+      "node": "judge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:49.708+00:00",
+      "node": "judge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:49.719+00:00",
+      "node": "reporter",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:50:49.735+00:00",
+      "node": "reporter",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:50:49.768+00:00",
+      "node": "workflow",
+      "phase": "awaiting_review"
+    }
+  ]
+}

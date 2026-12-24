@@ -1,0 +1,746 @@
+{
+  "id": "a13fdf2af63b464293af32782916c78b",
+  "started": "2026-12-24T13:59:45.378Z",
+  "kind": "manual",
+  "agent": "log",
+  "state": "complete",
+  "model": "groq/openai/gpt-oss-20b",
+  "observations": [
+    {
+      "id": "31031",
+      "ref": "7241b9fa9be9cde1136ca190",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:58:43.394+00:00",
+      "trace_id": "d105f1b0b58f02ad4b441b38807242d5",
+      "span_id": "fa246e9f043541c7",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 401,
+      "result": "4xx",
+      "level": "WARN"
+    },
+    {
+      "id": "31033",
+      "ref": "7e8a3badcff1b7ba424bb2d0",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:58:43.434+00:00",
+      "trace_id": "b52d9d8cedc018928ec5bbd9940edf01",
+      "span_id": "a6a9643e064f1c68",
+      "method": "GET",
+      "group": "home",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31035",
+      "ref": "1d61a767f6f4ed3730f894f4",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:58:43.481+00:00",
+      "trace_id": "877f66ac0b9b4e27d5ce8ae189d23b82",
+      "span_id": "72852e61dc06d40e",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31037",
+      "ref": "7e8e156ecf27c92b407bb7e8",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:58:43.498+00:00",
+      "trace_id": "cfa2e8e51156c2862fb09774ebbb9007",
+      "span_id": "143587e900d6ac6b",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31039",
+      "ref": "65afb78ef518428abca43a6c",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:58:43.612+00:00",
+      "trace_id": "5d7a0b94c1408ba24e2dd69188386c77",
+      "span_id": "3fa5d6ec7a9f1956",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 401,
+      "result": "4xx",
+      "level": "WARN"
+    },
+    {
+      "id": "31057",
+      "ref": "32738ba20d52bead81d68387",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:06.579+00:00",
+      "trace_id": "77db3f6ed64b86a2088fd848086871ee",
+      "span_id": "29003df2453da227",
+      "method": "POST",
+      "group": "api.session",
+      "event": "request.finished",
+      "status": 204,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31059",
+      "ref": "72d25654e349fc718e8ae633",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:06.716+00:00",
+      "trace_id": "34d5d8321a7ff8e62db2a1c2c6be4247",
+      "span_id": "ae22b1f18d702959",
+      "method": "GET",
+      "group": "home",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31061",
+      "ref": "ad584e0bb707a60299d3a32f",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:06.772+00:00",
+      "trace_id": "b684751251641f94e764f4f5f4a4ac1b",
+      "span_id": "c408c7e71cbedcae",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31063",
+      "ref": "f2cd00ae4427311ad35e996d",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:06.786+00:00",
+      "trace_id": "29c678c76e751573585c6b9833339172",
+      "span_id": "7d3ea3d0904b0d03",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31066",
+      "ref": "92ba36b87e8acb97ef2297a2",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:06.973+00:00",
+      "trace_id": "a6621f833daceb8a4a45d7acaaf65d73",
+      "span_id": "5b241ec745ff3e17",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31072",
+      "ref": "f231e3cc0ce4c8ab69dad414",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:06.997+00:00",
+      "trace_id": "2e7d90c5e0535de2a6d2f17493fb235f",
+      "span_id": "f093501caa75a353",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31080",
+      "ref": "989c810956051aa558017e89",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:07.029+00:00",
+      "trace_id": "e9331165e7a930e66e8245b477e18de9",
+      "span_id": "dfce2be1347dcf70",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31086",
+      "ref": "d070255f5b3b8cd875a72f87",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:07.267+00:00",
+      "trace_id": "f86f46c5c6a215a7800c05225d829bab",
+      "span_id": "3617543826616b01",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31094",
+      "ref": "4cf0afa33ed1ee104616d01a",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:07.307+00:00",
+      "trace_id": "0ed440566c6ca2d5c38026e2797b1f8b",
+      "span_id": "48a8b5e4a9f9f7b5",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31100",
+      "ref": "06bdba645786e67d45fa7738",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:07.524+00:00",
+      "trace_id": "5e7984770a5c542fc76d23bbecf75d62",
+      "span_id": "380e1d383f2719da",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31112",
+      "ref": "eea6f588cdba0f9dc4aa7706",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:08.721+00:00",
+      "trace_id": "27746ca8b444030aaa237877598ce751",
+      "span_id": "41b2ea43b1244cf8",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31118",
+      "ref": "343ba24efd6f0bf6efb418cb",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:13.445+00:00",
+      "trace_id": "54d0fec48a8742ee013e542a623d0275",
+      "span_id": "f9e74e0156bdc7ef",
+      "method": "POST",
+      "group": "api.session",
+      "event": "request.finished",
+      "status": 204,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31136",
+      "ref": "b40e55497a50fee8b55d7f7d",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.241+00:00",
+      "trace_id": "3e855ce91b069ced77d77abff52d65a8",
+      "span_id": "40c41e7f06a64709",
+      "method": "POST",
+      "group": "api.session",
+      "event": "request.finished",
+      "status": 204,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31138",
+      "ref": "3c28215c4371da1f263a187c",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.401+00:00",
+      "trace_id": "eba6327ad2df54d36a82019cb26f6996",
+      "span_id": "b19e994f4fe32240",
+      "method": "GET",
+      "group": "home",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31140",
+      "ref": "9cdb400670084c9e30a58fd1",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.443+00:00",
+      "trace_id": "4107beeae1c54fc7b5006877dc9b7c5e",
+      "span_id": "3a0d4097b81d72dd",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31142",
+      "ref": "9db66725d65146505168e1d0",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.482+00:00",
+      "trace_id": "c25d76f3d65d67c285aba2f3895f4cf5",
+      "span_id": "c2f31fc8986067da",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31145",
+      "ref": "1c4aebfe3b8db68425a949d6",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.696+00:00",
+      "trace_id": "4a720b85e5c0a3d71fbc11aef1e43939",
+      "span_id": "0def4580aa967520",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31151",
+      "ref": "0446bd55169cf567f05fb3fc",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.722+00:00",
+      "trace_id": "7dad0970da2d9f05d3fa161ccc5abd7f",
+      "span_id": "a0c05f56ac989598",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31159",
+      "ref": "b295c7acca9e75eef786dab1",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:37.746+00:00",
+      "trace_id": "a3f8718aae01db77fb5a2480dee8ba98",
+      "span_id": "753070f1d655802a",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31165",
+      "ref": "988199e53aff0f47a025d615",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:38.077+00:00",
+      "trace_id": "a7a4cd02f9f236d4e072dba631ba776a",
+      "span_id": "231a12fb523105aa",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31177",
+      "ref": "cdea00d3c9797bb9fe665b9b",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:39.212+00:00",
+      "trace_id": "3fe9307ad50365c7f4c658c7c54bf7e2",
+      "span_id": "4ba909b21d5bf457",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31183",
+      "ref": "09713117d44145ff60bdfcd3",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:43.734+00:00",
+      "trace_id": "d6c24337a257801f96328863c97ee818",
+      "span_id": "0863ffa518a8fcf9",
+      "method": "POST",
+      "group": "api.session",
+      "event": "request.finished",
+      "status": 204,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31185",
+      "ref": "94e514ffaa6e837f9e24dcbb",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:43.872+00:00",
+      "trace_id": "f4ba61379e0b13ce0cab357f5973bf1d",
+      "span_id": "00d2397babee1f36",
+      "method": "GET",
+      "group": "home",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31187",
+      "ref": "7fa8a1b8ec7507e9ed829484",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:43.921+00:00",
+      "trace_id": "e7d43038c1c7d86ef378032feef98eb6",
+      "span_id": "3eafecfdac2819b6",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31189",
+      "ref": "de2b34e9b826ac0ff20500e0",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:43.939+00:00",
+      "trace_id": "56f4dbbf74c52cea5215f5fc4431a5b4",
+      "span_id": "c549187b44c286ef",
+      "method": "GET",
+      "group": "other",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31192",
+      "ref": "2c57daefe298b93272799a32",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:44.172+00:00",
+      "trace_id": "3f4a1a97c1310b905e011ba83d4986a6",
+      "span_id": "4e86366f78109ce7",
+      "method": "GET",
+      "group": "api.me",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31198",
+      "ref": "9e0b78664803d617078385f5",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:44.198+00:00",
+      "trace_id": "72484108d2bd5028e107c5d023ce4ee9",
+      "span_id": "aa5824f8850c17c9",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31206",
+      "ref": "6bf2d3a9305ecec00d59b03d",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:44.235+00:00",
+      "trace_id": "ecc41c92bd37d93f4ddc088bf53d3d4e",
+      "span_id": "288526974e037173",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31212",
+      "ref": "81b23dd57541b0649e1d5020",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:44.497+00:00",
+      "trace_id": "81da620c63bbd4a54807c80dd185ab40",
+      "span_id": "1236bc54337d1d18",
+      "method": "GET",
+      "group": "api.ops.overview",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    },
+    {
+      "id": "31220",
+      "ref": "bee4233e3be9655f94883c37",
+      "signal": "log",
+      "service": "ddops-website",
+      "observed_at": "2026-12-24T13:59:44.546+00:00",
+      "trace_id": "62606079a78cca8dcb3270914063a5bc",
+      "span_id": "a75e12efe67762a7",
+      "method": "GET",
+      "group": "api.ops.settings",
+      "event": "request.finished",
+      "status": 200,
+      "result": "2xx",
+      "level": "INFO"
+    }
+  ],
+  "assessment": "insufficient",
+  "diagnosis": {
+    "status": "responded",
+    "output": {
+      "hypothesis": "Unauthorized requests to api.me caused 401 responses.",
+      "alternative": "Policy denied legitimate requests.",
+      "refs": [
+        "65afb78ef518428abca43a6c"
+      ],
+      "next_read": "Compare E1 logs for identical request paths and timestamps to confirm repeated unauthorized attempts.",
+      "gap": "Missing authentication context in logs."
+    },
+    "usage": {
+      "input": 877,
+      "output": 128,
+      "estimated_usd": 0.00019517000000000002
+    }
+  },
+  "judge": {
+    "status": "responded",
+    "output": {
+      "vote": "insufficient",
+      "refs": [
+        "65afb78ef518428abca43a6c"
+      ],
+      "reason": "Both 401 and 200 responses for api.me exist; no evidence of repeated unauthorized attempts, so hypothesis unsupported."
+    },
+    "usage": {
+      "input": 680,
+      "output": 95,
+      "estimated_usd": 0.0001498
+    }
+  },
+  "recommendation": null,
+  "review_required": false,
+  "graph": {
+    "status": "read",
+    "calls": [
+      "find_signals",
+      "inspect_signal",
+      "evidence_path"
+    ],
+    "relation": "LOGGED",
+    "kinds": [
+      "Trace",
+      "Log"
+    ],
+    "ref": "bee4233e3be9655f94883c37"
+  },
+  "timeline": [
+    {
+      "at": "2026-12-24T13:59:45.491+00:00",
+      "node": "planner",
+      "phase": "queued"
+    },
+    {
+      "at": "2026-12-24T13:59:45.615+00:00",
+      "node": "code",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.629+00:00",
+      "node": "heartbeat",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.618+00:00",
+      "node": "file",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.646+00:00",
+      "node": "log",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.654+00:00",
+      "node": "file",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.662+00:00",
+      "node": "log",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.618+00:00",
+      "node": "delivery",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.669+00:00",
+      "node": "delivery",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.679+00:00",
+      "node": "metric",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.687+00:00",
+      "node": "metric",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.618+00:00",
+      "node": "api",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.678+00:00",
+      "node": "sql",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.681+00:00",
+      "node": "trace",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:45.718+00:00",
+      "node": "api",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.723+00:00",
+      "node": "sql",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.724+00:00",
+      "node": "trace",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.636+00:00",
+      "node": "code",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.646+00:00",
+      "node": "heartbeat",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:45.809+00:00",
+      "node": "knowledge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:48.240+00:00",
+      "node": "knowledge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:48.256+00:00",
+      "node": "correlation",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:48.267+00:00",
+      "node": "correlation",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:48.279+00:00",
+      "node": "specialist",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:48.288+00:00",
+      "node": "specialist",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:48.299+00:00",
+      "node": "diagnosis",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:49.907+00:00",
+      "node": "diagnosis",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:49.939+00:00",
+      "node": "judge",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:51.362+00:00",
+      "node": "judge",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:51.373+00:00",
+      "node": "reporter",
+      "phase": "started"
+    },
+    {
+      "at": "2026-12-24T13:59:51.392+00:00",
+      "node": "reporter",
+      "phase": "finished"
+    },
+    {
+      "at": "2026-12-24T13:59:51.424+00:00",
+      "node": "workflow",
+      "phase": "complete"
+    }
+  ]
+}

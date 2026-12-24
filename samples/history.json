@@ -1,0 +1,46 @@
+[
+  {
+    "id": "323590bab68c485b87250df6c3d0ebad",
+    "started": "2026-12-24T13:50:46.211Z",
+    "kind": "auto",
+    "agent": "auto",
+    "state": "awaiting_review",
+    "model": "groq/openai/gpt-oss-20b",
+    "observations": 11,
+    "assessment": "insufficient",
+    "file": "access-denied.json"
+  },
+  {
+    "id": "fb5561836ecb40dca4541b8a1bcfe3d5",
+    "started": "2026-12-24T13:51:02.797Z",
+    "kind": "manual",
+    "agent": "log",
+    "state": "evidence_only",
+    "model": "groq/openai/gpt-oss-20b",
+    "observations": 8,
+    "assessment": "unassessed",
+    "file": "provider-rejected.json"
+  },
+  {
+    "id": "a13fdf2af63b464293af32782916c78b",
+    "started": "2026-12-24T13:59:45.378Z",
+    "kind": "manual",
+    "agent": "log",
+    "state": "complete",
+    "model": "groq/openai/gpt-oss-20b",
+    "observations": 35,
+    "assessment": "insufficient",
+    "file": "log-review.json"
+  },
+  {
+    "id": "b69be846fe114ec4a6416b170d7d7920",
+    "started": "2026-12-24T14:32:50.129Z",
+    "kind": "manual",
+    "agent": "auto",
+    "state": "awaiting_review",
+    "model": "embedded-qwen",
+    "observations": 11,
+    "assessment": "possible_false_alarm",
+    "file": "jury-login.json"
+  }
+]
