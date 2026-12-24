@@ -5,7 +5,11 @@
 **Team DDopS** · R.M.K Engineering College<br>
 Shaastra 2027 · IIT Madras × FedEx · Self-Healing Platform Hackathon
 
-[**Design PDF**](docs/design.pdf)　·　[**Jury briefing**](docs/briefing.pdf)　·　[**Watch the demo**](docs/walkthrough.mp4)　·　[**Explore a case**](samples/)
+[**▶ Watch on YouTube**](https://youtu.be/rXyB7QBZ_CY)　·　[**Design PDF**](docs/design.pdf)　·　[**Jury briefing**](docs/briefing.pdf)　·　[**Explore a case**](samples/)
+
+<a href="https://youtu.be/rXyB7QBZ_CY">
+  <img src="https://i.ytimg.com/vi/rXyB7QBZ_CY/maxresdefault.jpg" width="640" alt="Watch DDopS AI trace delivery failures to their root cause on YouTube">
+</a>
 
 </div>
 
@@ -62,6 +66,7 @@ The feed shows up to 100 recent logs from the last 15 minutes of this run. **LLM
 
 | I want to… | Open |
 | --- | --- |
+| Watch the walkthrough | [YouTube](https://youtu.be/rXyB7QBZ_CY) · [Offline MP4](docs/walkthrough.mp4) |
 | Understand the design in four pages | [Technical design](docs/design.pdf) |
 | Follow an investigation | [Briefing, page 4](docs/briefing.pdf#page=4) or [animated slides](docs/briefing.html) |
 | Inspect the saved evidence | [Error logs](samples/error-logs.jsonl) · [Run history](samples/history.json) |
