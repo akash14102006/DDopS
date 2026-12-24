@@ -1,0 +1,44 @@
+name: DDopS CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked packages
+        run: |
+          for dir in backend backend/observer backend/graph
+          do
+            npm ci --prefix "$dir" --include=dev --ignore-scripts --no-audit --no-fund
+          done
+      - name: Build the graph and website
+        run: |
+          npm --prefix backend/graph run build
+          npm --prefix backend run build
+      - name: Test evidence, sign-in and telemetry
+        run: |
+          npm --prefix backend/graph test
+          npm test
+  agents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test the gateway and investigation worker
+        working-directory: backend/agents
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest test_groq test_integration
