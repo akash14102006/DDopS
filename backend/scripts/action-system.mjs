@@ -4,6 +4,9 @@ import {signals} from './signals.mjs'
 import {randomBytes} from 'node:crypto'
 import {resolve} from 'node:path'
 const dir='data/action-graph',prom='data/action-metrics'
+const webPort=Number(process.env.PORT||8787)
+const metricsPort=Number(process.env.DDOPS_METRICS_PORT||19090)
+const target='127.0.0.1:'+webPort
 const get=async url=>{
  const r=await fetch('http://127.0.0.1:'+url,{signal:AbortSignal.timeout(1800),redirect:'error'})
  if(!r.ok)throw Error('Endpoint unavailable')
@@ -28,16 +31,16 @@ export function platform(run){
   metricsEnv=env
   if(closing||metrics||Date.now()-lastAttempt<60000)return
   lastAttempt=Date.now()
-  if(!existsSync(prom)||process.env.DDOPS_PROMETHEUS==='off'||process.env.PORT&&process.env.PORT!=='8787')return
+  if(!existsSync(prom)||process.env.DDOPS_PROMETHEUS==='off'||webPort!==8787&&!process.env.DDOPS_METRICS_PORT)return
   const binary=readdirSync(prom).find(f=>/^prometheus-.*windows-amd64$/.test(f))
   if(!binary||!existsSync(prom+'/'+binary+'/prometheus.exe'))return
   const token=env.FEDEX_METRICS_TOKEN||randomBytes(32).toString('hex')
   if(!env.FEDEX_METRICS_TOKEN)env.FEDEX_METRICS_TOKEN=token
   const key=resolve(prom,'scrape.key')
   writeFileSync(key,token,{mode:0o600})
-  const config={global:{scrape_interval:'15s'},scrape_configs:[{job_name:'ddops-local',metrics_path:'/api/ops/metrics',follow_redirects:false,http_headers:{'X-FedEx-Service':{files:[key]}},static_configs:[{targets:['127.0.0.1:8787']}]}]}
+  const config={global:{scrape_interval:'15s'},scrape_configs:[{job_name:'ddops-local',metrics_path:'/api/ops/metrics',follow_redirects:false,http_headers:{'X-FedEx-Service':{files:[key]}},static_configs:[{targets:[target]}]}]}
   writeFileSync(prom+'/prometheus.yml',JSON.stringify(config))
-  metrics=spawn(resolve(prom,binary,'prometheus.exe'),['--config.file='+prom+'/prometheus.yml','--web.listen-address=127.0.0.1:19090','--storage.tsdb.path='+prom+'/store','--storage.tsdb.retention.time=1d'],{windowsHide:true,stdio:'ignore',env:{...process.env,GOMEMLIMIT:'96MiB',GOMAXPROCS:'2'}})
+  metrics=spawn(resolve(prom,binary,'prometheus.exe'),['--config.file='+prom+'/prometheus.yml','--web.listen-address=127.0.0.1:'+metricsPort,'--storage.tsdb.path='+prom+'/store','--storage.tsdb.retention.time=1d'],{windowsHide:true,stdio:'ignore',env:{...process.env,GOMEMLIMIT:'96MiB',GOMAXPROCS:'2'}})
   metrics.on('error',()=>{metrics=null;metricsIssue='Prometheus could not start.'})
   metrics.on('exit',()=>{metrics=null;promAt=null;if(!closing)metricsIssue='Prometheus stopped. Retrying locally.'})
   }
@@ -47,9 +50,9 @@ export function platform(run){
   busy=true
   try{
    if(metricsEnv&&!metrics)startMetrics(metricsEnv)
-   const [local,p]=await Promise.allSettled([get('11434/api/tags'),get((metrics?'19090':'9090')+'/api/v1/query?query='+encodeURIComponent('timestamp(up{job="ddops-local"} == 1)'))])
+   const [local,p]=await Promise.allSettled([get('11434/api/tags'),get((metrics?metricsPort:'9090')+'/api/v1/query?query='+encodeURIComponent('timestamp(up{job="ddops-local"} == 1)'))])
    provider=(local.value?.models||[]).map(x=>x.name).filter(n=>/^[\w.:-]{1,90}$/.test(n)&&!n.includes('cloud')).slice(0,12)
-   const row=p.value?.data?.result?.find(x=>x.metric?.instance==='127.0.0.1:8787')
+   const row=p.value?.data?.result?.find(x=>x.metric?.instance===target)
    const scrape=Number(row?.value?.[1])*1000
    promAt=Math.abs(Date.now()-scrape)<45000?scrape:null
    if(promAt)metricsIssue=null

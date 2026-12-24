@@ -1,0 +1,11 @@
+{
+  "name": "ddops",
+  "private": true,
+  "version": "3.1.0",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node backend/setup.mjs",
+    "setup": "node backend/setup.mjs --install",
+    "test": "npm --prefix backend test"
+  }
+}

@@ -97,7 +97,7 @@ function plain(r){
  else if(f.windowRequests!=null&&['auto','judge','api','log','trace'].includes(r.agent)){
   if(!r.target)lines.push('Website · '+f.windowErrors+' of '+f.windowRequests+' requests returned errors in the last '+r.minutes+' minutes.')
 
-  if(r.memory?.length)lines.push(r.memory.length+' earlier cases affected this operation.')
+  if(r.memory?.length)lines.push(r.memory.length+' earlier case'+(r.memory.length===1?'':'s')+' affected this operation.')
   if(r.changes?.length)lines.push(r.changes.length+' settings events occurred during the window. Their impact is unknown.')
  }
  if(!o){if(r.state==='failed')lines.push('The investigation failed before the report was saved.');return lines}
@@ -264,7 +264,7 @@ function caseView(c){
  return `<div class="caseHeading">${tag(risk(c),c.severity==='High'?'orange':'purple')}${tag(c.state)}</div><h2>${esc(labelCase(c))}</h2><p>${esc(why)}</p>
  <div class="flowPath"><span>${['heartbeat','delivery'].includes(c.category)?'Dispatch':'Website'}</span>→<span>${esc(labelCase(c))}</span>${related.map(x=>'→<span>'+esc(x)+'</span>').join('')}</div>
  <small>Observed calls · cause unconfirmed</small>
- <h3>What happened</h3>${timeline([['First seen',exact(c.first_at)],['Latest event',exact(c.last_at)],['Previous incidents',prior.length?prior.length+' earlier cases for this operation':'No earlier cases found']])}
+ <h3>What happened</h3>${timeline([['First seen',exact(c.first_at)],['Latest event',exact(c.last_at)],['Previous incidents',prior.length?prior.length+' earlier case'+(prior.length===1?'':'s')+' for this operation':'No earlier cases found']])}
  <div class="actions">${trace&&!c.investigation?btn('caseRun:'+c.id,'Investigate','Search','primary'):''}${linked?btn('chat:'+linked.id,'Latest report','FileText'):''}${btn('caseState:'+c.id,'Change state','ClipboardCheck')}</div>
  <details><summary>${c.count} recorded attempts</summary>${c.items.map(x=>'<div class="attempt">'+esc(shortTime(x.at))+(x.trace?btn('evidence:'+x.trace,'Evidence','ArrowUpRight','link'):'')+(x.review&&can('manage')?btn('diagnostic:'+x.id,x.review,'ClipboardCheck','link'):'')+'</div>').join('')}</details>`
 }
