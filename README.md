@@ -5,7 +5,9 @@ Shaastra 2027 · IIT Madras × FedEx · Self-Healing Platform Hackathon
 
 A failed sign-in can be an expected rejection or the first symptom of an outage. DDopS lets a reviewer start with a live request, inspect its trace and check the model’s conclusion against the original records.
 
-[Four-page design](docs/design.pdf) · [Jury briefing](docs/briefing.pdf) · [Walkthrough](docs/walkthrough.mp4) · [Usage declaration](docs/usage.md) · [Investigation history](samples/history.json)
+[Four-page design](docs/design.pdf) · [Jury briefing](docs/briefing.pdf) · [Animated slides](docs/briefing.html) · [Walkthrough](docs/walkthrough.mp4) · [Usage declaration](docs/usage.md) · [Investigation history](samples/history.json)
+
+Open the PDF at page 3 for the agent diagram or page 4 for the live investigation walkthrough. For animations, download the HTML file and open it locally. Use the arrow keys to move between slides and select a screenshot to enlarge it.
 
 ## Run locally
 

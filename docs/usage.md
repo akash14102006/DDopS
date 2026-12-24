@@ -56,3 +56,11 @@ The four reports each contain a successful graph read with three calls. That giv
 The repository records the runtime model IDs, installed versions, evidence and call receipts. Codex assisted with implementation, documentation and local verification. Development-session token accounting and a verified Astra 6.3 authoring session are unavailable. No development usage is included in the application receipts.
 
 Logos identify the event participants. The [IIT Madras emblem](https://en.wikipedia.org/wiki/File:IIT_Madras_Logo.svg) and [FedEx mark](https://en.wikipedia.org/wiki/File:FedEx_Corporation_-_2016_Logo.svg) belong to their respective owners.
+
+## Briefing assets
+
+The photographs show the Memphis hub and aircraft. They provide logistics context only. All case screenshots come from the local DDopS evaluation.
+
+* [Fedex at Memphis](https://commons.wikimedia.org/wiki/File:Fedex_at_Memphis.jpg) by Oyoyoy, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The photograph retains its original license.
+* [FedEx Super Hub 02](https://commons.wikimedia.org/wiki/File:FedEx_Super_Hub_02.jpg) by Dclemens1971, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+* The offline slides embed Inter, Lucide icons and the project's code-review and investigation illustrations. The PDF uses still frames. See [third-party notices](THIRD_PARTY_NOTICES.txt) and the [Lottie license](../frontend/public/ddops-motion/lottie-license.md).
