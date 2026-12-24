@@ -55,6 +55,8 @@ class Verdict(BaseModel):
 def infer(role, schema, task, packet):
     run=packet.pop("_run",None)
     model = packet.pop("_model",None) or os.getenv("DDOPS_MODEL", "").strip()
+    if model == "evidence":
+        return {"status": "no_model_configured"}
     if model == groq_client.NAME:
         return groq_client.infer(role,schema,task,packet,run)
     if not model:return {"status":"no_model_configured"}

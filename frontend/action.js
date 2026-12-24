@@ -30,6 +30,7 @@ function actionShell(){
 
 
 function modelOptions(){
+ if(desk.sources.hosted&&!desk.sources.companion?.groq?.configured)return '<option value="evidence">LangGraph · Evidence only</option>'
  return [...(me.role!=='jury'||desk.sources.companion?.groq?.configured?[[hostedModel,'Groq · 20B']]:[]),['embedded-qwen','Qwen 2.5'],...(desk.sources.infra?.provider||[]).map(x=>[x,x])].map(([k,v])=>'<option value="'+esc(k)+'" '+(modelChoice===k?'selected':'')+'>'+esc(v)+'</option>').join('')
 }
 function composer(){
@@ -122,7 +123,8 @@ function plain(r){
  if(m.ai_assessment==='possible_false_alarm')lines.push('Possible false alarm. Check whether the denied request was expected before closing the case.')
  else if(m.ai_assessment==='contradicted')lines.push('The second review disagreed. No cause was confirmed.')
  else if(m.ai_assessment==='insufficient'&&(!b||b.examples.length))lines.push('The evidence is incomplete. No cause was confirmed.')
- for(const x of [o.ai,o.judge])if(x?.status&&!['responded','no_evidence','skipped','not_requested'].includes(x.status))lines.push((x===o.ai?'Analysis':'Review')+' unavailable · '+x.status.replaceAll('_',' ')+((x.provider_error||r.provider_error)==='output_parse_failed'?' · Groq could not parse the model output. The website logs are still available.':x.provider_error?' · '+x.provider_error.replaceAll('_',' '):'')+(x.retry_seconds?' · retry after '+new Date(Date.parse(r.events.findLast(e=>e.detail?.status===x.status)?.at||r.created)+x.retry_seconds*1000).toLocaleString():''))
+ if(r.model==='evidence'&&o.ai?.status==='no_model_configured')lines.push('Evidence only · No language model ran.')
+ for(const x of [o.ai,o.judge])if(x?.status&&!(r.model==='evidence'&&x.status==='no_model_configured')&&!['responded','no_evidence','skipped','not_requested'].includes(x.status))lines.push((x===o.ai?'Analysis':'Review')+' unavailable · '+x.status.replaceAll('_',' ')+((x.provider_error||r.provider_error)==='output_parse_failed'?' · Groq could not parse the model output. The website logs are still available.':x.provider_error?' · '+x.provider_error.replaceAll('_',' '):'')+(x.retry_seconds?' · retry after '+new Date(Date.parse(r.events.findLast(e=>e.detail?.status===x.status)?.at||r.created)+x.retry_seconds*1000).toLocaleString():''))
  if(m.unsupported&&m.ai_assessment!=='insufficient')lines.push('The proposed explanation could not be verified against these records.')
  if(!o.evidence?.length&&!r.delivery_query)lines.push('No matching evidence for this agent.')
  return lines

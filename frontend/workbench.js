@@ -8,7 +8,8 @@ const formatPhase=s=>phases[s]||s
 async function syncDesk(){
  if(!privateDesk())return
  const [p,runs,sources,journeys]=await Promise.all(['incidents','investigations','sources','journeys'].map(k=>ops(k).catch(()=>null)))
- if(me.role==='jury'&&modelChoice===hostedModel&&!sources?.companion?.groq?.configured)modelChoice='embedded-qwen'
+ if(sources?.hosted&&!sources.companion?.groq?.configured)modelChoice='evidence'
+ else if(me.role==='jury'&&modelChoice===hostedModel&&!sources?.companion?.groq?.configured)modelChoice='embedded-qwen'
  desk={...p,cases:p?.cases||[],runs:runs||[],sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
 }
 function hero(){

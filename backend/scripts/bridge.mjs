@@ -87,7 +87,7 @@ export function createBridge(DB,run,companion=localClient){
  }
  function sources(){
   const {edges,...infra}=system.status()
-  return {infra,process:run,clock:iso(Date.now()),database:'read',index:one('SELECT * FROM ai_source WHERE source=?',source),
+  return {infra,hosted:process.env.DDOPS_CATALYST==='1',process:run,clock:iso(Date.now()),database:'read',index:one('SELECT * FROM ai_source WHERE source=?',source),
    discovery,lastTool,partial:gapUntil>Date.now(),watcher:lastRead,companion:health,modelReceipt,deliveries:journeys.filter(x=>x.signal==='delivery').length,feed:!process.env.DDOPS_DISPATCH_SOURCE?'No shipment source connected':health.status==='unavailable'||!lastRead?'Shipment source unavailable':journeys.some(x=>x.signal==='delivery')?'First-party scans recorded':'No scans received from configured source',fedex:'disabled'}
  }
  function context(target,minutes=15){
@@ -141,13 +141,16 @@ export function createBridge(DB,run,companion=localClient){
  async function enqueue(actor,input,kind='manual',version=1,revisionOf=null,failure=null){
   const {question,key,target=null,minutes=15}=input
   if(typeof key!=='string'||(target!==null&&typeof target!=='string')||!validText(question)||question.length>400||!/^[-a-zA-Z0-9]{8,96}$/.test(key||'')||![15,60,1440].includes(minutes)||target&&!/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(target))deny(422,'Use a short question without identifiers or secrets.')
-  const {agent='auto',model=kind==='auto'&&health.groq?.configured?groq:'embedded-qwen',files,parent}=input
+  const {agent='auto',model:choice,files,parent}=input
+  const hosted=process.env.DDOPS_CATALYST==='1'
+  const model=choice??(kind==='auto'&&health.groq?.configured?groq:hosted?'evidence':'embedded-qwen')
+  if(hosted&&model!=='evidence'&&model!==groq)deny(422,'Model unavailable on Catalyst.')
   if(model===groq&&!health.groq?.configured){
    try{health={...await companion.health(),checked:iso(Date.now())}}catch{}
   }
   if(model===groq&&!health.groq?.configured)deny(503,'Groq is not configured or is starting. Check Settings.')
   if(parent)deny(422,'Start a separate run.')
-  if(!['auto','metric','trace','log','sql','api','code','delivery','judge','file'].includes(agent)||model!==groq&&model!=='embedded-qwen'&&!system.status().provider.includes(model))deny(422,'Select an available agent and model.')
+  if(!['auto','metric','trace','log','sql','api','code','delivery','judge','file'].includes(agent)||!(hosted&&model==='evidence')&&model!==groq&&model!=='embedded-qwen'&&!system.status().provider.includes(model))deny(422,'Select an available agent and model.')
   const upload=files?digest(files):null
   const old=one('SELECT * FROM ai_runs WHERE actor=? AND request_key=?',actor,key)
   if(old){

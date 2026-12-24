@@ -3,14 +3,17 @@
 // Never send a browser-provided reviewer identity or return the backend key.
 const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
-const home = process.env.DDOPS_HOME || join(__dirname, ".runtime");
+const hosted = process.env.DDOPS_CATALYST === "1" && process.env.X_ZOHO_CATALYST_LISTEN_PORT;
+const home = hosted ? join(__dirname, ".runtime") : process.env.DDOPS_HOME || join(__dirname, ".runtime");
+const origin = hosted ? "https://ddopsagent-50049432039.development.catalystappsail.in" :
+  "http://127.0.0.1:" + Number(process.env.DDOPS_AGENT_PORT || 8791);
 function pathFor(id) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error("Invalid run");
   return "/runs/" + id;
 }
 async function call(path, body, stream = false, signal) {
   const secret = (await readFile(join(home, "backend.key"), "utf8")).trim();
-  const response = await fetch("http://127.0.0.1:" + Number(process.env.DDOPS_AGENT_PORT || 8791) + path, {
+  const response = await fetch(origin + path, {
     method: body ? "POST" : "GET",
     headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
