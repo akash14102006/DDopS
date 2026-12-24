@@ -186,7 +186,8 @@
     "kinds": [
       "Span",
       "Error"
-    ]
+    ],
+    "ref": "d5221e6677175de62bfa45c8"
   },
   "timeline": [
     {
@@ -349,5 +350,21 @@
       "node": "workflow",
       "phase": "awaiting_review"
     }
-  ]
+  ],
+  "evidence_selection": {
+    "source_chars": 2761,
+    "packet_chars": 1466,
+    "selected_model_refs": [
+      "d5221e6677175de62bfa45c8",
+      "2ce544bb5641505ca7a62c06",
+      "0760936903afdc3205a42eaf",
+      "0b144dbfd82a7ac7e495bd19",
+      "68d0da5172c3f3ada6de83e3",
+      "dd8b8faa0e9f4beeed5db254",
+      "9c76e818c618fbd8c478a519",
+      "1c04647fc7c22e087cd9945a",
+      "40e8c749565520a487f171d6",
+      "7bc55e421278ef16dbc0a928"
+    ]
+  }
 }
