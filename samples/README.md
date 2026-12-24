@@ -15,6 +15,7 @@ These are redacted exports of real application requests from two workspaces. The
 
 * **Identity** — `id`, `started`, `kind`, `agent` and `model` identify the run. The history index stores the observation count. The full report contains an array of selected records.
 * **Evidence** — `observations[].ref` is a citation key. Match `trace_id` and `span_id` to correlate records. Metric totals are cumulative within a run. The same event can appear in multiple investigations.
+* **Jury login** — Match each entry in `evidence_selection.selected_model_refs` and the graph’s `ref` to `observations[].ref` in this report. Ten of the eleven observations were selected for the model. The source and packet sizes count characters, not tokens.
 * **Findings** — `diagnosis.output` records the model's proposal, alternative, evidence gap, suggested check and references. Treat those statements as hypotheses. Compare them with `judge.output` and `assessment` before relying on them.
 * **Confidence** — the recorded vote is categorical. There is no calibrated probability. An insufficient vote withholds the recommendation. A possible false alarm needs independent confirmation.
 * **Execution** — `timeline` contains actual node events. `graph.calls` identifies the graph reads. Each model stage has an outcome and usage if reported. The specialist field is included when a separate local specialist call was recorded.
