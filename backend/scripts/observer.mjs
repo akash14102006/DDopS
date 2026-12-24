@@ -58,7 +58,8 @@ export function observer(run,DB,delivery,bridge){
   const trace=path.match(/^\/api\/observer\/trace\/([a-f0-9]{32})$/)?.[1]
   const action=trace?'trace':path==='/api/observer/summary'?'summary':path==='/api/observer/investigate'?'investigate':'invalid'
   const reply=(code,body)=>{receipt(actor,action,String(code));return Response.json(body,{status:code})}
-  if(role!=='admin'||tenant!=='local'||!env.PRIVATE_READER||method!=='GET'||url.search||
+  const hostedJury=process.env.DDOPS_CATALYST==='1'&&role==='jury'&&env.ACTIVE_SESSION?.()&&['trace','summary'].includes(action)
+  if((role!=='admin'&&!hostedJury)||tenant!=='local'||!env.PRIVATE_READER||method!=='GET'||url.search||
      action==='invalid'||request.headers.has('X-FedEx-Service'))return reply(403,{error:'Read denied'})
   if(Date.now()>=reset){remaining=24;reset=Date.now()+60000}
   if(remaining--<=0||inflight>=3)return reply(429,{error:'Read limit reached'})

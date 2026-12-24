@@ -50,7 +50,7 @@ function notify(s,artwork){
 async function api(path,body,signal){
  const response=await fetch('/api/'+path,body===undefined?{signal}:{method:'POST',headers:{'Content-Type':'application/json','X-DDOps':'console'},body:JSON.stringify(body)})
  const obj=await response.json().catch(()=>({error:'The server could not return this page.'}))
- if(response.status===401&&me&&location.hostname==='127.0.0.1'){
+ if(response.status===401&&me&&(location.hostname==='127.0.0.1'||location.protocol==='https:')){
   stream?.close();liveEvents?.close()
   if(!window.signInPending){window.signInPending=true;location.reload()}
  }
@@ -439,7 +439,7 @@ async function act(a){
  if(key==='observe')return observe()
  if(key==='investigate')return reviewErrors()
  if(key==='evidence'){
-  const {rows}=await (privateDesk()?ops('incidents/'+v):api('observer/trace/'+v))
+  const {rows}=await (privateDesk()&&!desk.sources.hosted?ops('incidents/'+v):api('observer/trace/'+v))
   return modal('Trace evidence','<code>'+esc(v)+'</code>'+btn('analyze:'+v,'Investigate trace','Activity','small')+(rows.length?propagation(rows.filter(x=>x.signal==='trace'))+evidenceRows(rows):'<p>No data</p>'))
  }
  if(key==='fedtoggle'){
@@ -575,6 +575,7 @@ async function signIn(token){
  try{sessionStorage.setItem('ddops-verified',String(Date.now()))}catch{}
 }
 async function locked(error){
+ if(window.top===window.self&&location.protocol==='https:'&&await showJuryLogin())return
  if(location.hostname!=='127.0.0.1'||window.top!==window.self){
   $('#main').innerHTML=blank('Workspace unavailable',error.message,'LockKeyhole')
   return

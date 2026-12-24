@@ -55,6 +55,8 @@ async function operations(c){
    let cancel=false
    return new Response(new ReadableStream({async start(ctrl){
     let last=''
+    // A comment flushes the reverse proxy buffer without creating an event.
+    if(c.env.CATALYST)ctrl.enqueue(encoder.encode(':'+ ' '.repeat(8192)+'\n\n'))
     try{for(let n=0;n<10&&!cancel&&!c.request.signal.aborted;n++){
      const v=await one('SELECT (SELECT max(seq) FROM ledger WHERE tenant=?) AS l,(SELECT max(seq) FROM history JOIN cases ON cases.id=history.case_id WHERE cases.scope=?) AS h',tenant,c.scope)
      if(cancel)return
@@ -62,7 +64,7 @@ async function operations(c){
      ctrl.enqueue(encoder.encode(last===id?': heartbeat\n\n':'data: '+id+'\n\n'));last=id
      if(n<9)await new Promise(r=>setTimeout(r,2500))
     }}finally{if(!cancel)ctrl.close()}
-   },cancel(){cancel=true}}),{headers:{'Content-Type':'text/event-stream'}})
+   },cancel(){cancel=true}}),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'}})
   }
   if(key==='timeline'){
    const {items}=await fedState(c)

@@ -270,6 +270,7 @@ function logArea(r){
  return '<section class="logArea"><details id="logFeed" '+(open?'open':'')+'><summary>'+icon('Activity',17)+'Website logs <small id="feedState" role="status">Connecting…</small></summary>'+
  '<div class="logTools"><input id="logSearch" type="search" aria-label="Filter website logs" placeholder="Filter by operation, status or trace" value="'+esc(websiteFeed.search)+'"><label><input id="logErrors" type="checkbox" '+(websiteFeed.errors?'checked':'')+'>Errors only</label><button type="button" id="logToggle"></button></div>'+
  '<div id="liveLogRows" role="region" aria-label="Recent application logs"></div><small>OpenTelemetry · current server · last 15 minutes · latest 100 logs</small></details>'+
+ (desk.sources.hosted?'<p id="mcpTotals" class="runHint">Reading website counters…</p>':'')+
  '<div id="agentQuota"></div></section>'
 }
 function workspaceCaps(u){
@@ -335,14 +336,26 @@ function mountFeed(){
   const dest=$('#agentQuota')
   if(!dest||document.hidden||f.busy)return
   f.busy=true
-  try{dest.innerHTML=workspaceCaps(await ops('usage'))}
-  catch{dest.textContent='Usage unavailable · retrying'}
+  try{
+   if(desk.sources.hosted){
+    const counters=$('#mcpTotals')
+    if(!counters)return
+    const o=await api('observer/summary',undefined,AbortSignal.timeout(10000))
+    const sample=o.volume?.observed_at
+    counters.textContent='MCP · '+o.state+' · '+(o.volume?.total??'—')+' requests · '+(o.errors?.total??'—')+' errors this run'+(sample?' · '+new Date(sample).toISOString().slice(11,19)+' UTC':'')
+   }else dest.innerHTML=workspaceCaps(await ops('usage'))
+  }
+  catch{
+   const counters=$('#mcpTotals')
+   if(counters)counters.textContent='MCP disconnected · retrying'
+   else dest.textContent='Usage unavailable · retrying'
+  }
   finally{f.busy=false}
  }
  f.refreshCaps=refreshCaps
  f.connect=connect
  renderFeed();connect();refreshCaps()
- f.timer=setInterval(refreshCaps,5000)
+ f.timer=setInterval(refreshCaps,desk.sources.hosted?10000:5000)
 }
 document.addEventListener('visibilitychange',()=>{if($('#logFeed')){websiteFeed.connect?.();websiteFeed.refreshCaps?.()}})
 
