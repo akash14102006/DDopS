@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DDopS AI · Knowledge graph</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 36" width="30" height="35" aria-hidden="true">
+          <path fill="#b99aff" d="M16 0 32 9 16 18 0 9Z" />
+          <path fill="#8955ef" d="m0 9 16 9v18L0 27Z" />
+          <path fill="#6932cf" d="m32 9-16 9v18l16-9Z" />
+          <path fill="#dcbeff" d="M16 0v18L0 9Z" /></svg
+        >DDopS <b>AI</b>
+      </div>
+      <i data-i="ChevronRight"></i>
+      <h1>Knowledge graph</h1>
+      <div class="grow"></div>
+      <div id="status" role="status"></div>
+      <button
+        id="freeze"
+        title="Pause live updates"
+        aria-label="Pause live updates"
+        hidden
+      >
+        <i data-i="Pause"></i></button
+      ><button id="probe" hidden><i data-i="Activity"></i>Check Neo4j</button>
+    </header>
+    <div id="bar">
+      <label id="search"
+        ><i data-i="Search"></i
+        ><input
+          id="query"
+          type="search"
+          aria-label="Find nodes"
+          placeholder="Find a service, trace or error"
+        /><kbd>/</kbd></label
+      >
+      <label class="filter"
+        ><i data-i="Waypoints"></i
+        ><select id="scope" aria-label="Graph view">
+          <option value="focus">Trace focus</option>
+          <option value="all">All signals</option>
+          <option value="fail">Failures</option>
+          <option value="agents">Agent findings</option>
+        </select></label
+      >
+      <label class="filter"
+        ><i data-i="Clock3"></i
+        ><select id="time" aria-label="Time range">
+          <option value="24">Last 24 hours</option>
+          <option value="1">Last hour</option>
+          <option value="0.25">Last 15 min</option>
+        </select></label
+      >
+      <button id="jump" hidden></button>
+      <div class="grow"></div>
+      <div class="segments">
+        <button id="three" aria-pressed="true"><i data-i="Box"></i>3D</button
+        ><button id="two"><i data-i="Network"></i>2D</button
+        ><button id="table"><i data-i="List"></i>Table</button>
+      </div>
+      <button
+        id="full"
+        title="Toggle full screen"
+        aria-label="Toggle full screen"
+      >
+        <i data-i="Maximize"></i>
+      </button>
+    </div>
+    <div id="warning" role="status" hidden></div>
+    <main>
+      <aside id="legend">
+        <div class="label">
+          Entities<button id="resetTypes" title="Show all types">All</button>
+        </div>
+        <div id="types"></div>
+        <div class="keys">
+          <div><em></em>Observed</div>
+          <div><em class="derived"></em>Assessment</div>
+        </div>
+      </aside>
+      <section id="board" aria-label="Telemetry graph">
+        <div
+          id="space"
+          tabindex="0"
+          aria-label="Drag to orbit, shift drag to pan, scroll to zoom. Use the table for keyboard navigation."
+        >
+          <canvas id="links"></canvas><canvas id="gl"></canvas>
+          <div id="nodes"></div>
+        </div>
+        <div id="toolbar">
+          <button id="zoomin" aria-label="Zoom in" title="Zoom in">
+            <i data-i="Plus"></i></button
+          ><button id="zoomout" aria-label="Zoom out" title="Zoom out">
+            <i data-i="Minus"></i></button
+          ><button id="fit" aria-label="Fit graph" title="Fit graph">
+            <i data-i="Scan"></i></button
+          ><button id="reset" aria-label="Reset graph" title="Reset graph">
+            <i data-i="RotateCcw"></i>
+          </button>
+        </div>
+        <canvas
+          id="mini"
+          width="260"
+          height="150"
+          title="Click a point to select a node"
+        ></canvas>
+        <div id="tracebar">
+          <i data-i="Route"></i
+          ><select id="trace" aria-label="Trace to explore"></select>
+        </div>
+        <div id="empty" hidden></div>
+        <div id="grid" hidden></div>
+      </section>
+      <aside id="inspect">
+        <div class="label">
+          Inspector<button id="close" aria-label="Close inspector">
+            <i data-i="X"></i>
+          </button>
+        </div>
+        <div id="details"></div>
+      </aside>
+    </main>
+    <footer>
+      <span id="source"></span><span id="counts"></span>
+      <div class="grow"></div>
+      <span id="hint">Drag to orbit · Shift + drag to pan · Scroll to zoom</span
+      ><button id="inspectBtn"><i data-i="PanelRight"></i>Inspector</button>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>
