@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="282" viewBox="0 0 1200 282" role="img" aria-labelledby="title desc">
+  <title id="title">DDopS · Incident investigation</title>
+  <desc id="desc">A parcel passes through a scanner. Lines connect the parcel to a log, a trace and a review.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#f7f5ff"/><stop offset="1" stop-color="#e8e1ff"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.5" fill="#c9bced"/>
+    </pattern>
+    <g id="parcel">
+      <path fill="#9164ec" d="M0-58 100-8 0 42-100-8Z"/>
+      <path fill="#5621a5" d="M-100-8 0 42V145L-100 95Z"/>
+      <path fill="#351169" d="M100-8 0 42V145L100 95Z"/>
+      <path fill="#ff782b" d="M-59 12.5 41-37.5 61-27.5-39 22.5V52L-59 42Z"/>
+      <g transform="matrix(1 .5 0 1 -88 41)">
+        <rect width="52" height="37" rx="2" fill="#fff"/>
+        <path stroke="#24113d" stroke-width="2" d="M6 6v20m4-20v20m6-20v20m3-20v20m10-20v20m5-20v20m6-20v20m5-20v20"/>
+        <path stroke="#24113d" stroke-width="4" d="M24 6v20m13-20v20"/>
+      </g>
+      <path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M39 93V60l-8 13m8-13 8 5m17 15V47l-8 13m8-13 8 5M31 105l41-20"/>
+    </g>
+  </defs>
+  <rect width="1200" height="282" rx="28" fill="url(#paper)"/>
+  <path fill="url(#grid)" d="M596 0h576q28 0 28 28v226q0 28-28 28H596Z"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="58" y="59" fill="#5621a5" font-size="19" font-weight="700" letter-spacing="2.2">INCIDENT INVESTIGATION</text>
+    <text x="53" y="158" font-size="101" font-weight="800" letter-spacing="-5" fill="#251339">DDopS</text>
+    <text x="59" y="218" font-size="30" font-weight="500" fill="#36274b">Trace a failure back to the request.</text>
+  </g>
+  <g stroke-width="3" fill="none" stroke="#8964cf">
+    <path d="M709 98H656q-16 0-16 16v50q0 16 16 16h57" stroke-dasharray="6 7"/>
+    <path d="M887 122H968q16 0 16-16V73q0-16 16-16h43M887 141H1092M887 160H968q16 0 16 16v32q0 16 16 16h43"/>
+  </g>
+  <path fill="#d6c8f3" d="m690 186 120-60 144 72-120 60Z"/>
+  <use xlink:href="#parcel" transform="translate(811 93)"/>
+  <g stroke="#532293" stroke-width="3" fill="#fff">
+    <rect x="1033" y="23" width="78" height="68" rx="18"/>
+    <rect x="1073" y="107" width="78" height="68" rx="18"/>
+    <rect x="1033" y="190" width="78" height="68" rx="18"/>
+  </g>
+  <g fill="none" stroke="#532293" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1054 46h36m-36 11h36m-36 11h23M1098 126v17q0 5 6 5h13m-19-10h16q6 0 6-7"/>
+    <circle cx="1098" cy="125" r="5" fill="white"/><circle cx="1120" cy="130" r="5" fill="white"/><circle cx="1121" cy="148" r="5" fill="white"/>
+    <path d="M1055 224l11 11 23-25" stroke="#e9590b" stroke-width="6"/>
+  </g>
+</svg>
