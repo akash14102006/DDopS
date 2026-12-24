@@ -2,19 +2,35 @@ async function showJuryLogin(){
  const methods=await fetch('/api/session/methods',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
  if(!methods.jury)return false
  document.body.classList.add('juryGate')
- $('#main').innerHTML=`<section class="juryCard">
+ $('#main').innerHTML=`<div class="accessFrame">
+   <section class="accessHero">
     <div class="juryBrand">${cube} DDopS AI</div>
-    <h1>Jury sign in</h1>
-    <p>Use the credentials supplied with your invitation.</p>
+    <div class="accessArt" aria-hidden="true">
+     <div class="accessOrbit"></div>
+     <div class="prism"><i></i><i></i><i></i><i></i><b></b></div>
+    </div>
+    <div class="accessStory"><h2>Trace the failure.<br><em>See the evidence.</em></h2>
+     <a href="https://youtu.be/rXyB7QBZ_CY" rel="noreferrer" target="_blank"><span>▶</span> Watch the walkthrough</a>
+    </div>
+   </section>
+   <section class="juryCard">
+    <div class="accessLabel">JURY ACCESS</div>
+    <h1>Welcome to DDopS</h1>
+    <p>${methods.catalyst?'Open your private invite link for instant access, or sign in below.':'Enter your jury password to continue.'}</p>
     <form id="juryForm">
-     <label>Login ID<input autocomplete="username" name="login" maxlength="64" required autofocus></label>
-     <label>Password<input type="password" autocomplete="current-password" name="password" maxlength="128" required></label>
-     <button type="submit" class="primary">Sign in ${icon('ArrowRight',17)}</button>
+     <label>Login ID<input autocomplete="username" name="login" maxlength="64" value="jury" required></label>
+     <label for="juryPassword">Password</label><div class="accessPass"><input type="password" id="juryPassword" placeholder="Jury password" autocomplete="current-password" name="password" maxlength="128" required><button type="button" id="passView">Show</button></div>
+     <button type="submit" class="primary">Open workspace ${icon('ArrowRight',17)}</button>
      <div id="loginError" role="alert"></div>
     </form>
     <small>${icon('LockKeyhole',14)} ${methods.catalyst?'Zoho Catalyst · Temporary workspace':'Local evaluation workspace'}</small>
-   </section>`
- const form=$('#juryForm'),submit=form.querySelector('button'),msg=$('#loginError')
+   </section></div>`
+ $('#passView').onclick=()=>{
+  const input=$('#juryPassword')
+  input.type=input.type==='text'?'password':'text'
+  $('#passView').textContent=input.type==='text'?'Hide':'Show'
+ }
+ const form=$('#juryForm'),submit=form.querySelector('button[type=submit]'),msg=$('#loginError')
  form.onsubmit=async e=>{
   e.preventDefault()
   if(submit.disabled)return

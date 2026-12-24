@@ -97,3 +97,50 @@ body.juryGate{display:block;background:#f5f6fb}
 .juryCard #loginError{font-size:13px;margin:10px 0;color:#a31134}
 .juryCard small{margin-top:23px;justify-content:center;font-size:12px}
 
+
+body.juryGate{background:radial-gradient(ellipse at top left,#e8e3ff,transparent 54%),#f5f6fc}
+.juryGate #main{width:100%;max-width:none}
+.accessFrame{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;width:min(1050px,100%);border:1px solid #e2e2ee;border-radius:28px;overflow:hidden;background:white;box-shadow:0 28px 90px #20114715}
+.accessFrame .juryCard{border:0;box-shadow:none;padding:36px;width:min(100%,425px);justify-self:center}
+.accessHero{overflow:hidden;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;min-height:600px;padding:42px;gap:18px;color:white;background:radial-gradient(ellipse at 53% 37%,#602aa7 0,#291659 39%,transparent 70%),linear-gradient(148deg,#170f39,#110d25)}
+.accessHero:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#e3d4ff2c 1px,transparent 1px) 0 0/24px 24px;mask-image:linear-gradient(0deg,transparent,#000 47%,transparent)}
+.accessHero .juryBrand{letter-spacing:-.65px;font-size:21px}
+.accessArt{display:grid;place-items:center;position:relative;min-height:280px;perspective:980px}
+.accessOrbit{position:absolute;width:min(97%,413px);aspect-ratio:1;border-radius:100%;border:1px solid #c1a1fb5c;transform:rotateZ(-18deg) rotateX(61deg);box-shadow:0 0 30px #a26cfa30,inset 0 0 25px #9219f940}
+.accessOrbit:before,.accessOrbit:after{content:"";position:absolute;top:48%;left:-6px;width:12px;height:18px;border-radius:50%;background:white;box-shadow:0 0 26px 8px #b169ff}
+.accessOrbit:after{top:17%;left:87%;background:#a0ffea;box-shadow:0 0 26px 7px #20d3ee}
+.prism{width:158px;aspect-ratio:1;position:relative;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(45deg);animation:prismFloat 8s ease-in-out infinite alternate}
+.prism i,.prism b{position:absolute;inset:0;border-radius:25px;border:2px solid #dbbcff;background:linear-gradient(125deg,#dbcaff7a,#b057f6ab 44%,#7431eea8);box-shadow:0 3px #ab6bff,0 6px #723ed3,0 9px #522198,0 12px 30px #2a075788,inset 0 0 24px #d7bfff9e}
+.prism i:before{content:"";position:absolute;inset:16px;border-radius:17px;border:1px solid #fff7}
+.prism i:nth-child(1){transform:translateZ(-85px);background:#5625c6}
+.prism i:nth-child(2){transform:translateZ(-37px)}
+.prism i:nth-child(3){transform:translateZ(11px)}
+.prism i:nth-child(4){transform:translateZ(59px);background:linear-gradient(123deg,#eddfffcc,#cf8affad,#7342ffb8)}
+.prism b{inset:55px;transform:translateZ(66px);border:6px double white;background:#faf3ffb8;border-radius:12px;box-shadow:0 0 30px 8px #f5d6ff}
+@keyframes prismFloat{to{transform:translateY(-8px) rotateX(53deg) rotateZ(54deg)}}
+@media(prefers-reduced-motion:reduce){.prism{animation:none}}
+.accessStory h2{font-size:clamp(29px,3.2vw,43px);font-weight:640;letter-spacing:-1.6px;line-height:1.09;color:white;margin:0 0 24px}
+.accessStory em{font-style:normal;color:#c5a8ff}
+.accessStory a{display:inline-flex;align-items:center;gap:10px;color:white;font-weight:500;font-size:14px;text-decoration:none}
+.accessStory a span{display:grid;place-items:center;border-radius:50%;background:#ffffff21;border:1px solid #ffffff38;height:30px;width:30px;font-size:10px}
+.accessStory a:hover{text-decoration:underline}
+.accessLabel{font-size:11px;letter-spacing:1.7px;font-weight:720;color:#6f24d3}
+.accessFrame h1{margin:14px 0 8px;font-size:clamp(24px,2.6vw,31px);font-weight:690}
+.accessFrame .juryCard p{font-size:14px;margin-bottom:26px}
+.accessPass{position:relative;margin:0 0 15px}
+.juryCard label[for=juryPassword]{margin-bottom:7px}
+#juryPassword{padding-right:68px}
+#passView{width:auto;height:auto;position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;margin:0;font-size:13px;color:#6827c7;background:none}
+@media(max-width:760px){
+ .accessFrame{grid-template-columns:1fr;width:min(100%,460px);border-radius:20px}
+ .accessHero{padding:22px;min-height:164px;gap:16px}
+ .accessHero .juryBrand{font-size:17px}
+ .accessStory h2{font-size:22px;letter-spacing:-.8px;margin-bottom:12px}
+ .accessStory a{font-size:12px}
+ .accessArt{position:absolute;top:50%;right:-6px;min-height:0;width:43%;transform:translateY(-44%) scale(.52)}
+ .accessOrbit{width:310px}
+ .accessFrame .juryCard{padding:26px}
+ .accessFrame .juryCard p{margin-bottom:16px}
+}
+
+@media(max-width:370px){.accessArt{transform:translateY(-48%) scale(.36);right:-18px}.accessStory h2{font-size:20px}.accessHero{padding:17px}}
