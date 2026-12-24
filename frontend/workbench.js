@@ -1,5 +1,5 @@
 import './motion.js'
-let liveEvents,activeThread,restored=false
+let liveEvents,activeThread,restored=false,selectedModel=false
 const scene=name=>'<ddops-motion aria-hidden="true" name="'+name+'"></ddops-motion>'
 let desk={runs:[],sources:{},cases:[],journeys:[]}
 const privateDesk=()=>me?.local&&['admin','reviewer','jury'].includes(me.role)
@@ -8,7 +8,10 @@ const formatPhase=s=>phases[s]||s
 async function syncDesk(){
  if(!privateDesk())return
  const [p,runs,sources,journeys]=await Promise.all(['incidents','investigations','sources','journeys'].map(k=>ops(k).catch(()=>null)))
- if(sources?.hosted&&!sources.companion?.groq?.configured)modelChoice='evidence'
+ if(sources?.hosted){
+  if(!sources.companion?.groq?.configured)modelChoice='evidence'
+  else if(!selectedModel)modelChoice=hostedModel
+ }
  else if(me.role==='jury'&&modelChoice===hostedModel&&!sources?.companion?.groq?.configured)modelChoice='embedded-qwen'
  desk={...p,cases:p?.cases||[],runs:runs||[],sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
 }

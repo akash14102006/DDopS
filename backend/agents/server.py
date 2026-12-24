@@ -305,6 +305,11 @@ async def protect(request: Request, call_next):
         request.headers.get("authorization", "").encode(), ("Bearer " + token).encode()
     ):
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    if embedded and request.headers.get("x-ddops-gateway"):
+        try:
+            groq_client.unlock_provider(request.headers["x-ddops-gateway"])
+        except Exception:
+            return JSONResponse({"error": "Service configuration unavailable"}, status_code=503)
     if request.method == "POST":
         length = request.headers.get("content-length", "")
         if not length and os.getenv("X_ZOHO_CATALYST_LISTEN_PORT"):

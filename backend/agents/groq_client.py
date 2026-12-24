@@ -20,8 +20,25 @@ PRICES={k:float(os.getenv('DDOPS_PRICE_'+k.upper(),v)) for k,v in dict(input=.17
 if any(not math.isfinite(x) or x<0 for x in PRICES.values()) or PRICES["cached"]>PRICES["input"]:raise ValueError("Invalid prices")
 MAX_OUT=900
 
+_provider = None
+
+def unlock_provider(encoded):
+    global _provider
+    if _provider or not encoded or not os.getenv("X_ZOHO_CATALYST_LISTEN_PORT"):
+        return
+    import base64
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    blob = (ROOT / "provider.bin").read_bytes()
+    plain = AESGCM(base64.urlsafe_b64decode(encoded)).decrypt(blob[:12], blob[12:], b"ddops-groq-v1")
+    if not re.fullmatch(rb"gsk_[a-zA-Z0-9_-]{32,100}", plain):
+        raise ValueError("Bad configuration")
+    _provider = plain.decode("ascii")
+    credential.cache_clear()
+
 @lru_cache(maxsize=1)
 def credential():
+    if _provider:
+        return _provider
     if os.getenv("DDOPS_JURY")=="1":return os.getenv("GROQ_API_KEY","")
     vault=os.getenv("DDOPS_KEY_VAULT")
     if vault:

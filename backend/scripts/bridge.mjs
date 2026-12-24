@@ -143,7 +143,7 @@ export function createBridge(DB,run,companion=localClient){
   if(typeof key!=='string'||(target!==null&&typeof target!=='string')||!validText(question)||question.length>400||!/^[-a-zA-Z0-9]{8,96}$/.test(key||'')||![15,60,1440].includes(minutes)||target&&!/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(target))deny(422,'Use a short question without identifiers or secrets.')
   const {agent='auto',model:choice,files,parent}=input
   const hosted=process.env.DDOPS_CATALYST==='1'
-  const model=choice??(kind==='auto'&&health.groq?.configured?groq:hosted?'evidence':'embedded-qwen')
+  const model=choice??(hosted?'evidence':kind==='auto'&&health.groq?.configured?groq:'embedded-qwen')
   if(hosted&&model!=='evidence'&&model!==groq)deny(422,'Model unavailable on Catalyst.')
   if(model===groq&&!health.groq?.configured){
    try{health={...await companion.health(),checked:iso(Date.now())}}catch{}
@@ -347,7 +347,12 @@ export function createBridge(DB,run,companion=localClient){
     if(!changes[0].meta.changes)deny(409,'State unchanged or outdated version')
     return reply({id,state,version:version+1})
    }
-   if(method==='GET'&&key==='sources')return reply(sources())
+   if(method==='GET'&&key==='sources'){
+    if(process.env.DDOPS_CATALYST==='1'&&!health.groq){
+     try{health={...await companion.health(),checked:iso(Date.now())}}catch{}
+    }
+    return reply(sources())
+   }
    if(method==='GET'&&key==='usage')return reply((await companion.health()).groq||{})
    if(method==='GET'&&key==='journeys')return reply(journeys.filter(x=>x.signal==='delivery'))
    if(method==='GET'&&/^journeys\/[a-f0-9]{64}$/.test(key))return reply(journeys.filter(x=>x.parcel_hash===key.split('/')[1]).reverse())

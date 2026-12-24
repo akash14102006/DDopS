@@ -44,6 +44,7 @@ const serviceKey=readFileSync(base+'/worker/state/backend.key','utf8').trim()
 if(!/^[A-Za-z0-9_-]{54}$/.test(serviceKey))throw Error('Missing worker credential')
 mkdirSync(out+'/agents/.runtime',{mode:0o700})
 writeFileSync(out+'/agents/.runtime/backend.key',serviceKey,{mode:0o600})
+if(existsSync(base+'/gateway.key'))copyFileSync(base+'/gateway.key',out+'/agents/.runtime/gateway.key')
 const passFile=base+'/jury.txt'
 if(!existsSync(passFile))writeFileSync(passFile,randomBytes(24).toString('base64url')+'\n',{mode:0o600,flag:'wx'})
 const secret=readFileSync(passFile,'utf8').trim()

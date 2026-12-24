@@ -9,6 +9,9 @@ try {
     node -e "const fs=require('fs'),file='data/catalyst/worker/state/backend.key';if(!fs.existsSync(file))fs.writeFileSync(file,require('crypto').randomBytes(40).toString('base64url'),{flag:'wx',mode:384})"
     if ($LASTEXITCODE) { throw 'Service credential unavailable' }
     Copy-Item -LiteralPath "$homeDir/worker/state/backend.key" -Destination "$out/state/backend.key"
+    if (Test-Path "$homeDir/provider.bin") {
+        Copy-Item -LiteralPath "$homeDir/provider.bin" -Destination "$out/state/provider.bin"
+    }
     foreach ($file in 'server','evidence','graph','graph_reader','groq_client','llm_store','observatory','catalyst_worker') {
         Copy-Item -LiteralPath "agents/$file.py" -Destination "$out/$file.py"
     }

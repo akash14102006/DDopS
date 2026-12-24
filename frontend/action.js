@@ -30,7 +30,10 @@ function actionShell(){
 
 
 function modelOptions(){
- if(desk.sources.hosted&&!desk.sources.companion?.groq?.configured)return '<option value="evidence">LangGraph · Evidence only</option>'
+ if(desk.sources.hosted){
+  const choices=desk.sources.companion?.groq?.configured?[[hostedModel,'Groq · GPT-OSS 20B']]:[]
+  return [...choices,['evidence','Evidence only']].map(([k,label])=>'<option value="'+k+'" '+(modelChoice===k?'selected':'')+'>'+label+'</option>').join('')
+ }
  return [...(me.role!=='jury'||desk.sources.companion?.groq?.configured?[[hostedModel,'Groq · 20B']]:[]),['embedded-qwen','Qwen 2.5'],...(desk.sources.infra?.provider||[]).map(x=>[x,x])].map(([k,v])=>'<option value="'+esc(k)+'" '+(modelChoice===k?'selected':'')+'>'+esc(v)+'</option>').join('')
 }
 function composer(){
@@ -231,7 +234,7 @@ document.addEventListener('change',e=>{
  const el=e.target
  if(['files','folder'].includes(el.id)){addSelection(el.files);el.value=''}
  if(el.id==='focusAgent'){focusAgent=el.value;draw()}
- if(el.id==='modelChoice'){modelChoice=el.value;draw()}
+ if(el.id==='modelChoice'){modelChoice=el.value;selectedModel=true;draw()}
 })
 document.addEventListener('dragover',e=>{if(e.target.closest('#actionForm,.triageDrop'))e.preventDefault()})
 document.addEventListener('drop',e=>{

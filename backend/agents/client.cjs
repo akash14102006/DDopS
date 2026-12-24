@@ -13,9 +13,12 @@ function pathFor(id) {
 }
 async function call(path, body, stream = false, signal) {
   const secret = (await readFile(join(home, "backend.key"), "utf8")).trim();
+  const gateway = hosted ? await readFile(join(home,"gateway.key"),"utf8").catch(e=>{
+    if(e.code!=="ENOENT")throw e;
+  }) : null;
   const response = await fetch(origin + path, {
     method: body ? "POST" : "GET",
-    headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+    headers: { ...(gateway ? {"X-DDops-Gateway":gateway.trim()} : {}), Authorization: "Bearer " + secret, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
     redirect: "error",
     signal: signal || AbortSignal.timeout(stream ? 165000 : 25000),
