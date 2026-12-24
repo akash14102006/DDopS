@@ -27,7 +27,7 @@ DDopS links each website error to its request. An AI agent proposes an explanati
 
 [**Submission page**](https://ddops-jury-prxzhzng.onslate.in/)　·　[**Sign in to DDopS**](https://ddops-50049432039.development.catalystappsail.in/)
 
-1. Open the private invitation link to sign in directly. The standard form also accepts your hosted jury password.
+1. [View the public jury password](docs/jury-access.md) or use your private invitation for Groq and API logs.
 2. Open **Website logs** and select a request to match its log and trace.
 3. Select **Investigate trace** to review the evidence and download the report.
 
