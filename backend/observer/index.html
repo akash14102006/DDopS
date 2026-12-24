@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DDopS · Request monitor</title>
+    <style nonce="NONCE_PLACEHOLDER">
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f8f9;
+        color: #172e37;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(980px, 93vw);
+        margin: 30px auto;
+      }
+      header,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header {
+        padding-bottom: 16px;
+        border-bottom: 1px solid #cad9dc;
+      }
+      b {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+      }
+      small,
+      aside {
+        color: #48636b;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 36px);
+        font-weight: 680;
+        letter-spacing: -1.2px;
+        margin: 30px 0 2px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0;
+      }
+      section {
+        margin: 18px 0;
+        background: white;
+        border: 1px solid #d5e0e2;
+        border-radius: 12px;
+        padding: 18px;
+        overflow: auto;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        border: 0;
+        background: #086458;
+        color: white;
+        padding: 10px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+        background: #e9eff0;
+        color: #52636b;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid #edf0f2;
+        padding: 10px 12px 10px 0;
+      }
+      th {
+        color: #52646b;
+        font-size: 12px;
+      }
+      td:last-child,
+      code {
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      #connection {
+        color: #076556;
+        font-weight: 600;
+      }
+      #totals {
+        margin-top: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      p {
+        margin: 4px 0;
+      }
+      label {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>DDopS AI &nbsp; <small>Local monitor</small></b
+        ><span id="connection">Connecting to MCP…</span>
+      </header>
+      <div class="row">
+        <div>
+          <h1>Website requests</h1>
+          <aside>OpenTelemetry · Last 15 minutes · Times in UTC</aside>
+        </div>
+        <button id="probe">Check website health</button>
+      </div>
+      <aside id="result" aria-live="polite"></aside>
+      <section>
+        <h2>Recent traces and matching logs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Service</th>
+              <th>Request</th>
+              <th>HTTP</th>
+              <th>Time (ms)</th>
+              <th>Log</th>
+              <th>Trace ID</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty">Waiting for a request…</p>
+      </section>
+      <section>
+        <h2>Request counter</h2>
+        <small
+          >Most recent cumulative reading by service, process and status group.
+          Exported every 5 seconds.</small
+        >
+        <div id="totals"></div>
+      </section>
+      <section>
+        <div class="row">
+          <div>
+            <h2>FedEx tracking</h2>
+            <small id="reason">Off</small>
+          </div>
+          <div class="row">
+            <label
+              ><input type="checkbox" id="fedex" role="switch" disabled />
+              Enable FedEx</label
+            >
+            <button id="check" disabled>Check shipments</button>
+          </div>
+        </div>
+        <p id="tracking" aria-live="polite"></p>
+      </section>
+      <aside>
+        The monitor reads local telemetry through a read-only MCP server.
+        Dashboard refreshes are excluded. FedEx requires separate production
+        access.
+      </aside>
+    </main>
+    <script nonce="NONCE_PLACEHOLDER">
+      const el = (id) => document.getElementById(id);
+      async function request(url, post = false) {
+        const r = await fetch(
+          url,
+          post
+            ? {
+                method: "POST",
+                headers: { "X-DDops-Local": "NONCE_PLACEHOLDER" },
+              }
+            : {},
+        );
+        const data = await r.json();
+        if (!r.ok) throw Error(data.error || "Request failed");
+        return data;
+      }
+      function toggle(f) {
+        el("fedex").disabled = !f.ready;
+        el("fedex").checked = f.enabled;
+        el("check").disabled = !f.enabled;
+        el("reason").textContent = f.reason;
+      }
+      async function refresh() {
+        try {
+          const o = await request("/__ddops/overview");
+          toggle(o.fedex);
+          el("connection").textContent =
+            "MCP connected · " +
+            new Date().toISOString().slice(11, 19) +
+            " UTC";
+          el("rows").replaceChildren();
+          el("empty").hidden = !!o.traces.length;
+          for (const t of o.traces) {
+            const tr = document.createElement("tr");
+            for (const x of [
+              t.observed_at.slice(11, 19),
+              t.service,
+              t.method + " / " + t.group,
+              t.status || "aborted",
+              t.ms,
+              o.logs.find((l) => l.trace_id === t.trace_id)?.level || "—",
+              t.trace_id.slice(0, 12),
+            ]) {
+              const td = document.createElement("td");
+              td.textContent = x;
+              tr.append(td);
+            }
+            el("rows").append(tr);
+          }
+          const seen = new Set();
+          el("totals").replaceChildren();
+          for (const m of o.metrics) {
+            const k = [m.service, m.run, m.result].join(" · ");
+            if (seen.has(k)) continue;
+            seen.add(k);
+            const p = document.createElement("p");
+            p.textContent =
+              k +
+              "   →   " +
+              m.total +
+              " requests as of " +
+              m.observed_at.slice(11, 19) +
+              " UTC";
+            el("totals").append(p);
+          }
+          if (!seen.size)
+            el("totals").textContent = "Waiting for a metric export…";
+        } catch {
+          el("connection").textContent = "MCP offline · data may be stale";
+          el("check").disabled = true;
+        }
+      }
+      el("probe").onclick = async () => {
+        try {
+          const d = await request("/api/health");
+          el("result").textContent = "Health request completed at " + d.time;
+          await refresh();
+        } catch {
+          el("result").textContent = "Health check failed";
+        }
+      };
+      el("fedex").onchange = async (e) => {
+        const on = e.target.checked;
+        el("tracking").textContent = "";
+        try {
+          toggle(await request("/api/fedex/" + (on ? "on" : "off"), true));
+        } catch {
+          el("tracking").textContent = "Could not switch";
+          await refresh();
+        }
+      };
+      el("check").onclick = async () => {
+        try {
+          const d = await request("/api/fedex/check", true);
+          if (el("fedex").checked)
+            el("tracking").textContent =
+              d.checked +
+              " · " +
+              d.results
+                .map(
+                  (x) =>
+                    x.status + " (" + (x.scanCount ?? "unknown") + " scans)",
+                )
+                .join(", ");
+        } catch (e) {
+          el("tracking").textContent = e.message;
+        }
+      };
+      async function tick() {
+        await refresh();
+        setTimeout(tick, 3000);
+      }
+      tick();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 30s
+scrape_configs:
+  - job_name: ddops
+    metrics_path: /api/ops/metrics
+    http_headers:
+      X-FedEx-Service:
+        files: [/run/secrets/metrics_key]
+    static_configs:
+      - targets: ['ddops:8787']

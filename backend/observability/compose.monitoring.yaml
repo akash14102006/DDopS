@@ -1,0 +1,34 @@
+services:
+  ddops:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      FEDEX_METRICS_TOKEN: ${FEDEX_METRICS_TOKEN:?Set a long random metrics key}
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.130.1
+    command: ['--config=/etc/otel/config.yaml']
+    volumes: ['./observability/collector.yaml:/etc/otel/config.yaml:ro']
+    depends_on: [loki, tempo]
+  tempo:
+    image: grafana/tempo:2.8.1
+    command: ['-config.file=/etc/tempo.yaml']
+    volumes: ['./observability/tempo.yaml:/etc/tempo.yaml:ro']
+  loki:
+    image: grafana/loki:3.5.1
+    command: ['-config.file=/etc/loki/local-config.yaml']
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: ['./observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro']
+    secrets: [metrics_key]
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports: ['127.0.0.1:3001:3000']
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set a private Grafana password}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./observability/grafana:/etc/grafana/provisioning:ro
+      - ./observability/dashboard.json:/var/lib/grafana/ddops/dashboard.json:ro
+secrets:
+  metrics_key:
+    environment: FEDEX_METRICS_TOKEN

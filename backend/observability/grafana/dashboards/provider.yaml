@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: DDopS
+    type: file
+    options:
+      path: /var/lib/grafana/ddops
