@@ -19,6 +19,16 @@ DDopS links each website error to its request. An AI agent proposes an explanati
 
 **Try it without installing anything.** [See why seven error entries represent four requests.](samples/#count-the-requests)
 
+## Open the jury workspace
+
+[**Submission page**](https://ddops-jury-prxzhzng.onslate.in/)　·　[**Sign in to DDopS**](https://ddops-50049432039.development.catalystappsail.in/)
+
+1. Use the private jury invitation. The hosted and local passwords are different.
+2. Open **Website logs** and select a request to match its log and trace.
+3. Select **Investigate trace** to review the evidence and download the report.
+
+Zoho Catalyst Development runs the website and LangGraph in separate AppSail services. Slate hosts the submission page. The hosted workspace uses real website telemetry and runs in **evidence-only mode**. FedEx, model inference and Neo4j are off. Sessions and history can reset when an instance restarts. Use the local setup for the full stack.
+
 ## Run it on Windows
 
 Use **Windows x64**, **Node.js 24+** with npm, **Python 3.12** with `py`, **JDK 21** and `curl.exe`. Make sure `java` and `javac` are on your PATH.
