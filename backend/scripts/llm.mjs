@@ -17,6 +17,7 @@ export function liveLedger(client,signal,valid){
  function stop(){done=true;clearTimeout(timer)}
  return new Response(new ReadableStream({
   start(controller){
+   if(process.env.DDOPS_CATALYST==='1')controller.enqueue(new TextEncoder().encode(':'+ ' '.repeat(8192)+'\n\n'))
    let version='',seq=0
    async function poll(){
     if(done||signal.aborted)return
@@ -33,5 +34,5 @@ export function liveLedger(client,signal,valid){
    signal.addEventListener('abort',stop,{once:true})
    poll()
   },cancel:stop
- }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store'}})
+ }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'}})
 }

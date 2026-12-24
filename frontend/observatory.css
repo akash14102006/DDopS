@@ -117,3 +117,22 @@
 @media(max-width:1160px){.quotaBands{grid-template-columns:1fr}#liveLogRows .webLog{grid-template-columns:130px 44px 1fr 100px}.webLog small{display:none}}
 @media(max-width:650px){#liveLogRows .webLog{grid-template-columns:44px 1fr auto;gap:3px 6px}.webLog time{grid-column:1/-1}.webLog span{overflow-wrap:anywhere}.webLog code{font-size:11px}.logTools{gap:7px;flex-wrap:wrap}#logSearch{min-width:100%;order:2}.quotaBand>div{font-size:11px;gap:4px;grid-template-columns:auto 1fr auto auto}.quotaBand{padding:10px}.quotaTitle small{line-height:1.5}.inChat #actionForm{position:static}#logFeed summary{font-size:13px;gap:5px}}
 
+
+#main:has(#llmDesk[data-mode=light]),#llmDesk[data-mode=light]{background:#f6f7fc;color:#131831;--stroke:#dee2ef;color-scheme:light}
+#llmDesk[data-mode=light] :is(article,.lmKpis,table,.lmScroll,.lmEmpty){background:white;color:#171d36}
+#llmDesk[data-mode=light] :is(label,small,.lmScope,#lmState,.lmNav button,.lmPlot span,.lmActions){color:#535e7a}
+#llmDesk[data-mode=light] :is(input,select,button,th){background:white;color:#273455;border-color:var(--stroke)}
+#llmDesk[data-mode=light] :is(button:hover,tbody tr:hover,th){background:#f1f3fc}
+#llmDesk[data-mode=light] :is(td,th){border-color:var(--stroke)}
+#llmDesk[data-mode=light] .lmNav button.selected{color:#6220c7;background:#ede6ff}
+#llmDesk[data-mode=light] .lmPlot svg text{fill:#525d7a}
+#llmDesk[data-mode=light] .lmPlot svg line{stroke:#dfe4f1}
+#llmDesk[data-mode=light] .lmChart footer button{background:transparent}
+#llmDesk[data-mode=light] .good{color:#04765c}
+#llmDesk[data-mode=light] .fail{color:#bd1537}
+#llmDesk[data-mode=light] .warn{color:#965600}
+#llmDesk[data-mode=light] .quotaBands{--stroke:#dce1f0}
+#llmDesk .lmToolbar{margin-top:14px}
+#llmDesk .lmChart.wide svg{max-height:212px}
+#llmDesk .lmChart header b{color:inherit}
+#actionForm #modelChoice{width:170px;max-width:42vw}

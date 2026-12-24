@@ -451,7 +451,7 @@ async function act(a){
   catch(e){await refresh();throw e}
  }
  if(privateDesk()&&actionKeys.includes(key))return actionClick(key,v)
- if(key==='nav'){if(+v===12&&(!privateDesk()||!['admin','jury'].includes(me.role)))return;if(+v===11?!privateDesk():+v>=9&&!can('manage'))return;if(+v===1){term='';filter='All deliveries'}return goto(+v)}
+ if(key==='nav'){if(+v===12&&(!privateDesk()||!['admin','jury'].includes(me.role)))return;if(+v===11?!privateDesk():[9,10].includes(+v)&&!can('manage'))return;if(+v===1){term='';filter='All deliveries'}return goto(+v)}
  if(key==='menu')document.body.classList.toggle('open')
  if(key==='close')close()
  if(key==='account')modal('Delivery desk',sub('Account',me.role+' · '+(me.local?'Self-hosted workspace':'Private workspace')),me.local?btn('logout','Sign out'):'')

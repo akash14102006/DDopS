@@ -1,5 +1,5 @@
 // One set of filters for the ledger, charts, inspector and exports.
-const lm={tab:'Metrics',window:180,live:true,limits:true,filter:{},sort:'at',desc:true,offset:0,
+const lm={tab:'Metrics',window:30,live:true,limits:false,filter:{},sort:'at',desc:true,offset:0,
  group:'model',hidden:new Set(),charts:[],seq:0}
 const lmColumns={at:'Time · UTC',vendor:'Provider',model:'Model',alias:'Key alias',role:'Agent',run:'Investigation',http:'HTTP',status:'Outcome',ttft:'TTFT ms',latency:'Latency ms',prompt:'Input',completion:'Output',total:'Tokens',usd:'Est. USD',id:'Local ID',provider:'Provider ID',trace:'Trace ID',error:'Error code'}
 const lmN=(v,u='')=>v==null?'N/A':Number(v).toLocaleString('en-US',{maximumFractionDigits:2})+u
@@ -10,8 +10,11 @@ const lmRange={30:'Last 30 minutes',60:'Last hour',180:'Last 3 hours',300:'Last 
 function lmTabs(){
  return ['Metrics','Activity','Cost','API logs'].map(x=>btn('llm:tab:'+x,x,'',x===lm.tab?'selected':'')).join('')
 }
+function surfaceTheme(){
+ try{return localStorage.getItem('ddops-surface')==='dark'?'dark':'light'}catch{return 'light'}
+}
 function llmPage(){
- return '<section id="llmDesk"><div class="lmTop"><div class="lmNav">'+lmTabs()+'</div><span id="lmState" role="status">Loading…</span>'+btn('llm:refresh','Refresh','RefreshCw')+'</div>'+
+ return '<section id="llmDesk" data-mode="'+surfaceTheme()+'"><div class="lmTop"><div class="lmNav">'+lmTabs()+'</div><span id="lmState" role="status">Loading…</span>'+btn('llm:refresh','Refresh','RefreshCw')+'<button type="button" id="lmMode"></button></div>'+
  '<div class="lmToolbar"><select aria-label="Time range" data-lm="window">'+[30,60,180,300,360,720,1440,4320,7200,10080,0].map(k=>lmOpt(k,lmRange[k],lm.window)).join('')+'</select>'+
  ['model','alias','role','run','http','vendor'].map(k=>'<select aria-label="'+lmColumns[k]+'" data-lm="'+k+'">'+lmOpt('','All '+lmColumns[k].toLowerCase(),'')+'</select>').join('')+
  '<input type="search" data-lm="search" placeholder="Search requests" aria-label="Search requests" value="'+esc(lm.filter.search||'')+'">'+
@@ -30,6 +33,15 @@ function mountLlm(){
  if(!lm.window&&!lm.start){lm.end=Date.now()/1000;lm.start=lm.end-3600}
  lmPeriod()
  const area=$('#llmDesk')
+ const theme=$('#lmMode')
+ const label=()=>theme.textContent=area.dataset.mode==='light'?'☾  Dark':'☀  Light'
+ label()
+ theme.onclick=()=>{
+  area.dataset.mode=area.dataset.mode==='light'?'dark':'light'
+  try{localStorage.setItem('ddops-surface',area.dataset.mode)}catch{}
+  label()
+  if(lm.data)lmRender()
+ }
  area.onchange=e=>{
   const el=e.target,k=el.dataset.lm
   if(!k||k==='search')return
@@ -54,6 +66,7 @@ function mountLlm(){
  area.onpointerleave=()=>$('#lmTip')?.remove()
  if(lm.live){
   const feed=lm.feed=new EventSource('/api/ops/llm/live')
+  feed.onopen=()=>{if(lm.feed===feed&&$('#lmState')&&lm.data)$('#lmState').textContent='Live · '+new Date(lm.data.now*1000).toLocaleTimeString()}
   feed.onmessage=()=>{if(!document.hidden)readLlm()}
   feed.onerror=()=>{if($('#lmState'))$('#lmState').textContent='Stale · reconnecting'}
   lm.interval=setInterval(()=>{if(!document.hidden)readLlm()},15000)
@@ -78,7 +91,7 @@ async function readLlm(){
    const label={model:'All models',alias:'All key aliases',role:'All agents',http:'All HTTP codes',run:'All investigations',vendor:'All providers'}[k]
    el.innerHTML=lmOpt('',label,lm.filter[k])+[...new Set([...list,lm.filter[k]].filter(Boolean))].map(v=>lmOpt(v,k==='run'?v.slice(0,12):v,lm.filter[k])).join('')
   }
-  $('#lmState').textContent=(lm.live?lm.feed?.readyState===1?'Live':'Reconnecting':'Paused')+' · '+new Date(d.now*1000).toLocaleTimeString()
+  $('#lmState').textContent=(lm.live?lm.feed?.readyState===1?'Live':'Updated':'Paused')+' · '+new Date(d.now*1000).toLocaleTimeString()
   lmRender()
  }catch(err){if(n===lm.seq&&$('#lmState')){
   $('#lmState').textContent=lm.data?'Stale · refresh failed':'Disconnected'
@@ -104,7 +117,9 @@ function lmChart(title,unit,series,cap,wide=false){
    const vals=(points.get(i)||[]).map(x=>key.startsWith('model.')?x.models?.[name]??0:key.startsWith('http')&&/^http\d/.test(key)?x.codes[key.slice(4)]??0:x[key]).filter(x=>x!=null)
    return vals.length?Math.max(...vals):null
   })
-  return {name,key,color:color||lmColors[j%lmColors.length],values,off}
+  const light=$('#llmDesk').dataset.mode==='light'
+  const ink=({ok:'#087a5e',bad:'#c12a43',rateLimited:'#ab5700'})[key]||['#672ad1','#087a5e','#076dba','#b15e10'][j%4]
+  return {name,key,color:light?ink:color||lmColors[j%lmColors.length],values,off}
  })
  const refs=[]
  if(lm.limits&&cap&&(!lm.filter.vendor||lm.filter.vendor==='Groq')){
@@ -120,7 +135,7 @@ function lmChart(title,unit,series,cap,wide=false){
  let svg=''
  for(let i=0;i<5;i++){
   const v=max*i/4
-  svg+='<path d="M60 '+y(v)+'h'+w+'" stroke="#2c313f"/><text x="50" y="'+(y(v)+4)+'" text-anchor="end">'+lmN(v)+'</text>'
+  svg+='<path d="M60 '+y(v)+'h'+w+'" stroke="var(--stroke)"/><text x="50" y="'+(y(v)+4)+'" text-anchor="end">'+lmN(v)+'</text>'
  }
  for(const i of new Set([0,Math.round((len-1)/3),Math.round(2*(len-1)/3),len-1])){
   svg+='<text x="'+x(i)+'" y="186" text-anchor="'+(i===len-1?'end':i===0?'start':'middle')+'">'+stamp(i)+'</text>'
@@ -169,24 +184,18 @@ function lmRender(){
  $('.lmNav').innerHTML=lmTabs()
  $('#lmTip')?.remove()
  const old=$('.lmScroll')?.scrollLeft||0
- const heading='<p class="lmScope">DDopS workspace only · '+lmTime(d.start).slice(0,16)+' – '+lmTime(d.end).slice(0,16)+' UTC · '+s.unknown+' without token receipts</p>'+quota
+ const heading='<p class="lmScope">DDopS workspace only · '+lmTime(d.start).slice(0,16)+' – '+lmTime(d.end).slice(0,16)+' UTC · '+s.unknown+' without token receipts</p>'+(lm.tab==='Activity'?quota:'')
  const common=lmKpis([['Requests',lmN(s.n)],['Successful',lmN(s.ok)],['Failed',lmN(s.bad)],['Rate limited',lmN(s.rateLimited)],['Tokens',lmN(s.total),'Reported'],['Est. cost',lmD(s.usd),'Metered Groq calls']])
  if(!s.n){$('#lmData').innerHTML=heading+'<div class="lmEmpty">No requests in this selection. '+btn('llm:reset','Clear filters')+'</div>';return}
  const scope=lm.daily?'day':'min'
  let content=''
  if(lm.tab==='Metrics'){
-  const statuses=Object.keys(s.codes).map((k,j)=>['HTTP '+k,'http'+k,+k===429?'#ffbd62':+k>=400?['#ff7185','#ff9574','#ffb4cd','#fc62bb'][j%4]:+k<300?'#53e2b0':'#ffc156'])
   const label=[...new Set(d.groups.model.map(x=>x.label))].join(' · ')
-  content='<div class="lmGrid">'+lmChart('HTTP status codes','Requests / '+scope,statuses,null,true)+
-  lmChart('Requests','Calls / '+scope,[['All','n','#b998ff'],['Successful','ok','#53e2b0'],['Failed','bad','#ff7185'],['429','rateLimited','#ffbd62']],'rp')+
+  content='<div class="lmGrid">'+
+  lmChart('Requests','Calls / '+scope,[['All','n','#b998ff'],['Successful','ok','#53e2b0'],['Failed','bad','#ff7185'],['429','rateLimited','#ffbd62']],'rp',true)+
   lmChart('Tokens','Tokens / '+scope,[['Input','prompt'],['Output','completion'],['Total','total'],['Cached','cached']],'tp')+
-  lmChart('Requests by model','Calls / '+scope,d.groups.model.map((x,i)=>[x.label,'model.'+i]))+
-  lmChart('HTTP response rates','%',[['Success','httpOk'],['Failure','httpFail','#ff7185']])+
-  lmChart('Latency','ms',[['P50','p50'],['P95','p95'],['P99','p99'],['TTFT','ttft']])+
-  lmChart('Output speed','Tokens / second',[['Mean','speed']])+
-  lmChart('Timeout rate','%',[['Timeout %','timeout','#ffbd62']])+
-  lmChart('Concurrency','Requests',[['Peak concurrent','peak','#64bafa']])+'</div>'+
-  '<p class="lmScope">'+esc(label)+' · Select a point to inspect requests. Non-streaming calls have no TTFT.</p>'
+  lmChart('Latency','ms',[['P50','p50'],['P95','p95'],['P99','p99'],['TTFT','ttft']])+'</div>'+
+  '<p class="lmScope">'+esc(label)+' · Select a point to inspect requests.</p>'
  }else if(lm.tab==='API logs'){
   content='<div class="lmActions"><b>Requests · '+s.n+'</b>'+btn('llm:csv','CSV','Download')+btn('llm:json','JSON','Download')+'</div><div class="lmScroll"><table><thead><tr>'+
    Object.entries(lmColumns).map(([k,name])=>'<th>'+btn('llm:sort:'+k,name+(k===lm.sort?lm.desc?' ↓':' ↑':''))+'</th>').join('')+'</tr></thead><tbody>'+
