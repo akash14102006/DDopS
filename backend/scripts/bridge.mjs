@@ -204,6 +204,7 @@ export function createBridge(DB,run,companion=localClient){
    facts:data.sources.facts,reconciliation:data.sources.delivery_query?[]:reconciliation,review:one('SELECT v.*,s.acknowledged,s.revision FROM ai_votes v LEFT JOIN ai_review_sync s USING(run) WHERE run=?',row.id)}
   try{
    const [r,events]=await Promise.all([companion.detail(row.id),companion.history(row.id)])
+   system.graph.record?.(row.id,r.output)
    write('UPDATE ai_runs SET state=? WHERE id=?',r.state,row.id)
    if(r.output?.ai?.status==='provider_http_400'&&!r.output.ai.provider_error&&r.output.ai.receipt?.request_id){
     const item=await companion.llm({id:r.output.ai.receipt.request_id}).catch(()=>null)
@@ -256,6 +257,7 @@ export function createBridge(DB,run,companion=localClient){
    const finished=recent.find(r=>!['queued','running','interrupted'].includes(r.state))
    if(finished&&finished.id!==modelReceipt?.id){
     const out=(await companion.detail(finished.id)).output
+    system.graph.record?.(finished.id,out)
     const result=out?.judge?.receipt?out.judge:out?.ai
     if(result?.receipt)modelReceipt={...result.receipt,id:finished.id,at:out.as_of,status:result.status}
    }

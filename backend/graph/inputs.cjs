@@ -30,7 +30,7 @@ function source(home, adapter) {
       throw e;
     }
   }
-  function read() {
+  function read(hostedRuns) {
     const liveRefs=new Set();
     const sources = {},
       events = new Map(),
@@ -116,6 +116,10 @@ function source(home, adapter) {
           "SELECT id,created,output FROM runs WHERE created>=? AND output IS NOT NULL AND length(output)<1500000 ORDER BY created DESC LIMIT 14",
         )
         .all(new Date(cut).toISOString());
+      collect(runs, c);
+    });
+    if (hostedRuns) collect(hostedRuns);
+    function collect(runs, c) {
       for (const run of runs) {
         const o = JSON.parse(run.output),
           mapping = new Map();
@@ -130,7 +134,7 @@ function source(home, adapter) {
           const selected = Array.from(
             new Set(refs.map((x) => mapping.get(x)).filter(Boolean)),
           ).slice(0, 12);
-          const completed=adapter&&c.prepare("SELECT at FROM events WHERE run=? AND node=? AND phase='finished' ORDER BY seq DESC LIMIT 1").get(run.id,field==='rules'?'correlation':role==='Diagnosis'?'diagnosis':role==='Judge'?'judge':'specialist')
+          const completed=adapter&&c&&c.prepare("SELECT at FROM events WHERE run=? AND node=? AND phase='finished' ORDER BY seq DESC LIMIT 1").get(run.id,field==='rules'?'correlation':role==='Diagnosis'?'diagnosis':role==='Judge'?'judge':'specialist')
           if (selected.length)
             take({
               id: hash(run.id, role, verdict),
@@ -167,7 +171,7 @@ function source(home, adapter) {
             );
         }
       }
-    });
+    }
     const sorted = [...events.values()].sort(
       (a, b) =>
         Date.parse(b.observed_at) - Date.parse(a.observed_at) ||

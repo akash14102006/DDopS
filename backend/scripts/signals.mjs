@@ -47,6 +47,14 @@ export function authorized(who,privateReader,graphScope){
 export function signals(run){
  let state={scope,status:'connecting',nodes:[],edges:[]},java,timer,reader,pending,lastStart=0,stopping=false
  const clients=new Map()
+ const hosted=process.env.DDOPS_CATALYST==='1'&&!!process.env.X_ZOHO_CATALYST_LISTEN_PORT
+ const reports=new Map()
+ function record(id,output){
+  if(!hosted||!output?.evidence||!output.as_of)return
+  const {evidence,findings,report,specialist,ai,judge}=output
+  reports.set(id,{id,created:output.as_of,output:JSON.stringify({evidence,findings,report,specialist,ai,judge})})
+  if(reports.size>8)reports.delete(reports.keys().next().value)
+ }
  const snapshot=resolve(home,'snapshot.json')
  function send(res,valid){
   if(!valid()){res.end();clients.delete(res);return}
@@ -87,6 +95,17 @@ export function signals(run){
  }
  function tick(){
   if(stopping)return
+  if(hosted){
+   try{
+    const {rows,sources,limited,skipped}=reader.read(reports.values())
+    if(sources.observer!=='read')return stale('Telemetry unavailable')
+    const g=model.project(rows),revision=model.hash(g)
+    if(state.status==='connected'&&revision===state.revision&&Date.now()-state.readAt<10000)return
+    for(const n of g.nodes)n.fields=JSON.parse(n.fields)
+    publish({...g,revision,engine:'OpenTelemetry',limited,skipped,status:'connected',readAt:Date.now()})
+   }catch{stale('Projection unavailable')}
+   return
+  }
   launch()
   if(pending){
    if(Date.now()-pending.at>20000&&state.readAt)stale('Neo4j read delayed')
@@ -132,5 +151,5 @@ export function signals(run){
   const watch=setInterval(()=>{if(!valid())res.end();else if(!res.writableLength)res.write(': alive\n\n')},2000).unref()
   res.once('close',()=>{clients.delete(res);clearInterval(watch)})
  }
- return {start,route,status:()=>state,close(){stopping=true;clearInterval(timer);for(const r of clients.keys())r.end();reader?.close();java?.stdin.end();stale('Host stopped')}}
+ return {start,route,record,status:()=>state,close(){stopping=true;clearInterval(timer);for(const r of clients.keys())r.end();reader?.close();java?.stdin.end();stale('Host stopped')}}
 }

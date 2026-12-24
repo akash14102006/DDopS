@@ -58,5 +58,5 @@ export function platform(run){
    if(promAt)metricsIssue=null
   }finally{busy=false}
  }
- return {graph,sync,probe,startMetrics,status(){const s=graph.status(),neoAt=s.readAt,fresh=s.status==='connected'&&Date.now()-neoAt<30000;return {neoAt:fresh?neoAt:null,edges:fresh?edges:[],provider,promAt,metricsIssue}},close(){closing=true;graph.close();metrics?.kill()}}
+ return {graph,sync,probe,startMetrics,status(){const s=graph.status(),neoAt=s.readAt,fresh=s.status==='connected'&&Date.now()-neoAt<30000;return {neoAt:fresh&&!s.engine?neoAt:null,edges:fresh?edges:[],provider,promAt,metricsIssue}},close(){closing=true;graph.close();metrics?.kill()}}
 }

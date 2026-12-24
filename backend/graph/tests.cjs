@@ -130,3 +130,23 @@ test("Idempotency, conflict and atomic rollback in private store", () => {
   db.close();
   fs.rmSync(dir, { recursive: true });
 });
+
+test("Hosted graph links the agent only to records cited by its report", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddops-report-"));
+  const db = require("./inputs.cjs").source(dir);
+  try {
+    const row = request();
+    const output = {evidence:[row], findings:[{kind:"http_error",ref:row.ref}]};
+    const report = {created:row.observed_at,id,output:JSON.stringify(output)};
+    const result = db.read([report]);
+    const agent = result.rows.find(x=>x.signal==="agent");
+    a.deepEqual(agent.refs,[row.ref]);
+    a.ok(project(result.rows).edges.some(e=>e.rel==="CITES"));
+    output.findings[0].ref="missing";
+    const next=db.read([{...report,output:JSON.stringify(output)}]);
+    a.ok(!next.rows.some(x=>x.signal==="agent"));
+  } finally {
+    db.close();
+    fs.rmSync(dir,{recursive:true});
+  }
+});
