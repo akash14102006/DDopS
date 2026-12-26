@@ -78,7 +78,7 @@ async function api(request,env,local){
  const context={env,scope,actor,role,guest:!!identity.guest,request,url,method,path,tenant,drill,db,stmt,rows,one,allow,now}
  if(/^\/api\/ops\/(investigations|incidents|journeys|sources|usage|llm)(\/|$)/.test(path)){
   if(!env.BRIDGE)throw new Problem(503,'Local investigation backend unavailable.')
-  const large=!identity.guest&&path==='/api/ops/investigations'&&scope==='local'&&env.PRIVATE_READER&&env.INTERACTIVE&&['admin','reviewer','jury'].includes(role)
+  const large=path==='/api/ops/investigations'&&scope==='local'&&env.PRIVATE_READER&&env.INTERACTIVE&&['admin','reviewer','jury'].includes(role)
   return env.BRIDGE(context,method==='POST'?await readJSON(request,large?5000000:96000):undefined)
  }
  if(path==='/api/observer/decision'&&method==='POST'){

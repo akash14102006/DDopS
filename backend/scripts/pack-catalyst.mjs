@@ -18,7 +18,7 @@ function copy(file){
 for(const f of ['dist/server/index.js','agents/client.cjs','graph/model.cjs','graph/inputs.cjs',
  'graph/public/app.js','graph/public/index.html','graph/public/style.css','src/api.js','src/ops.js','src/fedex.js'])copy(f)
 for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')))copy('drizzle/'+f)
-for(const f of ['action-system','bridge','diagnosis','intake','investigator','jury','live-logs','llm','observer','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
+for(const f of ['action-system','bridge','diagnosis','extensions','intake','investigator','jury','live-logs','llm','observer','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
 copy('scripts/preload.cjs')
 for(const f of ['instrument','store','operations','website','connector','mcp','evidence'])copy('observer/'+f+'.cjs')
 // Bundle JS dependencies, preserving the filesystem layout for migrations, MCP and source references.

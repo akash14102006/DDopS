@@ -44,7 +44,7 @@ export function observer(run,DB,delivery,bridge){
   }
  },15000).unref()
  const scope={service,run,minutes:60}
- const agents=investigator({DB,delivery,run,bridge,async read(tool,args){
+ async function read(tool,args){
   await open()
   if(!session)throw Error('MCP unavailable')
   let rows
@@ -52,7 +52,9 @@ export function observer(run,DB,delivery,bridge){
   catch(e){bridge?.gap();throw e}
   if(!rows.every(x=>x.service===service&&x.run===run))throw Error('Outside run')
   return rows
- }})
+ }
+ bridge?.registerReader?.(read)
+ const agents=investigator({DB,delivery,run,bridge,read})
  let reset=0,remaining=0,inflight=0
  async function route({path,url,scope:tenant,role,actor,request,method,env}){
   const trace=path.match(/^\/api\/observer\/trace\/([a-f0-9]{32})$/)?.[1]

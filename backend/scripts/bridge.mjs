@@ -6,6 +6,7 @@ import {locate} from './diagnosis.mjs'
 import {readFileSync} from 'node:fs'
 import {streamLogs} from './live-logs.mjs'
 import {page} from '../observer/store.cjs'
+import {extensions,readPlugin,juryLimit} from './extensions.mjs'
 import {createHash,randomUUID} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
@@ -33,6 +34,7 @@ export function createBridge(DB,run,companion=localClient){
  const root=fileURLToPath(new URL('../agents/',import.meta.url))
  const revision=digest(readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8')).slice(0,16)
  const python=root+(process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python')
+ let pluginRead
  let health={},child,stopped=false,busy=false,journeys=[],lastRead,gapUntil=0,worker,discovery,lastTool,modelReceipt
  function boot(){
   if(stopped||!existsSync(python))return
@@ -151,15 +153,22 @@ export function createBridge(DB,run,companion=localClient){
   if(model===groq&&!health.groq?.configured)deny(503,'Groq is not configured or is starting. Check Settings.')
   if(parent)deny(422,'Start a separate run.')
   if(!['auto','metric','trace','log','sql','api','code','delivery','judge','file'].includes(agent)||!(hosted&&model==='evidence')&&model!==groq&&model!=='embedded-qwen'&&!system.status().provider.includes(model))deny(422,'Select an available agent and model.')
+  const {prompt,names}=extensions(input,question,model,validText)
+  const addon=input.plugin||input.skill?digest([input.skill,input.plugin]):null
   const upload=files?digest(files):null
   const old=one('SELECT * FROM ai_runs WHERE actor=? AND request_key=?',actor,key)
   if(old){
    const prev=JSON.parse(old.payload).data.sources
-   if((prev.agent||'auto')!==agent||(prev.model||'embedded-qwen')!==model||(prev.upload||null)!==upload||prev.parent!==parent)deny(409,'Request key already used')
+   if((prev.addon||null)!==addon||(prev.agent||'auto')!==agent||(prev.model||'embedded-qwen')!==model||(prev.upload||null)!==upload||prev.parent!==parent)deny(409,'Request key already used')
    if(old.question!==question||old.target!==target||JSON.parse(old.payload).data.sources.minutes!==minutes)deny(409,'Request key already used')
    return old.id
   }
   if(one("SELECT count(*) n FROM ai_runs WHERE state IN ('queued','running','submitting')").n>=32)deny(429,'Investigation queue full')
+  // Check before reading uploads or using MCP. Check again after the last await.
+  if(actor.startsWith('guest-')){
+   const limited=juryLimit(one,actor,model)
+   if(limited)deny(429,limited)
+  }
   const prior=revisionOf||(parent&&typeof parent==='string'?lookup(parent):null)
   if(parent&&(!prior||prior.actor!==actor))deny(403,'Conversation unavailable')
   const contextRows=prior?JSON.parse(prior.payload).data:null
@@ -177,9 +186,23 @@ export function createBridge(DB,run,companion=localClient){
   if(agent==='code')website=records.filter(x=>x.signal==='code'||x.signal==='trace'&&records.some(y=>y.signal==='code'&&y.trace_id===x.trace_id))
   const memory=target?.length===32?all('SELECT operation,state,last_at FROM ai_cases WHERE operation=(SELECT operation FROM ai_cases JOIN ai_attempts ON ai_attempts.incident=ai_cases.id WHERE trace=? LIMIT 1) AND id NOT IN (SELECT incident FROM ai_attempts WHERE trace=?) ORDER BY last_at DESC LIMIT 4',target,target):[]
   const changes=batch||deliveryQuery?[]:all("SELECT at FROM ledger WHERE tenant='local:fedex' AND at>=? AND (lower(action) LIKE '%setting%' OR lower(action) LIKE '%config%') ORDER BY at DESC LIMIT 5",Date.parse(facts.from))
-  const data={id,kind,question,as_of:facts.to,records:batch?batch.records:contextRows?.sources?.batch?contextRows.records:heartbeat?[heartbeat].map(({ref,...x})=>x):deliveryQuery?shipment.slice(0,80).map(({ref,...x})=>x):website,
-   sources:{agent,model,llm_failure:failure?.metadata,upload,parent,previous:prior?.question,batch:batch?.summary||contextRows?.sources?.batch,memory,changes,facts:batch||contextRows?.sources?.batch?{}:heartbeat?{heartbeat:heartbeat.service,due:heartbeat.due,observed_at:heartbeat.observed_at}:deliveryQuery?{deliveryEvents:shipment.length,from:shipment.at(-1)?.observed_at,to:shipment[0]?.observed_at,feed:sources().feed,retained:Math.min(80,shipment.length)}:facts,minutes,delivery_query:deliveryQuery,partial:gapUntil>Date.now()||(!shipment.length&&deliveryQuery),clock:'UTC',version,scope:'local',graph:'3.2'}}
+  if(input.plugin&&(target||deliveryQuery))deny(422,'Use website plugins without a trace or delivery selection.')
+  const plugin=input.plugin?await readPlugin(pluginRead,input.plugin.tools,run,minutes):null
+  if(plugin){
+   names.tools=plugin.counts
+   website=plugin.records.map(normalize)
+  }
+  const data={id,kind,question:prompt,as_of:facts.to,records:batch?[...batch.records,...(plugin?website:[])]:contextRows?.sources?.batch?contextRows.records:heartbeat?[heartbeat].map(({ref,...x})=>x):deliveryQuery?shipment.slice(0,80).map(({ref,...x})=>x):website,
+   sources:{agent,model,addon,extensions:addon?names:undefined,llm_failure:failure?.metadata,upload,parent,previous:prior?.question,batch:batch?.summary||contextRows?.sources?.batch,memory,changes,facts:batch||contextRows?.sources?.batch?{}:heartbeat?{heartbeat:heartbeat.service,due:heartbeat.due,observed_at:heartbeat.observed_at}:deliveryQuery?{deliveryEvents:shipment.length,from:shipment.at(-1)?.observed_at,to:shipment[0]?.observed_at,feed:sources().feed,retained:Math.min(80,shipment.length)}:facts,minutes,delivery_query:deliveryQuery,partial:gapUntil>Date.now()||(!shipment.length&&deliveryQuery),clock:'UTC',version,scope:'local',graph:'3.2'}}
   if(Buffer.byteLength(JSON.stringify(data))>64000)deny(413,'Narrow the time window or selection.')
+  if(files||plugin){
+   const existing=one('SELECT id FROM ai_runs WHERE actor=? AND request_key=?',actor,key)
+   if(existing)return enqueue(actor,input,kind,version,revisionOf,failure)
+  }
+  if(actor.startsWith('guest-')){
+   const limited=juryLimit(one,actor,model)
+   if(limited)deny(429,limited)
+  }
   const digestId=digest(data)
   write('INSERT INTO ai_runs VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,actor,key,question,Date.now(),target,version,kind,'submitting',JSON.stringify({data,reconciliation:data.sources.batch?[]:reconciliation}),digestId)
   await submit(lookup(id))
@@ -200,7 +223,7 @@ export function createBridge(DB,run,companion=localClient){
    const sourceLine=locate({operation:x.group,status:x.status,kind:x.group.startsWith('sqlite.')?'database':undefined})
    if(sourceLine)locations[x.id]=sourceLine
   }
-  const header={locations,llm_failure:data.sources.llm_failure,actor:row.actor,parent:data.sources.parent,agent:data.sources.agent,model:data.sources.model,batch:data.sources.batch,previous:data.sources.previous,memory:data.sources.memory,changes:data.sources.changes,delivery_query:data.sources.delivery_query,minutes:data.sources.minutes,id:row.id,question:row.question,created:row.created,version:row.version,digest:row.digest,target:row.target,kind:row.kind,
+  const header={locations,extensions:data.sources.extensions,llm_failure:data.sources.llm_failure,actor:row.actor,parent:data.sources.parent,agent:data.sources.agent,model:data.sources.model,batch:data.sources.batch,previous:data.sources.previous,memory:data.sources.memory,changes:data.sources.changes,delivery_query:data.sources.delivery_query,minutes:data.sources.minutes,id:row.id,question:row.question,created:row.created,version:row.version,digest:row.digest,target:row.target,kind:row.kind,
    facts:data.sources.facts,reconciliation:data.sources.delivery_query?[]:reconciliation,review:one('SELECT v.*,s.acknowledged,s.revision FROM ai_votes v LEFT JOIN ai_review_sync s USING(run) WHERE run=?',row.id)}
   try{
    const [r,events]=await Promise.all([companion.detail(row.id),companion.history(row.id)])
@@ -304,11 +327,16 @@ export function createBridge(DB,run,companion=localClient){
   const key=path.slice('/api/ops/'.length)
   try{
    if(c.guest){
-    if(key==='sources')return reply({hosted:true,clock:iso(Date.now()),feed:'Public jury · Website telemetry',fedex:'disabled',companion:{},infra:{}})
+    if(key==='sources'){
+     if(!health.groq){
+      try{health={...await companion.health(),checked:iso(Date.now())}}catch{}
+     }
+     return reply({hosted:true,clock:iso(Date.now()),feed:'Public jury · Website telemetry',fedex:'disabled',companion:{groq:{configured:!!health.groq?.configured}},infra:{}})
+    }
     if(key==='journeys')return reply([])
     if(key==='investigations'&&method==='POST'){
-     if(body.model!=='evidence'||body.files||body.parent||body.target?.length===64)deny(403,'Private invitation required')
-     if(one("SELECT COUNT(*) n FROM ai_runs WHERE actor LIKE 'guest-%' AND created>?",Date.now()-60000).n>=12)deny(429,'Please wait before investigating again.')
+     if(!['evidence',groq].includes(body.model)||body.parent||body.target?.length===64)deny(403,'Private invitation required')
+
     }
     if(key==='llm'){
      if(Object.keys(body).some(k=>!['start','end','daily','sort','desc','offset','size','errors','http','model','role','vendor'].includes(k)))deny(403,'Private invitation required')
@@ -418,7 +446,7 @@ export function createBridge(DB,run,companion=localClient){
    deny(405,'Method unavailable')
   }catch(e){return reply({error:e.status&&e.status<500?e.message:'Investigation service unavailable'},e.status||503)}
  }
- return {graph:system.graph,route,ingest,projection,syncReview,tool(name,count){lastTool={name,count,at:iso(Date.now())}},discovered(){discovery=iso(Date.now())},gap(){gapUntil=Date.now()+30000},
+ return {registerReader(fn){pluginRead=fn},graph:system.graph,route,ingest,projection,syncReview,tool(name,count){lastTool={name,count,at:iso(Date.now())}},discovered(){discovery=iso(Date.now())},gap(){gapUntil=Date.now()+30000},
   backlog(){return all("SELECT body FROM ai_evidence e WHERE run=? AND signal='trace' AND json_extract(body,'$.category')!='none' AND NOT EXISTS(SELECT 1 FROM ai_attempts a WHERE a.trace=e.trace) ORDER BY seq LIMIT 30",run).map(parse)},
   start(env){system.graph.start();system.startMetrics(env);boot();worker=setInterval(refresh,5000).unref();refresh()},
   close(){system.close();stopped=true;clearInterval(worker);child?.kill()}}
