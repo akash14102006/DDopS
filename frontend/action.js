@@ -36,26 +36,72 @@ function modelOptions(){
  }
  return [...(me.role!=='jury'||desk.sources.companion?.groq?.configured?[[hostedModel,'Groq · 20B']]:[]),['embedded-qwen','Qwen 2.5'],...(desk.sources.infra?.provider||[]).map(x=>[x,x])].map(([k,v])=>'<option value="'+esc(k)+'" '+(modelChoice===k?'selected':'')+'>'+esc(v)+'</option>').join('')
 }
+let reviewSkill,reviewPlugin
+const reviewSkills=['# Root cause\nSeparate observations from hypotheses. Identify the missing proof and a read-only validation step.','# Latency\nCompare request durations and pinpoint the slowest observed operation.']
+const reviewPlugins=[{name:'Request trail',tools:['recent_logs','recent_traces']},{name:'Traffic',tools:['recent_metrics']},{name:'All signals',tools:['recent_logs','recent_traces','recent_metrics']}]
+function clearReview(){selectedFiles=[];reviewSkill=reviewPlugin=undefined}
+function reviewReceipt(r){
+ const e=r.extensions
+ return [e?.skill&&'Skill · '+e.skill,e?.plugin&&'MCP · '+e.plugin,...Object.entries(e?.tools||{}).map(([k,n])=>k.slice(7)+' '+n)].filter(Boolean).join(' · ')
+}
 function composer(){
  return `<form id="actionForm"><div id="fileChips">${fileChips()}</div>
- <textarea aria-label="Investigation question" id="query" rows="2" maxlength="400" placeholder="${pending(activeThread)?'Analyzing…':me.guest?'Describe a website issue…':'Describe an issue or attach files…'}">${esc(draft)}</textarea>
+ <textarea aria-label="Investigation question" id="query" rows="2" maxlength="400" placeholder="${pending(activeThread)?'Analyzing…':'Describe an issue or attach files…'}">${esc(draft)}</textarea>
+ <div class="reviewTools">
+ ${btn('attach:files','Files','Paperclip')}${btn('attach:skills','Skills','BookOpen')}${btn('attach:plugins','Plugins','Plug')}
+ <div class="attachMenu" hidden></div></div>
+ <input hidden type="file" id="skillInput" accept=".md">
+ <input hidden type="file" id="pluginInput" accept=".json">
  <div class="composeTools"><input hidden id="files" type="file" multiple><input hidden id="folder" type="file" webkitdirectory multiple>
- ${me.guest?'':ib('attach','Plus','Attach files or folder')}<label class="pick">${icon(rolesUI[focusAgent][1])}<select aria-label="Choose agent" id="focusAgent">${Object.entries(rolesUI).map(([k,[v]])=>'<option value="'+k+'" '+(focusAgent===k?'selected':'')+'>'+v+'</option>').join('')}</select></label>
+ <label class="pick">${icon(rolesUI[focusAgent][1])}<select aria-label="Choose agent" id="focusAgent">${Object.entries(rolesUI).map(([k,[v]])=>'<option value="'+k+'" '+(focusAgent===k?'selected':'')+'>'+v+'</option>').join('')}</select></label>
  <label class="pick">${icon('Box')}<select aria-label="Investigation model" id="modelChoice">${modelOptions()}</select></label>
  <span class="spacer"></span>${pending(activeThread)?ib('stopChat','Pause','Cancel investigation'):'<button type="submit" aria-label="Investigate" class="send" '+(requesting?'disabled':'')+'>'+icon('ArrowRight',23)+'</button>'}</div>
- <div class="attachMenu" hidden>${btn('pickFiles','Add files','Paperclip')}${btn('pickFolder','Review folder','FolderOpen')}</div></form>`
+ </form>`
 }
 function fileChips(){
- if(!selectedFiles.length)return ''
- return '<div class="fileTags">'+selectedFiles.map((f,i)=>btn('unfile:'+i,(i+1)+' · '+f.name,'X')).join('')+'</div>'
+ const tags=selectedFiles.map((f,i)=>btn('unfile:'+i,f.name,'X'))
+ if(reviewSkill)tags.push(btn('unfile:skill','Skill · '+reviewSkill.title,'X'))
+ if(reviewPlugin)tags.push(btn('unfile:plugin','MCP · '+reviewPlugin.name,'X'))
+ return tags.length?'<div class="fileTags">'+tags.join('')+'</div>':''
 }
+function reviewMenu(type){
+ const menu=$('.attachMenu')
+ if(!menu.hidden&&menu.dataset.page===type){menu.hidden=true;return}
+ menu.dataset.page=type
+ menu.innerHTML=type==='files'?btn('pickFiles','Add files','Paperclip')+btn('pickFolder','Review folder','FolderOpen')+'<small>Code, logs or text · 3.5 MB total</small>':
+ type==='skills'?reviewSkills.map((s,i)=>btn('useSkill:'+i,s.split('\n')[0].slice(2),'BookOpen')).join('')+btn('pickSkill','Upload skill (.md)','Upload')+'<small>Short Markdown instructions for this run</small>':
+ reviewPlugins.map((p,i)=>btn('usePlugin:'+i,p.name,'Plug')).join('')+btn('pickPlugin','Upload plugin (.json)','Upload')+'<small>Read-only MCP · logs, traces, metrics</small>'
+ menu.hidden=false
+}
+function updateReview(){
+ if($('.attachMenu'))$('.attachMenu').hidden=true
+ if($('#fileChips'))$('#fileChips').innerHTML=fileChips()
+}
+async function importReview(file,skill){
+ if(!file)return
+ if(file.size>4096)return notify('Choose a file under 4 KB.')
+ const text=(await file.text()).trim()
+ if(skill){
+  const title=text.match(/^(?:# |name: )(.+)/m)?.[1]?.trim()
+  if(!title||title.length>60)return notify('Start the skill with a short Markdown heading or name.')
+  reviewSkill={title,text}
+ }else{
+  let p
+  try{p=JSON.parse(text)}catch{return notify('Select a JSON plugin manifest.')}
+  if(typeof p?.name!=='string'||!p.name.trim()||p.name.length>60||!Array.isArray(p.tools)||!p.tools.length||
+     p.tools.some(t=>!reviewPlugins[2].tools.includes(t))||new Set(p.tools).size!==p.tools.length||Object.keys(p).some(k=>!['name','tools'].includes(k)))return notify('Use name and tools only. Supported tools are recent_logs, recent_traces and recent_metrics.')
+  reviewPlugin=p
+ }
+ updateReview()
+}
+document.addEventListener('click',e=>{if($('.attachMenu')&&!e.target.closest('.reviewTools'))$('.attachMenu').hidden=true})
 function actionPage(){
  const r=activeThread
  return `<section class="actionHome ${r?'inChat':''}">${r?'<div id="reply">'+resultPanel(r)+'</div>':'<div class="halo">'+cube+'</div><h1>Agent workspace</h1>'}
  ${r?logArea(r):''}
  ${composer()}
- ${!r&&me.guest?'<p class="runHint">Public jury · Use your private invitation for Groq and API logs.</p>':''}
- ${!r&&modelChoice===hostedModel?'<p class="runHint">Groq receives your text and filtered evidence.</p>':''}
+
+ <p class="reviewPrivacy" ${modelChoice===hostedModel?'':'hidden'}>Groq receives your question, skill instructions and filtered evidence.</p>
  <div class="specialists">${moreAgents().map(([k,[label,ic]])=>`<button data-a="focus:${k}" ${pending(r)||requesting?"disabled":""} aria-pressed="${focusAgent===k}" title="Investigate ${label}">${icon(ic,23)}${label}</button>`).join('')}</div>
  ${r?'':logArea(r)}</section>`
 }
@@ -86,7 +132,7 @@ function plain(r){
   if(!m?.recommendation&&a?.next_read&&safeAssessment(o)&&/^(Inspect|Compare) /i.test(a.next_read))lines.push('Suggested validation · '+a.next_read.replace(/\bE(\d+)\b/g,(_,n)=>'record '+n))
  }else if(b){
   const index=uploadIndexes.get(r.id)
-  lines.push('Reviewed '+b.files+' files and '+money(b.lines)+' lines. '+b.dependencies+' local imports found.'+(b.angular?' Angular references appear in '+b.angular+' files.':''))
+  lines.push('Reviewed '+b.files+(b.files===1?' file':' files')+' and '+money(b.lines)+' lines. '+b.dependencies+' local imports found.'+(b.angular?' Angular references appear in '+b.angular+' files.':''))
   const findings=Object.entries(b.counts)
   lines.push(...findings.map(([k,v])=>(rulesUI[k]||k)+' × '+v))
   if(/import|link|architect|connection|dependenc/i.test(r.question)){
@@ -151,7 +197,7 @@ function plain(r){
 function resultPanel(r){
  const running=pending(r)
  return `<div class="askBubble">${esc(r.question)}</div><div class="answerHead">${cube}<b>DDopS Action</b><span role="status">${esc(streamLost?'Connection interrupted':formatPhase(r.state))}</span><span id="modelActivity"></span></div>
- ${progressUI(r)}<div class="humanText">${running?'':plain(r).map(line=>'<p>'+esc(line)+'</p>').join('')}</div>
+ ${r.extensions?'<p class="reviewReceipt">'+esc(reviewReceipt(r))+'</p>':''}${progressUI(r)}<div class="humanText">${running?'':plain(r).map(line=>'<p>'+esc(line)+'</p>').join('')}</div>
  ${r.batch&&uploadIndexes.has(r.id)?'<details><summary>Files reviewed</summary>'+uploadIndexes.get(r.id).map((path,i)=>'<p>File '+(i+1)+' · '+esc(path)+'</p>').join('')+'</details>':''}
  ${r.batch?.edges?.length?'<details><summary>Project connections</summary>'+r.batch.edges.map(([a,b])=>'<p>'+esc(uploadIndexes.get(r.id)?.[a-1]||'File '+a)+' → '+esc(uploadIndexes.get(r.id)?.[b-1]||'File '+b)+'</p>').join('')+'</details>':''}
  <div class="actions">${streamLost||r.state==='unavailable'?btn('chat:'+r.id,'Reconnect','RefreshCw'):''}${!running&&r.output?btn('inspectRun',r.state==='awaiting_review'?'Review evidence':'Evidence','ClipboardCheck')+btn('exportRun','Download report','Download'):''}</div>`
@@ -196,7 +242,8 @@ async function openChat(id){
 }
 async function submitAction(question,target=null,minutes=15){
  if(requesting)return
- const chosen=selectedFiles.slice()
+ const chosen=selectedFiles.slice(),skill=reviewSkill?.text,plugin=reviewPlugin
+ if(skill&&modelChoice==='evidence')return notify('Choose a language model to use a skill.')
 
  question=question?.trim()||(chosen.length?'File review':rolesUI[focusAgent][0])
  requesting=true
@@ -205,13 +252,13 @@ async function submitAction(question,target=null,minutes=15){
  try{
   const files=chosen.length?await Promise.all(chosen.map(async f=>({path:f.webkitRelativePath||f.name,text:await f.text()}))):undefined
 
-  const payload={question,key:crypto.randomUUID(),minutes,agent:focusAgent,model:modelChoice,files,target}
+  const payload={question,key:crypto.randomUUID(),minutes,agent:focusAgent,model:modelChoice,files,target,skill,plugin}
   const {run_id}=await ops('investigations',payload)
   if(files)uploadIndexes.set(run_id,files.map(f=>f.path))
 
   if(uploadIndexes.size>25)uploadIndexes.delete(uploadIndexes.keys().next().value)
   if(focusAgent==='log'){websiteFeed.paused=false;websiteFeed.expanded=true}
-  draft='';selectedFiles=[];requesting=false
+  draft='';clearReview();requesting=false
   await openChat(run_id)
  }finally{requesting=false;if(send)send.disabled=false}
 }
@@ -233,6 +280,7 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('change',e=>{
  const el=e.target
+ if(['skillInput','pluginInput'].includes(el.id)){importReview(el.files[0],el.id==='skillInput').catch(error);el.value=''}
  if(['files','folder'].includes(el.id)){addSelection(el.files);el.value=''}
  if(el.id==='focusAgent'){focusAgent=el.value;draw()}
  if(el.id==='modelChoice'){modelChoice=el.value;selectedModel=true;draw()}
@@ -306,14 +354,14 @@ function actionSettings(){
 async function startCase(c){
  if(c?.investigation)return openChat(c.investigation)
  if(!c?.items?.[0]?.trace)return notify('This alert has no linked request.')
- focusAgent='auto';selectedFiles=[];activeThread=null
+ focusAgent='auto';clearReview();activeThread=null
  await submitAction(labelCase(c),c.items[0].trace)
 }
 async function actionClick(key,v){
  switch(key){
  case 'fold':document.body.classList.toggle(matchMedia('(max-width:1000px)').matches?'open':'narrow');return
  case 'expandAgents':menuOpen=!menuOpen;actionShell();return
- case 'fresh':chatVersion++;chatStream?.close();activeThread=null;selectedFiles=[];draft='';focusAgent='auto';sessionStorage.removeItem('ddops-thread');return goto(5)
+ case 'fresh':chatVersion++;chatStream?.close();activeThread=null;clearReview();draft='';focusAgent='auto';sessionStorage.removeItem('ddops-thread');return goto(5)
  case 'history':return historyDrawer()
  case 'usage':if(['admin','jury'].includes(me.role)){lm.tab=me.guest?'Metrics':'Activity';return goto(12)}modal('Usage & cost','<div id="usageLive">'+usagePanel()+'</div>');return updateUsage()
  case 'chatMenu':return chatMenu(v)
@@ -323,14 +371,22 @@ async function actionClick(key,v){
  case 'archived':return historyDrawer(true)
 
  case 'focus':if(!pending(activeThread)&&!requesting){focusAgent=v;return submitAction(draft)}return
- case 'attach':$('.attachMenu').hidden=!$('.attachMenu').hidden;return
+ case 'attach':return reviewMenu(v)
+ case 'pickSkill':case 'pickPlugin':updateReview();$(key==='pickSkill'?'#skillInput':'#pluginInput').click();return
+ case 'useSkill':reviewSkill={title:reviewSkills[v].split('\n')[0].slice(2),text:reviewSkills[v]};return updateReview()
+ case 'usePlugin':reviewPlugin=reviewPlugins[v];return updateReview()
+ case 'unfile':
+  if(v==='skill')reviewSkill=undefined
+  else if(v==='plugin')reviewPlugin=undefined
+  else selectedFiles.splice(Number(v),1)
+  return updateReview()
  case 'pickFolder':case 'pickFiles':$('.attachMenu').hidden=true;$(key==='pickFolder'?'#folder':'#files').click();return
- case 'chat':case 'thread':draft='';selectedFiles=[];return openChat(v)
+ case 'chat':case 'thread':draft='';clearReview();return openChat(v)
  case 'stopChat':modelActivity([],false);await ops('investigations/'+activeThread.id+'/cancel',{});return openChat(activeThread.id)
  case 'inspectRun':return thread(activeThread.id)
  case 'exportRun':{
  const r=activeThread
- return download('Investigation-'+r.id.slice(0,8)+'.txt',['DDopS Action',r.question,exact(r.created),formatPhase(r.state),'',...plain(r),'',...(r.batch?.edges||[]).map(([a,b])=>(uploadIndexes.get(r.id)?.[a-1]||'File '+a)+' uses '+(uploadIndexes.get(r.id)?.[b-1]||'File '+b)),'','Evidence',...(r.output?.evidence||[]).map(x=>[x.signal,x.rule||x.group||x.event||x.stage||x.metric,x.status,x.ref].filter(Boolean).join(' · '))].join('\r\n'))
+ return download('Investigation-'+r.id.slice(0,8)+'.txt',['DDopS Action',r.question,exact(r.created),formatPhase(r.state),'',reviewReceipt(r),...plain(r),'',...(r.batch?.edges||[]).map(([a,b])=>(uploadIndexes.get(r.id)?.[a-1]||'File '+a)+' uses '+(uploadIndexes.get(r.id)?.[b-1]||'File '+b)),'','Evidence',...(r.output?.evidence||[]).map(x=>[x.signal,x.rule||x.group||x.event||x.stage||x.metric,x.status,x.ref].filter(Boolean).join(' · '))].join('\r\n'))
  }
 
 
@@ -341,14 +397,22 @@ async function actionClick(key,v){
  case 'settingTab':actionPanel=v;draw();return
  }
 }
-const actionKeys='fold expandAgents fresh history usage chatMenu library editChat copyChat archived focus attach pickFolder pickFiles chat thread stopChat inspectRun exportRun memory alertSelect alertFilter caseRun settingTab'.split(' ')
+const actionKeys='fold expandAgents fresh history usage chatMenu library editChat copyChat archived focus attach unfile useSkill usePlugin pickSkill pickPlugin pickFolder pickFiles chat thread stopChat inspectRun exportRun memory alertSelect alertFilter caseRun settingTab'.split(' ')
 async function pulse(){
  if(view===12||view===11||polling||document.hidden||!me||!privateDesk()||!d||Date.now()-lastPoll<4200)return
  polling=true;lastPoll=Date.now()
  const before=JSON.stringify([desk.cases,desk.graph]),locations=JSON.stringify(desk.journeys)
  try{
   await syncDesk()
-
+  if(view===5&&$('#modelChoice')&&desk.sources.hosted){
+   const el=$('#modelChoice')
+   if($('.reviewPrivacy'))$('.reviewPrivacy').hidden=modelChoice!==hostedModel
+   if(el.value!==modelChoice||el.options.length!==(desk.sources.companion?.groq?.configured?2:1))el.innerHTML=modelOptions()
+  }
+  if(view===5&&pending(activeThread)){
+   const current=desk.runs.find(x=>x.id===activeThread.id)
+   if(current&&!pending(current))await openChat(current.id)
+  }
   if(view===3&&$('#liveAlerts')&&before!==JSON.stringify([desk.cases,desk.graph])&&!$('.caseDetail details[open]'))$('#liveAlerts').innerHTML=alertList()
   // The graph owns its live stream. Preserve its camera, filters and selection.
   if(view===2&&locations!==JSON.stringify(desk.journeys))draw()

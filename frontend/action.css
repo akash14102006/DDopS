@@ -226,3 +226,21 @@ body.actionApp{--rail:312px;--accent:#7623df;--ink:#14142d;--line:#e5e5ef;backgr
 .usage p{line-height:1.6;color:#646279;font-size:13px}
 @media(max-width:580px){.activityLog{padding:12px;font-size:11px}.signalRow button{margin-left:0}.receiptLine{font-size:11px}.activityLog time{margin:0}.activityLog header{gap:6px}.runHint{font-size:12px}}
 
+
+.reviewTools{display:flex;gap:4px;align-items:center;position:relative;border-bottom:1px solid var(--line);padding:4px 0 9px}
+.reviewTools>button{background:none;border:0;box-shadow:none;color:inherit;padding:6px 10px;font-size:13px;min-height:32px}
+.reviewTools>button .ico{color:#8151da;width:16px}
+.reviewTools>button:hover,.reviewTools>button:focus-visible{background:#9556ff15}
+.reviewTools .attachMenu{bottom:auto;top:100%;left:0;width:270px;max-width:100%;z-index:8}
+.inChat .reviewTools .attachMenu{top:auto;bottom:100%}
+.reviewTools .attachMenu small{display:block;padding:7px;font-size:12px;line-height:1.45;color:#626480}
+.reviewTools .attachMenu[hidden]{display:none}
+@media(max-width:600px){
+ .reviewTools{gap:0;justify-content:space-around}
+ .reviewTools>button{padding:5px;font-size:12px;gap:5px}
+ #actionForm .composeTools .pick{min-width:0;flex:1}
+ #actionForm .composeTools .pick select{min-width:0;width:100%}
+}
+.reviewReceipt,.reviewPrivacy{font-size:13px;line-height:1.55;color:#66657c;margin:12px 0;overflow-wrap:anywhere}
+.reviewPrivacy{text-align:center}
+.reviewPrivacy+.specialists{margin-top:14px}
