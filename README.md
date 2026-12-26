@@ -27,11 +27,17 @@ DDopS links each website error to its request. An AI agent proposes an explanati
 
 [**Submission page**](https://ddops-jury-prxzhzng.onslate.in/)　·　[**Sign in to DDopS**](https://ddops-50049432039.development.catalystappsail.in/)
 
-1. [View the public jury password](docs/jury-access.md) or use your private invitation for Groq and API logs.
+1. [View the public jury password](docs/jury-access.md) or use your private invitation for individual API logs.
 2. Open **Website logs** and select a request to match its log and trace.
 3. Select **Investigate trace** to review the evidence and download the report.
 
-Choose **Groq · GPT-OSS 20B** for a model review or **Evidence only** to keep the investigation on Catalyst. Groq receives the question and selected evidence when you choose it. Use **LLM observability** to check requests, tokens and latency.
+Choose **Groq · GPT-OSS 20B** for a model review or **Evidence only** for a run without an LLM. Groq receives your question, skill instructions and selected evidence. Check actual calls in **LLM observability**.
+
+* **Files** scans code, logs and text for error patterns. File contents go to DDopS. Only structured findings reach the model.
+* **Skills** adds short Markdown instructions for one run.
+* **Plugins** reads current website signals through MCP.
+
+[Upload formats and jury limits](docs/jury-access.md#agent-workspace)
 
 Slate hosts the submission page. Two AppSail services run the website and LangGraph. The cloud graph links website telemetry to cited findings. Neo4j runs locally. FedEx is off. Development instances can lose sessions and history on restart.
 
