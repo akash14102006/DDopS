@@ -14,6 +14,7 @@
     "test:observer": "npm test --prefix observer"
   },
   "dependencies": {
+    "@babel/parser": "7.29.21",
     "@fontsource-variable/inter": "^5.2.0",
     "@huggingface/transformers": "3.8.1",
     "@langchain/core": "^1.0.0",

@@ -1,4 +1,4 @@
-import {transform} from 'esbuild'
+import {parse} from '@babel/parser'
 import {createHash} from 'node:crypto'
 import {posix} from 'node:path'
 const fail=message=>{throw Object.assign(Error(message),{status:422})}
@@ -36,8 +36,11 @@ export async function inspect(files){
   if(config)configs++
   if(/angular\.json$/.test(path)||/@angular\/core/.test(text))angular++
   if(/^(?:ts|tsx|jsx|js|mjs|cjs)$/.test(ext)){
-   try{await transform(text,{loader:/^[mc]js$/.test(ext)?'js':ext,logLevel:'silent',tsconfigRaw:{compilerOptions:{experimentalDecorators:true}}})}
-   catch(err){if(!err.errors?.length)fail('Source parser unavailable.');note('syntax',n,err.errors[0].location?.line||1)}
+   const plugins=['decorators-legacy']
+   if(/^tsx?$/.test(ext))plugins.push('typescript')
+   if(/^(tsx|jsx|js)$/.test(ext))plugins.push('jsx')
+   try{parse(text,{sourceType:'unambiguous',plugins})}
+   catch(err){if(!err.loc)fail('Source parser unavailable.');note('syntax',n,err.loc.line||1)}
    for(const m of text.matchAll(/(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"](\.{1,2}\/[^'"\n]+)['"]/g)){
     dependencies++
     const root=posix.normalize(posix.join(posix.dirname(path),m[1]))
