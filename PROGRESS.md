@@ -38,3 +38,21 @@ Next run should inspect for newly settled reviews, check whether the approved te
 ### 02:29 · Run closed
 
 [GitHub CI 52612223189](https://github.com/akash14102006/DDopS/actions/runs/52612223189) passed both workspace and agents on e3791e0. No service changes. Next run may resume. Include the final morning report in this file on the last scheduled run.
+
+## 04:14 · Recovery run
+
+**In progress.** Previous run closed. No concurrent recovery process or outstanding edits. Checking cloud coverage and provider access before selecting the next fix.
+
+### 04:15 · Cloud and connector checks
+
+The protected backup still matches all six indexed reports and 192 events. Worker history returned zero runs, so there was nothing new to capture. Both existing deployments still serve HTTP 200, queue empty, FedEx disabled and SMTP policy ready. Zoho MCP discovery still needs authentication. India CLI reads succeeded. Brevo MCP confirmed an active sender and DDopS MCP reported no alerts or API issues.
+
+Found that the web backup command opened its source through automatic migrations. This could change an older recovered database before preservation. Correcting the command and checking a read-only copy in isolation.
+
+### 04:16 · Database preservation
+
+8e3447b opens the source read-only, uses SQLite online backup and verifies integrity, schema and store identity on the copy. It rejects destination collisions and pre-existing SQLite sidecars. The local source passed a read-only integrity check with eight migrations. Five targeted backup and persistence tests passed, including committed WAL data, row ID preservation, competing writers, restart and revocation. The first isolated test had a Windows cleanup ordering failure. Closing its handle before cleanup resolved it. No live database was migrated or restored.
+
+### 04:17 · Run closed
+
+64 of 64 Node tests passed. The changed command only affects offline preservation. The original three reviews and a durable primary store remain unresolved. On the next run, check for a changed worker window, authorized test inbox or provider update. Review the archive write path for incomplete uploads or stale receipts if external blockers persist. No concurrent work is pending locally.

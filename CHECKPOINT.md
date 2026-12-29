@@ -83,3 +83,8 @@ BLOCKED_REVIEW · Google returned redirect_uri_mismatch for the hosted callback.
 * **Provider checks** · Authenticated India CLI reads succeeded. Zoho MCP feature discovery returned USER_NOT_LOGGED_IN. Brevo account and sender MCP reads succeeded. SMTP policy changed to ready. Verification and reset require a separate authorized inbox. Brevo recorded delivery of the original support message. No scanner decision was found.
 * **Local changes** · 85ebe7e, 8019d51 and df39b6e add read-only recovery, shared lookup and a live comparison against the private restore. 9f283c5 serializes migrations. 43bbd1d provides verified Google users a password setup path before MFA. The designated owner remains a Viewer.
 * **Local verification** · 62 Node tests, 10 graph tests, 21 Python tests, 18 evaluation cases, Chrome with isolated TLS SMTP, worker and observer checks passed. No production release. See [progress](PROGRESS.md) and [recovery instructions](docs/DEPLOYMENT-RECOVERY.md).
+
+## Read-only backup · 30 December 2026, 04:17 IST
+
+* 8e3447b fixes a migration side effect in the operator backup command. The original local database passed read-only integrity checks. All 64 Node tests passed. See [backup instructions](docs/DEPLOYMENT-RECOVERY.md#preserve-the-web-database-before-migration).
+* The worker returned no current runs. All six cloud reports and 192 events still match the protected restore. No original run identified, hosted state change, new scanner clearance, privilege grant or external reset test.

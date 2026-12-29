@@ -168,3 +168,9 @@ Brevo logged the existing Zoho support message as delivered. No ticket number or
 From the repository root run `./backend/scripts/cloud-history.ps1 -Mode inspect` to check the last encrypted operator restore, Catalyst report rows, the shared index and the worker window. Read-only inspection fails on an incomplete baseline or an inconsistent index. The worker only lists its latest 100 runs. Run capture only for new settled records and keep prior restore files. A Windows file handle serializes operator writes. A process exit releases the handle.
 
 The updated website can read a verified archived report when live detail fails and the original authorized web row remains. It checks current access before and after reading. Archived results are read-only. No identity, vote or executable checkpoint is restored. A new local multi-process test verifies SQLite migrations and revocation across two processes and a restart on the same host. Multi-host AppSail persistence remains unverified.
+
+### Preserve the web database before migration
+
+From **backend**, set `DB_FILE` to the verified source and use `node scripts/backup.mjs <fresh-private-destination>`. For a Catalyst store the operator must also supply the expected `DDOPS_WEB_STORE_ID`. Use an access-controlled, encrypted destination outside the working tree. The command writes a SQLite file that contains private account data. Never commit or package it.
+
+The operator command opens the source read-only and uses SQLite online backup so the source does not run application migrations. It checks integrity, table names and the existing store pin. Existing destinations and SQLite sidecars are rejected. Quarantine any incomplete output. Do not use a legacy unpinned copy for hosted authentication. Reconcile recent revocations and current worker state before any authorized restore.
