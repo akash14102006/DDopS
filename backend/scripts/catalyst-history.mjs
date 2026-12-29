@@ -41,7 +41,7 @@ export async function connect(key){
  }
  const storage={
   async get(id){
-   if(!/^r1[a-f0-9]{64}$/.test(id))refuse()
+   if(!/^[ri]1[a-f0-9]{64}$/.test(id))refuse()
    const rows=await query('SnapshotKey,Payload',"WHERE SnapshotKey = '"+id+"' LIMIT 2")
    if(!rows.length)return null
    if(rows.length!==1||rows[0].SnapshotKey!==id)refuse()
@@ -78,7 +78,7 @@ export async function connect(key){
 }
 
 async function main(mode){
- if(process.stdin.isTTY||process.stdout.isTTY||!['save','verify','restore','capture'].includes(mode))refuse()
+ if(process.stdin.isTTY||process.stdout.isTTY||!['save','verify','restore','capture','index','check-index'].includes(mode))refuse()
  const input=JSON.parse(readFileSync(0,'utf8'))
  const key=Buffer.from(input.key,'base64')
  const history=await connect(key)
@@ -106,12 +106,21 @@ async function main(mode){
  }
  let created=0
  if(mode==='save'||mode==='capture'){
-  for(const record of data)if((await history.save(record)).created)created++
+  for(const record of data)if((await history.publish(record)).created)created++
  }
  const stored=await history.restore()
  const index=new Set(stored.map(r=>JSON.stringify(r)))
  if(data.some(r=>!index.has(JSON.stringify(r))))refuse()
  const result={created,verified:stored.length,matched:data.length,events:stored.reduce((n,r)=>n+r.history.length,0)}
+ if(mode==='index'||mode==='check-index'){
+  result.indexed=0
+  for(const record of stored){
+   if(mode==='index')await history.publish(record)
+   const copy=await history.find(record.row.id,record.row.state)
+   if(JSON.stringify(copy)!==JSON.stringify(record))refuse()
+   result.indexed++
+  }
+ }
  if(mode==='restore')result.records=stored
  process.stdout.write(JSON.stringify(result))
 }

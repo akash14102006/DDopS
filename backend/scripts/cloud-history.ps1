@@ -1,6 +1,6 @@
 # Use only the private Windows operator profile. No credentials in arguments or output.
 param(
- [Parameter(Mandatory)][ValidateSet('save','verify','restore','capture')][string]$Mode,
+ [Parameter(Mandatory)][ValidateSet('save','verify','restore','capture','index','check-index')][string]$Mode,
  [string]$Archive,
  [string]$Project = (Join-Path $PSScriptRoot '../data/catalyst/slate-deploy'),
  [string]$PrivateDir = (Join-Path $env:LOCALAPPDATA 'DDopS/Recovery-4350494')
@@ -51,7 +51,7 @@ try{
   Save-ProtectedHistory $file ([Text.Encoding]::UTF8.GetBytes($raw))
   Write-Output ('Verified private copy: '+[IO.Path]::GetFileName($file))
  }
- $result | Select-Object created,verified,matched,events
+ $result | Select-Object created,verified,matched,events,indexed
 }finally{
  $request.Clear()
  Pop-Location

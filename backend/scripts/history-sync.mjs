@@ -17,7 +17,7 @@ export function appStore(req,project,key){
  }
  return cloudHistory({
   async get(id){
-   if(!/^r1[a-f0-9]{64}$/.test(id))refuse()
+   if(!/^[ri]1[a-f0-9]{64}$/.test(id))refuse()
    const rows=await query("SnapshotKey = '"+id+"'")
    if(rows.length>1)refuse()
    return rows.length?rows[0].Payload:null
@@ -34,17 +34,19 @@ export function appStore(req,project,key){
 export function archivedReport(db,connect){
  return async(req,principal,run,active)=>{
   if(!principal?.account||principal.scope!=='local'||!['admin','reviewer','jury'].includes(principal.role)||!active())return null
-  const receipt=()=>db.prepare(`SELECT h.receipt,h.state FROM history_archive h
-   JOIN ai_runs a ON a.id=h.run AND a.state=h.state
-   WHERE a.id=? AND h.verified IS NOT NULL
+  const receipt=()=>db.prepare(`SELECT h.receipt,a.state FROM ai_runs a
+   LEFT JOIN history_archive h ON a.id=h.run AND a.state=h.state AND h.verified IS NOT NULL
+   WHERE a.id=?
      AND (a.actor=? OR a.actor='system' OR ?='admin')
      AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor IN (?,a.actor) AND l.removed=1)`)
    .bind(run,principal.actor,principal.role,principal.actor).first()
   const entry=receipt()
-  if(!entry?.receipt||!settled(entry.state))return null
-  const snapshot=await connect(req).read(entry.receipt)
+  if(!entry||!settled(entry.state))return null
+  const store=connect(req)
+  const snapshot=entry.receipt?await store.read(entry.receipt):await store.find(run,entry.state)
+  const latest=receipt()
   if(!snapshot||snapshot.row.id!==run||snapshot.row.state!==entry.state||
-     !active()||receipt()?.receipt!==entry.receipt)return null
+     !active()||latest?.state!==entry.state||latest.receipt!==entry.receipt)return null
   // Never return a digest, voting capability, credentials or executable checkpoint.
   return {state:'archived',archivedState:entry.state,output:snapshot.detail.output,events:snapshot.history}
  }
@@ -83,7 +85,7 @@ export function historySync(db,connect,worker=client){
     const row={id,created:detail.created,state,kind:detail.kind}
     const current=sql('SELECT state FROM ai_runs WHERE id=?',id).first()
     if(current?.state!==state)return
-    const result=await archive.save({row,detail,history})
+    const result=await archive.publish({row,detail,history})
     sql('UPDATE history_archive SET receipt=?,verified=? WHERE run=? AND state=?',result.id,Date.now(),id,state).run()
    }catch{
     sql('UPDATE history_archive SET due=? + (30000 << attempts) WHERE run=? AND state=?',Date.now(),id,state).run()

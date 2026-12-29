@@ -77,6 +77,31 @@ export function cloudHistory(storage,key,scope){
   if(!isDeepStrictEqual(await read(id),record))fail()
   return {id,created}
  }
+ // Published pointers are shared by cold readers without copying local session or review state.
+ function lookup(run,state){
+  if(!/^[a-f0-9]{32}$/.test(run)||!settled(state))fail()
+  return 'i1'+createHmac('sha256',mac).update('lookup-v1:'+run+':'+state).digest('hex')
+ }
+ async function find(run,state){
+  const id=await storage.get(lookup(run,state))
+  if(id===null)return null
+  const evidence=await read(id)
+  if(evidence?.row.id!==run||evidence.row.state!==state)fail()
+  return evidence
+ }
+ async function publish(record){
+  const result=await save(record)
+  const {id,state}=record.row
+  const pointer=lookup(id,state)
+  const existing=await storage.get(pointer)
+  if(existing!==null&&existing!==result.id)fail()
+  if(existing===null){
+   try{await storage.insert([{SnapshotKey:pointer,Payload:result.id}])}
+   catch{if(await storage.get(pointer)!==result.id)fail()}
+  }
+  if(!isDeepStrictEqual(await find(id,state),record))fail()
+  return {...result,indexed:existing===null}
+ }
  async function restore(){
   const records=[]
   for(const id of await storage.keys()){
@@ -86,5 +111,5 @@ export function cloudHistory(storage,key,scope){
   }
   return records
  }
- return {save,read,restore}
+ return {save,read,restore,publish,find}
 }
