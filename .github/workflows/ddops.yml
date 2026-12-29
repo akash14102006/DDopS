@@ -47,5 +47,5 @@ jobs:
         working-directory: backend/agents
         run: |
           python -m pip install -r requirements.txt
-          python -m unittest test_groq test_integration
+          python -m unittest test_groq test_integration test_package
           python blind.py
