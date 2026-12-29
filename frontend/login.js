@@ -57,12 +57,14 @@ async function accountPage(mode='login',token=''){
    '<article><h2>Delete account</h2><p>Access ends immediately. Shared records and vendor copies require review. Type DELETE to confirm.</p>'+acctForm('delete',acctField('Confirmation','confirm'),'Request deletion')+'</article></div>'
  }else{
   const [title,form]=forms[mode]||forms.login
+  const primaryGoogle=mode==='login'&&policy.google&&!policy.mail
+  const googleForm=policy.google&&mode==='login'?acctForm('google',terms,'Continue with Google'):''
   const mailNotice=policy.mailState==='ip_blocked'?'Brevo blocked the server IP.':policy.mailState==='unconfigured'?'Email is not configured.':'Email is temporarily unavailable.'
   html='<div class="accessFrame"><section class="accessHero"><div class="juryBrand">'+cube+' DDopS AI</div><div class="accessArt" aria-hidden="true"><div class="accessOrbit"></div><div class="prism"><i></i><i></i><i></i><i></i><b></b></div></div><div class="accessStory"><h2>Trace the failure.<br><em>See the evidence.</em></h2></div></section>'+
    '<section class="juryCard"><h1>'+title+'</h1>'+
-   (!policy.mail&&['signup','resend','forgot'].includes(mode)?'<p>Email delivery is not configured. Contact the workspace operator.</p>':form)+
-   (!policy.mail&&mode==='login'?'<p role="status">'+mailNotice+' '+(policy.google?'Use Google or an existing account.':'Registration and reset are paused.')+'</p>':'')+
-   (policy.google&&mode==='login'?acctForm('google',terms,'Continue with Google'):'')+
+   (primaryGoogle?googleForm+'<details class="passwordLogin"><summary>Sign in with an existing password</summary>'+form+'</details>':
+    (!policy.mail&&['signup','resend','forgot'].includes(mode)?'<p>Email registration and reset are paused.</p>':form)+googleForm)+
+   (!policy.mail&&mode==='login'?'<p class="mailStatus" role="status">'+(primaryGoogle?'Email registration and reset are paused.':mailNotice+' Registration and reset are paused.')+'</p>':'')+
    '<div class="acctLinks">'+(mode==='login'?(policy.mail?choose('signup','Create account')+choose('forgot','Forgot password?')+choose('resend','Resend verification'):''):choose('login','Sign in'))+'</div><a href="/#legal" target="_blank" rel="noopener">Privacy & terms</a></section></div>'
  }
  root.innerHTML=html+'<div id="accountStatus" role="status"></div>'
