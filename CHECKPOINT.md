@@ -46,3 +46,10 @@ VERIFIED_LOCAL · Final Node run 39 passed, zero failed or skipped. Results and 
 VERIFIED_LOCAL · Current-user DPAPI readback, 41 Node tests and isolated TLS browser test passed. Chrome showed Google first with email unavailable. Site readiness returned 200. FedEx remained disabled.
 VERIFIED_LIVE_PROVIDER · Groq model discovery returned 200 and listed the configured model. Google discovery and redirection to its account identifier page succeeded.
 PARTIAL · Google consent, callback, app branding, hosted inference and opt-in US PostHog ingestion await confirmation. Brevo SMTP returned 525. Review the recognized server IP and restart after authorization. No email sent to an external inbox.
+
+## Zoho development release
+
+VERIFIED_LOCAL · Browser signup created a private Viewer. Seven protected routes returned 403. 41 Node tests and 19 Python tests passed. Local readiness recovered after restarting the listener on port 8787.
+VERIFIED_LIVE_PROVIDER · AppSail web and Node API updated. Public About, Privacy and Terms returned 200. Unauthenticated account, observer, graph, MCP and investigation endpoints returned 401. The service denied a missing grant. Slate published the invitation instructions. GitHub CI passed on c822649.
+PARTIAL · The existing Python service returned HTTP 200 with service authentication. Its Groq variable was configured. The updated archive was rejected with VIRUS_DETECTED, including after omitting Windows launchers. No new worker code is live. Ask Zoho support to review the flagged component. The host needs durable account storage and approved first-administrator provisioning. No user was promoted.
+BLOCKED_REVIEW · Google returned redirect_uri_mismatch for the hosted callback. Brevo blocked SMTP with code 525. No end-user Google consent, live mail or analytics event was generated in these checks.

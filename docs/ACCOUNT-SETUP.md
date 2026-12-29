@@ -39,6 +39,22 @@ node -e "const f=require('node:fs'),p='.env'; if(f.existsSync(p)&&/^\s*DDOPS_MFA
 3. Save `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the server. Restart. Choose Google with a verified test address distinct from password accounts. Check sign-in, cancel and sign-out.
 4. Accounts use the [OpenID subject](https://developers.google.com/identity/openid-connect/openid-connect). A matching email never merges accounts. The current first-admin flow requires a password account.
 
+### Google settings for the Zoho development app
+
+| Field | Value |
+| --- | --- |
+| App name | DDopS |
+| Logo | [120 × 120 PNG](DDopS-120.png) |
+| Application homepage | https://ddops-50049432039.development.catalystappsail.in/about |
+| Privacy policy | https://ddops-50049432039.development.catalystappsail.in/privacy |
+| Terms of Service | https://ddops-50049432039.development.catalystappsail.in/terms |
+| Authorized JavaScript origin | https://ddops-50049432039.development.catalystappsail.in |
+| Authorized redirect URI | https://ddops-50049432039.development.catalystappsail.in/api/account/callback |
+
+Add the exact callback under **Clients → Web application**. Keep the local callback for local development. Begin a new sign-in from the intended environment. Open the hosted app from the hosted URL. A local callback points to the visitor’s own machine.
+
+For a shared Google project, check other clients before changing branding or removing existing domains. Use only domains you control for verification. If the provider domain cannot be verified, map your own verified domain and update the server's pinned origin, Google client, branding links and tests together. See [Google branding requirements](https://support.google.com/cloud/answer/15549049?hl=en-GB).
+
 ## 4 · Workspace access
 
 1. Sign in with the verified password account. Open [Account](http://127.0.0.1:8787/#account), accept current terms and enroll an authenticator. Save recovery codes privately.

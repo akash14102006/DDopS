@@ -37,7 +37,9 @@ Choose **Groq · GPT-OSS 20B** for a model review or **Evidence only** for a run
 
 [Upload formats and limits](docs/jury-access.md#agent-workspace)
 
-This upgrade runs locally. The previous Zoho deployment and submission PDFs describe an earlier build. [Review release gates](docs/ENTERPRISE.md) before hosting.
+[Zoho development site](https://ddops-50049432039.development.catalystappsail.in/about) · [Jury page](https://ddops-jury-prxzhzng.onslate.in/) · [Release checks](docs/ENTERPRISE.md)
+
+New accounts start as private Viewers. Shared evidence requires an invitation and a permitted role. The development workspace can reset on restart. The Python worker still runs its previous release.
 
 ## Run it on Windows
 

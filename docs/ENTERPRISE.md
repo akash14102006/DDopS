@@ -1,8 +1,8 @@
 # DDopS release review
 
-**Local evaluation only** · Node 24.15, Python 3.12, Windows x64. [Connect accounts](ACCOUNT-SETUP.md) · [Test record](../CHECKPOINT.md) · [Runtime notes](UPGRADE.md)
+**Development evaluation** · Node 24.15, Python 3.12, Windows x64. [Connect accounts](ACCOUNT-SETUP.md) · [Test record](../CHECKPOINT.md) · [Runtime notes](UPGRADE.md)
 
-The current checkout has a different identity system from the previous Zoho development build. No cloud changes were made. Treat the old public credentials as exposed. Retire that deployment or disable shared access before use. Rotate previously shared keys. Do not copy production identities into test databases.
+The Zoho development website serves the new account flow. Shared login is retired. The agent service is still on its previous code revision. Rotate any credentials previously shared in chat. Never use real customer data in development.
 
 ## Release matrix
 
@@ -31,7 +31,7 @@ Each result applies only to the check named in that row. Google discovery and th
 | EVAL · regression | VERIFIED_LOCAL | [Offline checks](../backend/agents/blind.py) passed 9 detector cases and 9 healthy controls. [Local inference](../backend/agents/check_local.py) used three real Qwen calls on one website access check. |
 | EVAL · diagnostic accuracy | NOT_RUN | Require independent cases, human labels, separate judge, evidence precision, retrieval recall, abstention, faithfulness and unsupported-claim scoring. |
 | UI · operations | PARTIAL | [Account UI](../frontend/login.js) uses account, audit, team, queue, cache and evaluation records. Chrome mobile identity flow passed. Test all roles, accessibility and live provider states before release. |
-| Deployment | NOT_RUN | No push or redeploy. Separate worker authorization, encrypted durable storage, trusted origin, shared admission control and failover must be verified first. |
+| Deployment | PARTIAL | AppSail web and Node API and the Slate jury page are updated. Zoho rejected the new Python bundle during scanning. The prior worker answered authenticated health checks. Hosted per-step grants, durable storage, shared limits and failover remain unverified. |
 
 ## Data flow and ownership
 
