@@ -91,7 +91,7 @@ async function infer(c,run,p,model,question,context,image){
  const {env}=c
  if(!env.AI_BASE_URL)return null
  const url=new URL(env.AI_BASE_URL.replace(/\/$/,'')+'/chat/completions')
- if(url.protocol!=='https:'&&!(env.STANDALONE&&['localhost','127.0.0.1'].includes(url.hostname)))throw Error('Unsafe endpoint')
+ if(!(env.STANDALONE&&url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))throw Error('Use the approved Groq gateway for external inference.')
  const prompt=mask(question)+'\nEvidence:\n'+mask(context)
  const content=image?[{type:'text',text:prompt},{type:'image_url',image_url:{url:image}}]:prompt
  for(const m of [...new Set([model,...(image?[]:[p.simple])])]){

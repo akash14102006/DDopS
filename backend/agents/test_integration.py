@@ -128,6 +128,43 @@ class Gates(unittest.TestCase):
         self.assertIsNone(summarize('metric',counters)['counters'][0]['change'])
         s=dict(ai={'status':'responded','data':{'hypothesis':'Carrier failure','alternative':'Unknown','refs':['a'],'next_read':'Check logs'}},judge={'status':'responded','data':{'vote':'supported','refs':['b']}},findings=[],evidence=[],sources={},sections={},packet=[])
         self.assertIsNone(report(s)['report']['recommendation'])
+def tearDownModule():
+    server.saver.conn.close()
+    tmp.cleanup()
+
+
+class ExecutionGrantTest(unittest.TestCase):
+    def test_revoked_and_expired_grants_fail_closed(self):
+        import sqlite3
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'accounts.db'
+            c=sqlite3.connect(path)
+            try:
+                c.executescript("""
+                create table ai_runs(id,actor);
+                create table account_sessions(digest,actor,expires,revision);
+                create table accounts(id,revision,role,state,scope);
+                create table run_access(run,session,deadline);
+                insert into ai_runs values('job','u-person');
+                insert into account_sessions values('key','u-person',9999999999999,1);
+                insert into accounts values('u-person',1,'jury','active','local');
+                insert into run_access values('job','key',9999999999999);
+                """)
+                with patch.dict(os.environ,DDOPS_AUTH_DB=str(path)):
+                    self.assertTrue(server.authorized_run('job'))
+                    self.assertFalse(server.authorized_run('missing'))
+                    for query in ["update accounts set scope='other'","update accounts set state='closing'",
+                                  "update accounts set revision=2","update run_access set deadline=0",
+                                  "delete from account_sessions"]:
+                        c.execute(query)
+                        c.commit()
+                        self.assertFalse(server.authorized_run('job'))
+                        if query.startswith("delete"):break
+                        c.executescript("update accounts set scope='local',state='active',revision=1;update run_access set deadline=9999999999999;")
+            finally:c.close()
+
+
 if __name__=='__main__':
     unittest.main()
 

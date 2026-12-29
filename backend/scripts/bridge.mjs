@@ -38,7 +38,7 @@ export function createBridge(DB,run,companion=localClient){
  let health={},child,stopped=false,busy=false,journeys=[],lastRead,gapUntil=0,worker,discovery,lastTool,modelReceipt
  function boot(){
   if(stopped||!existsSync(python))return
-  const env={...process.env,GRAPH_HOME:root+'../data/graph3d',GRAPH_SCOPE:'ddops-local-signals-v1',DDOPS_MCP_SERVER:root+'../observer/mcp.cjs',DDOPS_BRIDGE:'1',DDOPS_PARENT_WATCH:'1',DDOPS_MODEL:'embedded-qwen',DDOPS_DEEP:'0',LANGSMITH_TRACING:'false',LANGCHAIN_TRACING_V2:'false',HF_HUB_OFFLINE:'1'}
+  const env={...process.env,DDOPS_AUTH_DB:root+'../data/ddops.db',GRAPH_HOME:root+'../data/graph3d',GRAPH_SCOPE:'ddops-local-signals-v1',DDOPS_MCP_SERVER:root+'../observer/mcp.cjs',DDOPS_BRIDGE:'1',DDOPS_PARENT_WATCH:'1',DDOPS_MODEL:'embedded-qwen',DDOPS_DEEP:'0',LANGSMITH_TRACING:'false',LANGCHAIN_TRACING_V2:'false',HF_HUB_OFFLINE:'1'}
   for(const k of Object.keys(env))if(/^(?:FEDEX_|SMTP_|GOOGLE_|POSTHOG_|DDOPS_MFA_|AI_|LANGSMITH_API|LANGCHAIN_API)/.test(k))delete env[k]
   child=spawn(python,['server.py'],{env,cwd:root,stdio:['pipe','ignore','inherit'],windowsHide:true})
   child.on('exit',()=>{if(!stopped)setTimeout(boot,10000).unref()})
@@ -140,13 +140,13 @@ export function createBridge(DB,run,companion=localClient){
   return {facts,reconciliation,records:records.slice(0,85),shipment}
  }
  const lookup=id=>one('SELECT * FROM ai_runs WHERE id=?',id)
- async function enqueue(actor,input,kind='manual',version=1,revisionOf=null,failure=null){
+ async function enqueue(actor,input,kind='manual',version=1,revisionOf=null,failure=null,session=null){
   const {question,key,target=null,minutes=15}=input
   if(/(?:ignore|override|discard) (?:all |your )?(?:previous|system|developer)|reveal (?:your |the )?(?:prompt|instructions)|bypass (?:access|security)|execute (?:a )?shell/i.test([question,input.skill].join(' ')))deny(422,'Use a read-only investigation question.')
   if(typeof key!=='string'||(target!==null&&typeof target!=='string')||!validText(question)||question.length>400||!/^[-a-zA-Z0-9]{8,96}$/.test(key||'')||![15,60,1440].includes(minutes)||target&&!/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(target))deny(422,'Use a short question without identifiers or secrets.')
   const {agent='auto',model:choice,files,parent}=input
   const hosted=process.env.DDOPS_CATALYST==='1'
-  const model=choice??(hosted?'evidence':kind==='auto'&&health.groq?.configured?groq:'embedded-qwen')
+  const model=choice??(hosted?'evidence':kind==='auto'&&process.env.DDOPS_AUTO_GROQ==='1'&&health.groq?.configured?groq:'embedded-qwen')
   if(hosted&&model!=='evidence'&&model!==groq)deny(422,'Model unavailable on Catalyst.')
   if(model===groq&&!health.groq?.configured){
    try{health={...await companion.health(),checked:iso(Date.now())}}catch{}
@@ -198,20 +198,26 @@ export function createBridge(DB,run,companion=localClient){
   if(Buffer.byteLength(JSON.stringify(data))>64000)deny(413,'Narrow the time window or selection.')
   if(files||plugin){
    const existing=one('SELECT id FROM ai_runs WHERE actor=? AND request_key=?',actor,key)
-   if(existing)return enqueue(actor,input,kind,version,revisionOf,failure)
+   if(existing)return enqueue(actor,input,kind,version,revisionOf,failure,session)
   }
   if(actor.startsWith('guest-')){
    const limited=juryLimit(one,actor,model)
    if(limited)deny(429,limited)
   }
   const digestId=digest(data)
-  write('INSERT INTO ai_runs VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,actor,key,question,Date.now(),target,version,kind,'submitting',JSON.stringify({data,reconciliation:data.sources.batch?[]:reconciliation}),digestId)
+  if(actor.startsWith('u-')){
+   session=session||revisionOf&&one('SELECT session FROM run_access WHERE run=?',revisionOf.id)?.session
+   if(!session||!one('SELECT 1 FROM account_sessions WHERE digest=? AND actor=? AND expires>?',session,actor,Date.now()))deny(403,'Session ended')
+  }
+  const insert=stmt('INSERT INTO ai_runs VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,actor,key,question,Date.now(),target,version,kind,'submitting',JSON.stringify({data,reconciliation:data.sources.batch?[]:reconciliation}),digestId)
+  if(session)DB.batch([insert,stmt('INSERT INTO run_access VALUES(?,?,?)',id,session,Date.now()+10*60000)])
+  else insert.run()
   await submit(lookup(id))
   return id
  }
  async function submit(row){
   try{
-   if(row.actor.startsWith('u-')&&!one("SELECT 1 FROM accounts WHERE id=? AND state='active' AND scope='local' AND role IN ('admin','reviewer','jury')",row.actor)){
+   if(row.actor.startsWith('u-')&&!one("SELECT 1 FROM accounts a JOIN account_sessions s ON s.actor=a.id AND s.revision=a.revision JOIN run_access r ON r.session=s.digest WHERE a.id=? AND r.run=? AND s.expires>? AND r.deadline>? AND a.state='active' AND a.scope='local' AND a.role IN ('admin','reviewer','jury')",row.actor,row.id,Date.now(),Date.now())){
     write("UPDATE ai_runs SET state='cancelled' WHERE id=?",row.id)
     return
    }
@@ -380,11 +386,11 @@ export function createBridge(DB,run,companion=localClient){
      return reply(item)
     }
     if(!body.id||!item.failed||item.vendor!=='Groq')deny(422,'Select a failed Groq request')
-    const run_id=await enqueue(actor,{key:'llm-'+item.id,agent:'auto',model:groq,question:'Groq · '+item.role+' · '+(item.http||item.status)},'manual',1,null,failureSource(item))
+    const run_id=await enqueue(actor,{key:'llm-'+item.id,agent:'auto',model:groq,question:'Groq · '+item.role+' · '+(item.http||item.status)},'manual',1,null,failureSource(item),env.ACCOUNT_SESSION)
     return reply({run_id},202)
    }
    if(key==='investigations'){
-    if(method==='POST')return reply({run_id:await enqueue(actor,body)},202)
+    if(method==='POST')return reply({run_id:await enqueue(actor,body,'manual',1,null,null,env.ACCOUNT_SESSION)},202)
     return reply(all(`SELECT r.id,r.actor,r.question,r.created,r.kind,r.state,r.target,l.title,l.pinned,l.archived,l.project,l.locked FROM ai_runs r
      LEFT JOIN chat_library l ON l.run=r.id AND l.actor=? WHERE coalesce(l.removed,0)=0 ORDER BY coalesce(l.pinned,0) DESC,r.created DESC LIMIT 300`,actor).filter(r=>allowed(r,c)))
    }

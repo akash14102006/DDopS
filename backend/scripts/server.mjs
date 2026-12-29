@@ -15,7 +15,7 @@ const prod=process.env.NODE_ENV==='production'
 const origin=process.env.ORIGIN||'http://127.0.0.1:'+port
 if(!preview&&((prod&&!origin.startsWith('https://'))||(!prod&&host!=='127.0.0.1')))throw Error('Configure HTTPS ORIGIN for a network deployment.')
 if(prod&&preview)throw Error('Preview disabled in production.')
-// AppSail gets a fresh, isolated read-only account. Never accept the local jury verifier online.
+// Only the pinned AppSail origin may terminate TLS upstream.
 const catalyst=prod&&!!process.env.X_ZOHO_CATALYST_LISTEN_PORT&&process.env.DDOPS_CATALYST==='1'
 if(catalyst&&(process.env.USERS_FILE||process.env.FEDEX_ENABLED!=='false'||process.env.DDOPS_JURY||
     !/^https:\/\/[a-z0-9-]+\.development\.catalystappsail\.in$/.test(origin)))throw Error('Invalid Catalyst development configuration')
@@ -142,7 +142,7 @@ const server=http.createServer(async(req,res)=>{
    const valid=()=>!auth&&!req.headers['x-fedex-service']&&active()&&authorized(who,privateReader,graphScope)
    return bridge.graph.route(req,res,url,valid,!!who?.guest)
   }
-  const env={...runtime,PUBLIC_JURY:!!who?.guest,INTERACTIVE:interactive,PRIVATE_READER:privateReader,ACTIVE_SESSION:active}
+  const env={...runtime,ACCOUNT_SESSION:session?.personal?sessionKey:null,PUBLIC_JURY:!!who?.guest,INTERACTIVE:interactive,PRIVATE_READER:privateReader,ACTIVE_SESSION:active}
   if(who?.account&&req.method==='POST'){
    if(!interactive||req.headers['x-ddops']!=='console')return res.writeHead(403).end()
    try{
@@ -166,6 +166,7 @@ const server=http.createServer(async(req,res)=>{
 setInterval(()=>{for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k)},60000).unref()
 server.listen(port,host,()=>console.log('DDopS listening on '+host+' port '+port))
 async function shutdown(){
+ clearInterval(dispatch);clearInterval(maintenance)
  fx.stop()
  server.close()
  server.closeAllConnections()
@@ -174,7 +175,6 @@ async function shutdown(){
  await observer?.close()
  DB.close()
  await monitor?.shutdown()
- clearInterval(dispatch);clearInterval(maintenance)
 
 }
 process.once('SIGTERM',shutdown)

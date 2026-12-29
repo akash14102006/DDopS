@@ -89,6 +89,8 @@ with db() as c:
 
 def emit(run, node, phase, detail):
     with db() as c:
+        if node!='workflow' and phase=="started" and not authorized_run(run):
+            raise PermissionError("Execution grant expired")
         if node!='workflow' and c.execute("SELECT 1 FROM runs WHERE id=? AND state='cancelled'",(run,)).fetchone():
             raise RuntimeError('Cancelled')
         c.execute(
@@ -123,12 +125,35 @@ def load(run):
     return {**dict(row), "output": json.loads(row["output"] or "null")}
 
 
+def authorized_run(run):
+    path=os.getenv("DDOPS_AUTH_DB")
+    if not path:
+        return True
+    from contextlib import closing
+    import time
+    now=int(time.time()*1000)
+    with closing(sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True,timeout=2)) as auth:
+        row=auth.execute("""SELECT j.actor, s.expires, r.deadline, a.role, a.state, a.scope
+            FROM ai_runs j LEFT JOIN run_access r ON r.run=j.id
+            LEFT JOIN account_sessions s ON s.digest=r.session AND s.actor=j.actor
+            LEFT JOIN accounts a ON a.id=j.actor AND a.revision=s.revision
+            WHERE j.id=?""",(run,)).fetchone()
+        if not row:
+            return False
+        return row[0]=="system" or bool(row[1] and row[1]>now and row[2]>now and
+            row[3] in ("admin","reviewer","jury") and row[4:] == ("active","local"))
+
+
 def execute(run, arg):
     try:
         with db() as c:
             if not c.execute("UPDATE runs SET state='running' WHERE id=? AND state IN ('queued','interrupted')", (run,)).rowcount:
                 return
+        if not isinstance(arg,Command) and not authorized_run(run):
+            raise PermissionError("Execution grant expired")
         out = graph.invoke(arg, {"configurable": {"thread_id": run}})
+        if not isinstance(arg,Command) and not authorized_run(run):
+            raise PermissionError("Execution grant expired")
         state = (
             "awaiting_review"
             if out.get("__interrupt__")
