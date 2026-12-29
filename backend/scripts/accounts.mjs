@@ -1,0 +1,335 @@
+import {randomUUID} from 'node:crypto'
+import {policies} from './policies.mjs'
+import {check,address,password,mfa,google} from './credentials.mjs'
+import {outbox,digest,secret} from './outbox.mjs'
+const day=86400000,minute=60000
+const roles=['jury','reviewer','viewer','operator']
+const identity=a=>({actor:a.id,scope:a.scope,role:a.role,account:true})
+export function accounts(DB,origin,cookie,env=process.env,transport){
+ const stmt=(q,...p)=>DB.prepare(q).bind(...p)
+ const one=(...p)=>stmt(...p).first(),all=(...p)=>stmt(...p).all().results,run=(...p)=>stmt(...p).run().meta.changes
+ const tx=DB.transaction,secure=origin.startsWith('https:')?'; Secure':''
+ const box=outbox({one,all,run,tx,origin,env,transport})
+ const otp=mfa(env.DDOPS_MFA_KEY),oidc=google(env,origin)
+ run('INSERT OR IGNORE INTO legal_versions VALUES(?,?,?)',policies.hash,policies.version,JSON.stringify(policies))
+ const audit=(a,action,result='ok',id=randomUUID())=>run('INSERT INTO security_events(at,actor,scope,action,result,request_id) VALUES(?,?,?,?,?,?)',Date.now(),a?.id||null,a?.scope||null,action,result,id)
+ const choice=(id,purpose,value)=>run('INSERT INTO choices VALUES(?,?,?,?,?)',id,purpose,+value,policies.hash,Date.now())
+ const accepted=id=>!!one("SELECT 1 FROM choices WHERE actor=? AND purpose='terms' AND hash=? AND value=1",id,policies.hash)
+ function current(hash){
+  return one("SELECT a.*,s.created AS signed FROM accounts a JOIN account_sessions s ON a.id=s.actor AND a.revision=s.revision WHERE s.digest=? AND s.expires>? AND a.state='active' AND a.verified IS NOT NULL",hash,Date.now())
+ }
+ function session(hash){
+  const a=current(hash)
+  if(a&&accepted(a.id)&&(a.role!=='admin'||a.mfa))return {user:identity(a),expires:a.signed+day/3,personal:true}
+ }
+ function throttle(key,n,period=minute){
+  const now=Date.now(),k=digest(key)
+  const wait=tx(()=>{
+   const r=one('SELECT count(*) n,min(t) first FROM admission_events WHERE k=? AND t>?',k,now-period)
+   if(r.n>=n)return Math.ceil((r.first+period-now)/1000)||1
+   run('INSERT INTO admission_events VALUES(?,?)',k,now)
+  })
+  if(wait)throw Object.assign(Error('Request limit reached.'),{status:429,wait})
+ }
+ function issue(a,prior,res){
+  const token=secret(),now=Date.now()
+  run('DELETE FROM account_sessions WHERE digest=?',prior)
+  run('INSERT INTO account_sessions VALUES(?,?,?,?,?)',digest(token),a.id,now,now+day/3,a.revision)
+  res.setHeader('Set-Cookie',cookie+'='+token+'; HttpOnly; Path=/; SameSite=Strict; Max-Age=28800'+secure)
+  audit(a,'login')
+  box.capture(a.id,'login_success')
+ }
+ function revoke(id){
+  run('DELETE FROM account_sessions WHERE actor=?',id)
+  run('UPDATE accounts SET revision=revision+1 WHERE id=?',id)
+  run("UPDATE ai_runs SET state='cancelled' WHERE actor=? AND state='submitting'",id)
+ }
+ function create(email,pass,sub,consent){
+  const id='u-'+randomUUID(),scope='org-'+randomUUID(),now=Date.now()
+  run('INSERT INTO accounts(id,email,password,google,scope,role,state,created,verified,analytics,subject,name) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+   id,email,pass,sub,scope,'viewer',sub?'active':'pending',now,sub?now:null,+consent,randomUUID(),'')
+  choice(id,'terms',true);choice(id,'analytics',consent)
+  const a=one('SELECT * FROM accounts WHERE id=?',id)
+  audit(a,'registration')
+  if(sub){box.capture(id,'signup_completed');box.capture(id,'email_verified')}
+  return a
+ }
+ function verifyFactor(a,code){
+  if(!a.mfa)return
+  check(otp&&typeof code==='string','Enter your authenticator or recovery code.',401)
+  const step=otp.step(a.id,a.mfa,code)
+  check((step&&run('UPDATE accounts SET last_step=? WHERE id=? AND last_step<?',step,a.id,step))||
+   run('DELETE FROM recovery WHERE actor=? AND proof=?',a.id,digest(code)),'Invalid or reused code.',401)
+ }
+ function maintain(){
+  const now=Date.now()
+  tx(()=>{
+   for(const t of ['account_sessions','account_links','oidc_states','team_invites'])run('DELETE FROM '+t+' WHERE expires<?',now)
+   run('DELETE FROM admission_events WHERE t<?',now-day)
+   run("DELETE FROM jobs WHERE created<? AND state NOT IN ('running','retry','queued')",now-7*day)
+   run('DELETE FROM product_events WHERE at<?',now-30*day)
+   if(env.DDOPS_LEGAL_HOLD!=='1'){
+    run('DELETE FROM security_events WHERE at<?',now-90*day)
+    run("UPDATE accounts SET email=NULL,password=NULL,name=NULL,state='closed',analytics=0 WHERE state='pending' AND created<?",now-day)
+   }
+  })
+ }
+ const generic={message:'If eligible, check your inbox. Links expire after 15 minutes.'}
+ async function handle(req,res,url,hash){
+  const op=url.pathname.slice('/api/account/'.length),id=randomUUID()
+  let a=current(hash)
+  const respond=(data,status=200)=>res.writeHead(status,{'Content-Type':'application/json','X-Request-ID':id}).end(JSON.stringify(data))
+  try{
+   check(!url.search||op==='callback')
+   if(req.method==='GET'){
+    if(op==='policy')return respond({...policies,contact:env.DDOPS_CONTACT||null,mail:box.mail,google:!!oidc,analytics:box.analytics,mfa:!!otp,
+     versions:all('SELECT document FROM legal_versions WHERE hash<>?',policies.hash).map(x=>JSON.parse(x.document))})
+    if(op==='callback'){
+     check(oidc)
+     const state=req.headers.cookie?.split('; ').find(x=>x.startsWith('oidc='))?.slice(5)
+     check(state&&url.searchParams.get('state')===state)
+     const row=one('DELETE FROM oidc_states WHERE state=? AND expires>? RETURNING *',digest(state),Date.now())
+     check(row&&row.terms===policies.hash)
+     const user=await oidc.finish(url,row,state)
+     tx(()=>{
+      a=one('SELECT * FROM accounts WHERE google=?',user.sub)
+      if(!a){
+       check(!one('SELECT 1 FROM accounts WHERE email=?',user.email),'Sign in with the existing account first.',409)
+       a=create(user.email,null,user.sub,false)
+      }
+      check(a.state==='active'&&!a.mfa&&a.role!=='admin'&&a.email===user.email)
+      if(!accepted(a.id))choice(a.id,'terms',true)
+      issue(a,hash,res)
+     })
+     return res.writeHead(303,{Location:'/'}).end()
+    }
+    check(a,'Sign in again.',401)
+    if(op==='me'){
+     const profile={name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
+      sessions:all('SELECT created,expires,digest=? AS current FROM account_sessions WHERE actor=? AND expires>? ORDER BY created DESC',hash,a.id,Date.now()),
+      choices:all('SELECT purpose,value,hash,at FROM choices WHERE actor=? ORDER BY at DESC LIMIT 50',a.id),
+      requests:all('SELECT id,kind,status,created FROM privacy WHERE actor=? ORDER BY created DESC LIMIT 50',a.id),
+      invitations:all('SELECT scope,role FROM team_invites WHERE email=? AND expires>?',a.email,Date.now()),
+      events:all('SELECT action,result,at FROM security_events WHERE actor=? ORDER BY seq DESC LIMIT 25',a.id)}
+     return respond(profile)
+    }
+    check(a.role==='admin'&&a.mfa&&accepted(a.id))
+    if(op==='operations')return respond(operations(a))
+    check(false)
+   }
+   check(req.method==='POST'&&req.headers.origin===origin&&req.headers['x-ddops']==='console'&&req.headers['content-type']?.split(';')[0]==='application/json')
+   throttle('source:'+req.socket.remoteAddress,80)
+   let raw='',size=0
+   for await(const chunk of req){size+=chunk.length;check(size<=8192,'Body too large',413);raw+=chunk.toString('latin1')}
+   let b
+   try{b=JSON.parse(Buffer.from(raw,'latin1').toString())}catch{}
+   check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request',400)
+   const terms=()=>check(b.terms===policies.hash,'Review and accept the current Terms.',409)
+   if(op==='google'){
+    terms();check(oidc,'Google is not configured.',503)
+    const state=secret(),verifier=secret(),nonce=secret()
+    const location=await oidc.begin(state,verifier,nonce)
+    run('INSERT INTO oidc_states VALUES(?,?,?,?,?)',digest(state),verifier,nonce,Date.now()+5*minute,policies.hash)
+    res.setHeader('Set-Cookie','oidc='+state+'; Path=/api/account/callback; Max-Age=300; HttpOnly; SameSite=Lax'+secure)
+    return respond({location})
+   }
+   if(['signup','resend','forgot','login'].includes(op)){
+    const email=address(b.email)
+    throttle(op+':'+email,op==='login'?6:2)
+    if(op==='login'){
+     const u=one('SELECT * FROM accounts WHERE email=?',email)
+     const ok=await password(b.password,u?.password||null)
+     tx(()=>{
+      check(ok&&u?.state==='active'&&u.verified&&one("SELECT 1 FROM accounts WHERE id=? AND revision=? AND state='active' AND password=?",u.id,u.revision,u.password),'Sign-in failed. Check your credentials and verification.',401)
+      verifyFactor(u,b.code)
+      check(u.role!=='admin'||u.mfa)
+      issue(u,hash,res)
+     })
+     return respond({ok:true,terms:accepted(u.id)})
+    }
+    check(box.mail,'Email service is not configured.',503)
+    if(op==='signup')terms()
+    const pass=op==='signup'?await password(b.password):null
+    tx(()=>{
+     let u=one('SELECT * FROM accounts WHERE email=?',email)
+     if(pass&&!u)u=create(email,pass,null,b.analytics===true&&box.analytics)
+     if(!u)return
+     const kind=op==='forgot'?'reset':'verify'
+     if(one('SELECT 1 FROM jobs WHERE actor=? AND kind=? AND created>?',u.id,kind,Date.now()-minute))return
+     if(kind==='verify'?u.state==='pending':u.state==='active'&&u.password)box.send(u,kind)
+    })
+    return respond(generic,202)
+   }
+   if(['verify','reset','email'].includes(op)){
+    check(typeof b.token==='string'&&b.token.length===43,'Invalid link.',400)
+    const proof=digest(b.token)
+    if(op==='verify'){
+     const pending=one("SELECT password FROM accounts a JOIN account_links l ON l.actor=a.id WHERE l.proof=? AND l.purpose='verify' AND l.expires>?",proof,Date.now())
+     check(pending,'Expired or already used link.',410)
+     check(await password(b.password,pending.password),'Use the original signup password.',401)
+    }
+    const pass=op==='reset'?await password(b.password):null
+    tx(()=>{
+     const link=one('DELETE FROM account_links WHERE proof=? AND purpose=? AND expires>? RETURNING *',proof,op,Date.now())
+     check(link,'Expired or already used link.',410)
+     const u=one('SELECT * FROM accounts WHERE id=?',link.actor)
+     if(op==='verify'){
+      check(u.state==='pending'&&u.email===link.target)
+      run("UPDATE accounts SET verified=?,state='active' WHERE id=?",Date.now(),u.id)
+      box.capture(u.id,'signup_completed');box.capture(u.id,'email_verified')
+     }else{
+      check(u.state==='active')
+      if(pass){
+       check(u.email===link.target)
+       run('UPDATE accounts SET password=? WHERE id=?',pass,u.id)
+       box.capture(u.id,'reset_completed')
+      }else{
+       check(!one('SELECT 1 FROM accounts WHERE email=?',link.target),'Email unavailable.',409)
+       run('UPDATE accounts SET email=?,verified=? WHERE id=?',link.target,Date.now(),u.id)
+      }
+      revoke(u.id)
+      run('DELETE FROM account_links WHERE actor=?',u.id)
+      box.send(u,'changed')
+     }
+     audit(u,op)
+    })
+    return respond({message:'Confirmed. Sign in to continue.'})
+   }
+   check(a,'Sign in again.',401)
+   if(op==='terms'){terms();tx(()=>{if(!accepted(a.id))choice(a.id,'terms',true)});return respond({ok:true})}
+   check(accepted(a.id),'Accept current terms.',409)
+   throttle('account:'+a.id,30)
+   if(op==='password'){
+    throttle('reauth:'+a.id,5)
+    check(a.password&&await password(b.current,a.password),'Incorrect current password.',401)
+    const pass=await password(b.password)
+    tx(()=>{
+     check(current(hash)?.password===a.password)
+     verifyFactor(a,b.code)
+     run('UPDATE accounts SET password=? WHERE id=?',pass,a.id)
+     revoke(a.id)
+     run('DELETE FROM account_links WHERE actor=?',a.id)
+     box.send(a,'changed');audit(a,op)
+    })
+    return respond({logout:true})
+   }
+   const answer=tx(()=>{
+    if(op==='profile'){
+     check(typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=64&&!/[<>]/.test(b.name),'Enter a display name.',422)
+     run('UPDATE accounts SET name=? WHERE id=?',b.name.trim(),a.id)
+    }else if(op==='consent'){
+     check(typeof b.value==='boolean'&&(!b.value||box.analytics))
+     if(!!a.analytics!==b.value){
+      run('UPDATE accounts SET analytics=?,subject=? WHERE id=?',+b.value,randomUUID(),a.id)
+      choice(a.id,'analytics',b.value)
+      if(!b.value)box.withdraw(a)
+     }
+    }else if(op==='logout-all'){
+     revoke(a.id);audit(a,op);return {logout:true}
+    }else if(op==='request'){
+     check(['correction','grievance','vendor erasure'].includes(b.kind)&&typeof b.note==='string'&&b.note.length<=300)
+     run("INSERT OR IGNORE INTO privacy VALUES(?,?,?,?,'open',?,?)",randomUUID(),a.id,b.kind,b.note,Date.now(),Date.now())
+    }else{
+     check(Date.now()-a.signed<5*minute,'Sign in again within five minutes.',401)
+     if(op==='export'){
+      audit(a,op)
+      res.setHeader('Content-Disposition','attachment; filename="ddops-account.json"')
+      return {email:a.email,name:a.name,created:a.created,role:a.role,choices:all('SELECT * FROM choices WHERE actor=?',a.id),
+       requests:all('SELECT * FROM privacy WHERE actor=?',a.id),security:all('SELECT action,result,at FROM security_events WHERE actor=?',a.id),
+       chats:all('SELECT id,question,created,state FROM ai_runs WHERE actor=?',a.id),
+       events:all('SELECT event,at FROM product_events WHERE actor=?',a.id)}
+     }else if(op==='change-email'){
+      check(box.mail&&!a.google,'Email change unavailable.',409)
+      throttleMail(a)
+      box.send(a,'email',address(b.email))
+     }else if(op==='mfa'){
+      check(otp&&!a.mfa&&a.password)
+      const {seed,box:sealed}=otp.create(a.id)
+      run('UPDATE accounts SET pending_mfa=? WHERE id=?',sealed,a.id)
+      return {seed}
+     }else if(op==='confirm-mfa'){
+      check(otp&&a.pending_mfa&&!a.mfa&&typeof b.code==='string')
+      const step=otp.step(a.id,a.pending_mfa,b.code)
+      check(step,'Invalid authenticator code.',422)
+      run('UPDATE accounts SET mfa=pending_mfa,pending_mfa=NULL,last_step=? WHERE id=?',step,a.id)
+      const codes=Array.from({length:8},()=>secret().slice(0,18))
+      for(const c of codes)run('INSERT INTO recovery VALUES(?,?)',a.id,digest(c))
+      revoke(a.id);audit(a,op)
+      return {codes}
+     }else if(op==='delete'){
+      check(b.confirm==='DELETE','Type DELETE to confirm.',422)
+      check(a.role!=='admin'||one("SELECT 1 FROM accounts WHERE scope=? AND id<>? AND role='admin' AND state='active'",a.scope,a.id),'Transfer administrator access first.',409)
+      revoke(a.id);box.withdraw(a)
+      run("UPDATE accounts SET state='closing',analytics=0,password=NULL,pending_mfa=NULL,mfa=NULL WHERE id=?",a.id)
+      run('DELETE FROM recovery WHERE actor=?',a.id)
+      run('DELETE FROM account_links WHERE actor=?',a.id)
+      run('DELETE FROM team_invites WHERE issuer=? OR email=?',a.id,a.email)
+      run("INSERT INTO privacy VALUES(?,?,'deletion','','open',?,?)",randomUUID(),a.id,Date.now(),Date.now())
+      box.send(a,'deletion');audit(a,op)
+      return {logout:true}
+     }else if(op==='join'){
+      const invite=one("DELETE FROM team_invites WHERE email=? AND scope=? AND expires>? RETURNING *",a.email,b.scope,Date.now())
+      check(invite&&a.role==='viewer'&&a.scope.startsWith('org-')&&one("SELECT 1 FROM accounts WHERE id=? AND role='admin' AND state='active' AND scope=?",invite.issuer,invite.scope))
+      revoke(a.id);box.withdraw(a)
+      run('UPDATE accounts SET scope=?,role=?,analytics=0,subject=? WHERE id=?',invite.scope,invite.role,randomUUID(),a.id)
+      audit(a,op);return {logout:true}
+     }else{
+      check(a.role==='admin'&&a.mfa)
+      manage(a,op,b)
+     }
+    }
+    audit(a,op)
+    return {ok:true}
+   })
+   return respond(answer)
+  }catch(e){
+   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<500?e.status:503
+   audit(a,/^[a-z-]{1,24}$/.test(op)?op:'account','denied',id)
+   if(status===429)res.setHeader('Retry-After',e.wait||5)
+   if(op==='callback')return res.writeHead(303,{Location:'/#google-error'}).end()
+   return respond({error:status===503?'Service unavailable. Check configuration.':e.message},status)
+  }
+ }
+ function throttleMail(a){
+  check(!one("SELECT 1 FROM jobs WHERE actor=? AND kind IN ('email','invite') AND created>?",a.id,Date.now()-minute),'Wait a minute before sending.',429)
+ }
+ function manage(a,op,b){
+  if(op==='invite'){
+   check(box.mail&&roles.includes(b.role))
+   throttleMail(a)
+   const email=address(b.email)
+   check(!one('SELECT 1 FROM team_invites WHERE email=?',email),'Invitation pending',409)
+   run('INSERT INTO team_invites VALUES(?,?,?,?,?)',email,a.scope,b.role,a.id,Date.now()+day)
+   box.send(a,'invite',email)
+  }else if(op==='remove'){
+   check(run("UPDATE accounts SET scope=?,role='viewer',analytics=0,subject=? WHERE id=? AND scope=? AND state='active' AND role<>'admin'",'org-'+randomUUID(),randomUUID(),b.actor,a.scope))
+   revoke(b.actor);box.withdraw({id:b.actor})
+   audit({id:b.actor,scope:a.scope},'membership_removed')
+  }else if(op==='resolve'){
+   const r=one("SELECT p.* FROM privacy p JOIN accounts a ON p.actor=a.id WHERE p.id=? AND p.status='open' AND a.scope=?",b.id,a.scope)
+   check(r)
+   if(r.kind==='deletion'){
+    check(env.DDOPS_LEGAL_HOLD!=='1'&&!one("SELECT 1 FROM ai_runs WHERE actor=? AND state IN ('queued','running','submitting')",r.actor),'Active work or legal hold.',409)
+    run("UPDATE accounts SET email=NULL,name=NULL,google=NULL,subject=NULL,state='closed' WHERE id=? AND state='closing'",r.actor)
+    run("UPDATE jobs SET ref=NULL,state='cancelled' WHERE actor=? AND ref IS NOT NULL",r.actor)
+    run("UPDATE privacy SET note='' WHERE actor=?",r.actor)
+   }
+   run('UPDATE privacy SET status=?,updated=? WHERE id=?',r.kind==='deletion'?'profile erased · records and vendors pending':'reviewed',Date.now(),r.id)
+  }else check(false)
+ }
+ function operations(a){
+  const now=Date.now()
+  return {worker:box.health(),jobs:all('SELECT kind,state,count(*) count,max(attempt) attempts,min(created) oldest FROM jobs WHERE scope=? GROUP BY kind,state',a.scope),
+   team:all('SELECT id,name,role,state FROM accounts WHERE scope=? LIMIT 100',a.scope),
+   requests:all("SELECT p.id,p.kind,p.note,p.status,p.created FROM privacy p JOIN accounts a ON p.actor=a.id WHERE a.scope=? ORDER BY p.created DESC LIMIT 50",a.scope),
+   security:all('SELECT at,actor,action,result,request_id FROM security_events WHERE scope=? ORDER BY seq DESC LIMIT 80',a.scope),
+   funnel:all('SELECT event,count(*) events,count(distinct subject) users,count(accepted) accepted,max(at) latest FROM product_events WHERE scope=? AND at>? GROUP BY event',a.scope,now-7*day),
+   activity:one('SELECT count(distinct CASE WHEN at>? THEN subject END) daily,count(distinct subject) weekly FROM product_events WHERE scope=? AND at>?',now-day,a.scope,now-7*day),
+   queue:all('SELECT state,count(*) count,min(created) oldest FROM ai_runs WHERE actor IN (SELECT id FROM accounts WHERE scope=?) GROUP BY state',a.scope)}
+ }
+ return {handle,session,maintain,box,throttle,logout(hash){
+  const a=current(hash)
+  run('DELETE FROM account_sessions WHERE digest=?',hash)
+  if(a)audit(a,'logout')
+ }}
+}

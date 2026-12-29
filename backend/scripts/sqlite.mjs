@@ -11,6 +11,11 @@ export function openDB(path=':memory:',monitor){
   catch(e){s.exec('ROLLBACK');throw e}
  }
  return {
+  transaction(fn){
+   s.exec('BEGIN IMMEDIATE')
+   try{const result=fn();if(result?.then)throw Error('Transaction must be synchronous');s.exec('COMMIT');return result}
+   catch(e){s.exec('ROLLBACK');throw e}
+  },
   prepare(sql){return {bind(...args){
    const q=()=>s.prepare(sql)
    return {first:()=>observe('sqlite.read',()=>q().get(...args)),all:()=>observe('sqlite.read',()=>({results:q().all(...args)})),run:()=>observe('sqlite.write',()=>({meta:{changes:Number(q().run(...args).changes)}}))}

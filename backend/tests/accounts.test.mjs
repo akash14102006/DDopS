@@ -1,0 +1,88 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Readable} from 'node:stream'
+import {randomBytes} from 'node:crypto'
+import {TOTP} from 'otpauth'
+import {openDB} from '../scripts/sqlite.mjs'
+import {accounts} from '../scripts/accounts.mjs'
+import {policies} from '../scripts/policies.mjs'
+import {digest} from '../scripts/outbox.mjs'
+const origin='http://127.0.0.1:8787'
+function harness(t){
+ const db=openDB(),mail=[]
+ t.after(()=>db.close())
+ const app=accounts(db,origin,'sid',{DDOPS_MFA_KEY:randomBytes(32).toString('base64'),DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
+ {async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
+ let sid=''
+ async function call(op,data,expected=200,source=origin){
+  const req=Object.assign(Readable.from(data?[Buffer.from(JSON.stringify(data))]:[]),{headers:{origin:source,'content-type':'application/json','x-ddops':'console'},socket:{remoteAddress:'loopback'},method:data?'POST':'GET'})
+  const res={setHeader(k,v){if(k==='Set-Cookie')sid=digest(v.split(';')[0].split('=')[1])},writeHead(status){this.status=status;return this},end(s){return JSON.parse(s)}}
+  const body=await app.handle(req,res,new URL('/api/account/'+op,origin),sid)
+  assert.equal(res.status,expected,op+' '+(body.error||''))
+  return body
+ }
+ const user={email:'isolated@example.invalid',password:randomBytes(20).toString('hex'),terms:policies.hash}
+ async function receive(){
+  await app.box.work()
+  return mail.at(-1).text.split('=')[1].slice(0,43)
+ }
+ async function enroll(){
+  await call('signup',user,202)
+  const token=await receive()
+  await call('verify',{token,password:user.password})
+  await call('login',user)
+  return token
+ }
+ return {user,call,enroll,receive,app,db,sid:()=>sid}
+}
+test('Terms, origin, verification, replay, MFA, recovery and logout',async t=>{
+ const {call,user,enroll,app,sid}=harness(t)
+ await call('signup',user,403,'https://example.invalid')
+ await call('signup',{...user,terms:'old'},409)
+ const token=await enroll()
+ await call('verify',{token,password:user.password},410)
+ await call('operations',null,403)
+ const hash=sid()
+ assert.equal(app.session(hash).user.role,'viewer')
+ const {seed}=await call('mfa',{})
+ const code=new TOTP({secret:seed}).generate()
+ const {codes}=await call('confirm-mfa',{code})
+ assert.equal(app.session(hash),undefined)
+ await call('login',{...user,code},401)
+ await call('login',{...user,code:codes[0]})
+ await call('logout-all',{})
+ await call('login',{...user,code:codes[0]},401)
+})
+test('Consent withdrawal purges pending events, reset revokes sessions, deletion denies reentry',async t=>{
+ const {call,user,enroll,app,sid,receive,db}=harness(t)
+ await enroll()
+ const first=sid()
+ assert.equal((await call('export',{})).events.length,0)
+ await call('consent',{value:true})
+ app.box.capture(app.session(first).user.actor,'feature_used')
+ assert.equal((await call('export',{})).events.length,1)
+ await call('consent',{value:false})
+ assert.equal((await call('export',{})).events.length,0)
+ await call('forgot',{email:user.email},202)
+ const token=await receive(),password=randomBytes(21).toString('hex')
+ await call('reset',{token,password})
+ assert.equal(app.session(first),undefined)
+ await call('reset',{token,password},410)
+ await call('login',user,401)
+ await call('login',{...user,password})
+ await call('delete',{confirm:'DELETE'})
+ await call('me',null,401)
+ await call('login',{...user,password},401)
+ assert.equal(db.prepare('SELECT count(*) n FROM privacy').bind().first().n,1)
+})
+test('Expired links, cross-tenant access and request floods are denied',async t=>{
+ const {call,user,db,receive,app}=harness(t)
+ await call('signup',user,202)
+ const token=await receive()
+ db.prepare('UPDATE account_links SET expires=0').bind().run()
+ await call('verify',{token,password:user.password},410)
+ await call('login',user,401)
+ await call('operations',null,401)
+ for(let i=0;i<3;i++)app.throttle('test',3)
+ assert.throws(()=>app.throttle('test',3),e=>e.status===429&&e.wait>0)
+})
