@@ -17,11 +17,11 @@ function copy(file){
 for(const f of ['dist/server/index.js','agents/client.cjs','graph/model.cjs','graph/inputs.cjs',
  'graph/public/app.js','graph/public/index.html','graph/public/style.css','src/api.js','src/ops.js','src/fedex.js'])copy(f)
 for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')))copy('drizzle/'+f)
-for(const f of ['action-system','bridge','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','policies','public-pages','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
+for(const f of ['action-system','bridge','cloud-history','history-sync','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','policies','public-pages','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
 copy('scripts/preload.cjs')
 for(const f of ['instrument','store','operations','website','connector','mcp','evidence'])copy('observer/'+f+'.cjs')
 // Bundle JS dependencies, preserving the filesystem layout for migrations, MCP and source references.
-for(const [dep,root] of [['@langchain/langgraph','.'],['@babel/parser','.'],...Object.keys(JSON.parse(readFileSync('observer/package.json')).dependencies).filter(d=>d!=='@modelcontextprotocol/sdk').map(d=>[d,'observer'])]){
+for(const [dep,root] of [['zcatalyst-sdk-node','.'],['@langchain/langgraph','.'],['@babel/parser','.'],...Object.keys(JSON.parse(readFileSync('observer/package.json')).dependencies).filter(d=>d!=='@modelcontextprotocol/sdk').map(d=>[d,'observer'])]){
  const dir=resolve(out,root,'node_modules',dep)
  await build({stdin:{contents:'module.exports=require('+JSON.stringify(dep)+')',resolveDir:resolve(root)},bundle:true,platform:'node',target:'node24',format:'cjs',outfile:dir+'/index.js',minify:true,logLevel:'error'})
  const names=dep==='@babel/parser'?'parse':dep==='@langchain/langgraph'?'Annotation,StateGraph,START,END':null

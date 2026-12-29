@@ -52,3 +52,22 @@ test('Wrong run and in-flight records never reach the cloud',async()=>{
  await assert.rejects(archive.save(record))
  assert.equal(rows.size,0)
 })
+
+import {openDB} from '../scripts/sqlite.mjs'
+import {historySync} from '../scripts/history-sync.mjs'
+test('A scoped worker sync records a verification receipt and never runs for a viewer',async t=>{
+ const db=openDB()
+ t.after(()=>db.close())
+ const {archive,record,rows}=fixture()
+ const id=record.row.id
+ db.prepare("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,'system',?,'',1,1,'awaiting_review')").bind(id,id).run()
+ const sync=()=>historySync(db,()=>archive,{detail:async()=>record.detail,history:async()=>record.history})
+ const run=sync(),principal={role:'admin',scope:'local',account:true}
+ await run({},{...principal,role:'viewer'})
+ await run({},{...principal,scope:'org-test'})
+ assert.equal(rows.size,0)
+ await run({},principal)
+ assert.equal(rows.size,1)
+ await sync()({},principal)
+ assert.equal(db.prepare('SELECT attempts FROM history_archive WHERE verified IS NOT NULL').bind().first().attempts,1)
+})

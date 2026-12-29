@@ -27,6 +27,8 @@ const dbPath=process.env.DB_FILE||'data/ddops.db'
 mkdirSync('data',{recursive:true})
 
 const DB=catalyst?hostedDatabase(process.env,appRoot,monitor):openDB(preview?'data/preview2.db':dbPath,monitor)
+const archive=catalyst&&process.env.DDOPS_HISTORY_ENABLED==='1'?
+ (await import('./history-sync.mjs')).hostedHistory(DB,process.env):null
 const bridge=monitor&&!process.env.DDOPS_STORE&&(catalyst||!process.env.DB_FILE)&&process.cwd()===appRoot?(await import('./bridge.mjs')).createBridge(DB,monitor.run):null
 const observer=monitor?(await import('./observer.mjs')).observer(monitor.run,DB,async()=>{
  if(!runtime.FX?.enabled||runtime.FEDEX_SCOPE!=='local')return null
@@ -171,6 +173,9 @@ const server=http.createServer(async(req,res)=>{
   const sameOrigin=req.headers.origin===origin
   const interactive=!preview&&!auth&&!!who&&session?.expires>Date.now()&&sameOrigin
   const privateReader=!preview&&!!who&&(!req.headers.origin||sameOrigin)&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin')&&trustedHost
+  if(archive&&privateReader&&active()&&req.method==='GET'&&url.pathname.startsWith('/api/ops/')){
+   archive(req,who).catch(()=>console.warn('Cloud history sync unavailable'))
+  }
   if(url.pathname==='/ops/graph'||url.pathname.startsWith('/ops/graph/')){
    if(!bridge)return res.writeHead(404).end()
    const valid=()=>!auth&&!req.headers['x-fedex-service']&&active()&&authorized(who,privateReader,graphScope)

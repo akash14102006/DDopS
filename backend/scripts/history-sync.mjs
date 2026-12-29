@@ -1,0 +1,82 @@
+import catalyst from 'zcatalyst-sdk-node'
+import {cloudHistory,settled} from './cloud-history.mjs'
+import client from '../agents/client.cjs'
+
+const table='DDopsRecovery'
+const refuse=()=>{throw Error('Unverified Catalyst history context')}
+export function appStore(req,project,key){
+ // Only consume AppSail's project-bound admin context, never a browser URL or bearer token.
+ if(!/^\d{10,24}$/.test(project)||req.headers['x-zc-projectid']!==project||
+    req.headers['x-zc-environment']?.toLowerCase()!=='development'||
+    req.headers['x-zc-project-domain']!=='api.catalyst.zoho.in')refuse()
+ const app=catalyst.initialize(req,{scope:'admin'})
+ if(String(app.config.projectId)!==project||app.config.projectDomain!=='api.catalyst.zoho.in')refuse()
+ const query=async where=>{
+  const rows=await app.zcql().executeZCQLQuery('SELECT SnapshotKey,Payload FROM '+table+' WHERE '+where)
+  return rows.map(row=>row[table]??refuse())
+ }
+ return cloudHistory({
+  async get(id){
+   if(!/^r1[a-f0-9]{64}$/.test(id))refuse()
+   const rows=await query("SnapshotKey = '"+id+"'")
+   if(rows.length>1)refuse()
+   return rows.length?rows[0].Payload:null
+  },
+  async parts(prefix){
+   if(!/^p1[a-f0-9]{32}$/.test(prefix))refuse()
+   const rows=await query("SnapshotKey LIKE '"+prefix+"%'")
+   return new Map(rows.map(row=>[row.SnapshotKey,row.Payload]))
+  },
+  async insert(rows){await app.datastore().table(table).insertRows(rows)}
+ },key,'in:Development:'+project+':'+table)
+}
+
+export function historySync(db,connect,worker=client){
+ const sql=(q,...p)=>db.prepare(q).bind(...p)
+ let busy=false,next=0
+ return async function sync(req,principal){
+  const now=Date.now()
+  if(busy||now<next||principal?.scope!=='local'||!principal.account||
+     !['admin','reviewer','jury'].includes(principal.role))return
+  busy=true
+  next=now+5000
+  try{
+   const candidate=db.transaction(()=>{
+    const r=sql(`SELECT a.id,a.state FROM ai_runs a
+      LEFT JOIN history_archive h ON h.run=a.id AND h.state=a.state
+      WHERE a.state NOT IN ('running','queued','submitting','interrupted')
+        AND h.verified IS NULL AND COALESCE(h.due,0)<=? AND COALESCE(h.attempts,0)<6
+        AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor=a.actor AND l.removed=1)
+      ORDER BY a.created DESC,a.id LIMIT 1`,now).first()
+    if(!r)return
+    sql(`INSERT INTO history_archive(run,state,attempted,attempts,due) VALUES(?,?,?,1,?)
+     ON CONFLICT(run,state) DO UPDATE SET attempts=attempts+1,attempted=excluded.attempted,due=excluded.due`,
+     r.id,r.state,now,now+90000).run()
+    return r
+   })
+   if(!candidate)return
+   const {id,state}=candidate
+   try{
+    if(!settled(state))refuse()
+    const archive=connect(req)
+    const detail=await worker.detail(id)
+    if(detail.id!==id||detail.state!==state)refuse()
+    const history=await worker.history(id)
+    const row={id,created:detail.created,state,kind:detail.kind}
+    const current=sql('SELECT state FROM ai_runs WHERE id=?',id).first()
+    if(current?.state!==state)return
+    const result=await archive.save({row,detail,history})
+    sql('UPDATE history_archive SET receipt=?,verified=? WHERE run=? AND state=?',result.id,Date.now(),id,state).run()
+   }catch{
+    sql('UPDATE history_archive SET due=? + (30000 << attempts) WHERE run=? AND state=?',Date.now(),id,state).run()
+    console.warn('Cloud history pending verification')
+   }
+  }finally{busy=false}
+ }
+}
+
+export function hostedHistory(db,env){
+ const key=Buffer.from(env.DDOPS_HISTORY_KEY||'','base64')
+ if(key.length!==32||!/^\d{10,24}$/.test(env.DDOPS_HISTORY_PROJECT||''))refuse()
+ return historySync(db,req=>appStore(req,env.DDOPS_HISTORY_PROJECT,key))
+}
