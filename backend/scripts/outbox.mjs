@@ -11,6 +11,17 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   nodemailer.createTransport({host:env.SMTP_HOST,port:Number(env.SMTP_PORT||465),secure:env.SMTP_TLS==='implicit'||Number(env.SMTP_PORT||465)===465,requireTLS:true,
    auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000,
    disableFileAccess:true,disableUrlAccess:true,tls:{minVersion:'TLSv1.2'}}):null)
+ let mailState=mail?'checking':'unconfigured'
+ const available=()=>mailState==='ready'
+ function mailFailure(e){
+  if(e.responseCode===525&&env.SMTP_HOST==='smtp-relay.brevo.com')return 'ip_blocked'
+  return e.code==='EAUTH'?'authentication_failed':'unavailable'
+ }
+ async function verifyMail(){
+  if(!mail)return
+  try{mailState=await mail.verify()?'ready':'unavailable'}
+  catch(e){mailState=mailFailure(e)}
+ }
  const analytics=env.DDOPS_ANALYTICS_APPROVED==='1'&&['https://us.i.posthog.com','https://eu.i.posthog.com'].includes(env.POSTHOG_HOST)&&!!env.POSTHOG_PROJECT_TOKEN
  function add(a,kind,ref,id=randomUUID()){
   const now=Date.now()
@@ -39,7 +50,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   const now=Date.now()
   run("UPDATE jobs SET state=CASE WHEN kind='analytics' AND attempt<4 THEN 'retry' ELSE 'dead' END,reason='lease expired',lease=NULL WHERE state='running' AND expires<?",now)
   const j=all("SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=? ORDER BY kind='analytics',due LIMIT 100",now)
-   .find(job=>(circuit.get(job.kind==='analytics'?'analytics':'mail')?.until||0)<=now)
+   .find(job=>(job.kind==='analytics'||available())&&(circuit.get(job.kind==='analytics'?'analytics':'mail')?.until||0)<=now)
   if(!j)return
   j.lease=secret()
   run("UPDATE jobs SET state='running',lease=?,attempt=attempt+1,expires=? WHERE id=?",j.lease,now+minute,j.id)
@@ -85,6 +96,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
     finish('accepted')
     circuit.delete(type)
    }catch(e){
+    if(type==='mail'&&e.code==='EAUTH')mailState=mailFailure(e)
     const transient=type==='analytics'?e.retry!==false:e.responseCode>=400&&e.responseCode<500||['EDNS','ECONNECTION'].includes(e.code)
     const failures=(circuit.get(type)?.failures||0)+1
     circuit.set(type,{failures,until:failures>=3?Date.now()+minute:0})
@@ -92,5 +104,5 @@ export function outbox({one,all,run,tx,origin,env,transport}){
    }
   }finally{working=false}
  }
- return {mail:!!mail,analytics,send,capture,withdraw,work,health:()=>({last,working,breakers:[...circuit].map(([name,v])=>({name,...v}))})}
+ return {get mail(){return available()},get mailState(){return mailState},verifyMail,analytics,send,capture,withdraw,work,health:()=>({last,working,breakers:[...circuit].map(([name,v])=>({name,...v}))})}
 }

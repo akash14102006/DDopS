@@ -95,7 +95,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   try{
    check(!url.search||op==='callback')
    if(req.method==='GET'){
-    if(op==='policy')return respond({...policies,contact:env.DDOPS_CONTACT||null,mail:box.mail,google:!!oidc,analytics:box.analytics,mfa:!!otp,
+    if(op==='policy')return respond({...policies,contact:env.DDOPS_CONTACT||null,mail:box.mail,mailState:box.mailState,google:!!oidc,analytics:box.analytics,mfa:!!otp,
      versions:all('SELECT document FROM legal_versions WHERE hash<>?',policies.hash).map(x=>JSON.parse(x.document))})
     if(op==='callback'){
      check(oidc)

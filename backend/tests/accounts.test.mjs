@@ -8,11 +8,12 @@ import {accounts} from '../scripts/accounts.mjs'
 import {policies} from '../scripts/policies.mjs'
 import {digest} from '../scripts/outbox.mjs'
 const origin='http://127.0.0.1:8787'
-function harness(t){
+async function harness(t){
  const db=openDB(),mail=[]
  t.after(()=>db.close())
  const app=accounts(db,origin,'sid',{DDOPS_MFA_KEY:randomBytes(32).toString('base64'),DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
- {async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
+ {async verify(){return true},async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
+ await app.box.verifyMail()
  let sid=''
  async function call(op,data,expected=200,source=origin){
   const req=Object.assign(Readable.from(data?[Buffer.from(JSON.stringify(data))]:[]),{headers:{origin:source,'content-type':'application/json','x-ddops':'console'},socket:{remoteAddress:'loopback'},method:data?'POST':'GET'})
@@ -36,7 +37,7 @@ function harness(t){
  return {user,call,enroll,receive,app,db,sid:()=>sid}
 }
 test('Terms, origin, verification, replay, MFA, recovery and logout',async t=>{
- const {call,user,enroll,app,sid}=harness(t)
+ const {call,user,enroll,app,sid}=await harness(t)
  await call('signup',user,403,'https://example.invalid')
  await call('signup',{...user,terms:'old'},409)
  const token=await enroll()
@@ -54,7 +55,7 @@ test('Terms, origin, verification, replay, MFA, recovery and logout',async t=>{
  await call('login',{...user,code:codes[0]},401)
 })
 test('Consent withdrawal purges pending events, reset revokes sessions, deletion denies reentry',async t=>{
- const {call,user,enroll,app,sid,receive,db}=harness(t)
+ const {call,user,enroll,app,sid,receive,db}=await harness(t)
  await enroll()
  const first=sid()
  assert.equal((await call('export',{})).events.length,0)
@@ -80,7 +81,7 @@ test('Consent withdrawal purges pending events, reset revokes sessions, deletion
  assert.deepEqual({...erased},{email:null,state:'closed',password:null,google:null})
 })
 test('Expired links, cross-tenant access and request floods are denied',async t=>{
- const {call,user,db,receive,app}=harness(t)
+ const {call,user,db,receive,app}=await harness(t)
  await call('signup',user,202)
  const token=await receive()
  db.prepare('UPDATE account_links SET expires=0').bind().run()
@@ -93,7 +94,7 @@ test('Expired links, cross-tenant access and request floods are denied',async t=
 
 test('Processor erasure keeps only a private deletion handle until a receipt is recorded',async t=>{
  const {confirmErasure}=await import('../scripts/erasure.mjs')
- const {call,enroll,db}=harness(t)
+ const {call,enroll,db}=await harness(t)
  await enroll()
  await call('consent',{value:true})
  const ref=randomBytes(20).toString('hex')

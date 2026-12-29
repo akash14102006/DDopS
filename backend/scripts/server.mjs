@@ -44,6 +44,7 @@ if(process.env.USERS_FILE){
 const cookie=prod?'__Host-ddops':'ddops'
 const ttl=8*3600
 const identity=accounts(DB,origin,cookie)
+await identity.box.verifyMail()
 identity.maintain()
 const maintenance=setInterval(()=>identity.maintain(),60000).unref()
 const dispatch=setInterval(()=>identity.box.work().catch(()=>console.warn('Outbox unavailable')),1000).unref()
