@@ -25,11 +25,17 @@ export function openDB(path=':memory:',monitor){
  return migrate(new DatabaseSync(path),monitor)
 }
 function migrate(s,monitor){
- s.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)')
+ s.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)')
  for(const name of readdirSync('drizzle').filter(n=>n.endsWith('.sql')).sort()){
-  if(s.prepare('SELECT name FROM migrations WHERE name=?').get(name))continue
   s.exec('BEGIN IMMEDIATE')
-  try{s.exec(readFileSync('drizzle/'+name,'utf8'));s.prepare('INSERT INTO migrations VALUES(?)').run(name);s.exec('COMMIT')}
+  try{
+   // A second process can have applied the migration while we waited for the writer.
+   if(!s.prepare('SELECT name FROM migrations WHERE name=?').get(name)){
+    s.exec(readFileSync('drizzle/'+name,'utf8'))
+    s.prepare('INSERT INTO migrations VALUES(?)').run(name)
+   }
+   s.exec('COMMIT')
+  }
   catch(e){s.exec('ROLLBACK');throw e}
  }
  return wrapDB(s,monitor)

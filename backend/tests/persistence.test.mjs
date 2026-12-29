@@ -56,3 +56,62 @@ test('Other actors cannot displace permitted investigations before pagination',t
  db.prepare("INSERT INTO chat_library(actor,run,removed) VALUES('member','own',1)").bind().run()
  assert.deepEqual(ids(),['shared'])
 })
+
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+
+test('Concurrent web processes migrate once and share session revocation after restart',{timeout:30000},async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'ddops-replicas-'))
+ const file=join(dir,'store.db'),app=join(dir,'app')
+ mkdirSync(app)
+ const db=openDB(file)
+ const id=db.prepare('SELECT id FROM bootstrap_store').bind().first().id
+ const actor=randomUUID(),session=randomUUID()
+ db.prepare("INSERT INTO accounts(id,scope,role,state,created,verified) VALUES(?,?,'viewer','active',?,?)").bind(actor,'org-'+actor,Date.now(),Date.now()).run()
+ db.prepare("INSERT INTO account_sessions VALUES(?,?,?,?,1)").bind(session,actor,Date.now(),Date.now()+60000).run()
+ db.prepare("DROP TABLE account_notifications").bind().run()
+ db.prepare("DELETE FROM migrations WHERE name='0010_account_notifications.sql'").bind().run()
+ db.close()
+ const source=`
+  import {hostedDatabase} from './scripts/sqlite.mjs'
+  const [file,store,app,actor,session]=process.argv.slice(1)
+  const db=hostedDatabase({DB_FILE:file,DDOPS_WEB_STORE_ID:store},app)
+  process.on('message',op=>{
+   if(op==='close'){db.close();process.disconnect();return}
+   if(op==='revoke')db.transaction(()=>{
+    db.prepare('DELETE FROM account_sessions WHERE actor=?').bind(actor).run()
+    db.prepare('UPDATE accounts SET revision=revision+1 WHERE id=?').bind(actor).run()
+   })
+   process.send(db.prepare('SELECT revision,(SELECT COUNT(*) FROM account_sessions WHERE digest=?) AS sessions,(SELECT COUNT(*) FROM account_notifications) AS alerts FROM accounts WHERE id=?').bind(session,actor).first())
+  })
+  process.send('ready')
+ `
+ const children=new Set()
+ t.after(async()=>{
+  for(const proc of children)if(proc.exitCode===null&&proc.signalCode===null){
+   const done=once(proc,'exit');proc.kill();await done
+  }
+  rmSync(dir,{recursive:true,force:true,maxRetries:5})
+ })
+ const launch=async()=>{
+  const proc=spawn(process.execPath,['--input-type=module','-e',source,file,id,app,actor,session],
+   {stdio:['ignore','ignore','inherit','ipc'],windowsHide:true})
+  children.add(proc)
+  assert.equal((await once(proc,'message'))[0],'ready')
+  return proc
+ }
+ async function step(proc,op){
+  const result=once(proc,op==='close'?'exit':'message')
+  proc.send(op)
+  return (await result)[0]
+ }
+ const [a,b]=await Promise.all([launch(),launch()])
+ assert.deepEqual(await step(a,'read'),{revision:1,sessions:1,alerts:0})
+ const revoked={revision:2,sessions:0,alerts:0}
+ assert.deepEqual(await step(b,'revoke'),revoked)
+ assert.deepEqual(await step(a,'read'),revoked)
+ await Promise.all([step(a,'close'),step(b,'close')])
+ const restarted=await launch()
+ assert.deepEqual(await step(restarted,'read'),revoked)
+ await step(restarted,'close')
+})
