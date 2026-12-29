@@ -1,3 +1,4 @@
+import {localProviders} from './local-providers.mjs'
 import {rankings} from './ranking-cache.mjs'
 import {randomUUID} from 'node:crypto'
 import {policies} from './policies.mjs'
@@ -6,7 +7,7 @@ import {outbox,digest,secret} from './outbox.mjs'
 const day=86400000,minute=60000
 const roles=['jury','reviewer','viewer','operator']
 const identity=a=>({actor:a.id,scope:a.scope,role:a.role,account:true})
-export function accounts(DB,origin,cookie,env=process.env,transport){
+export function accounts(DB,origin,cookie,env=localProviders(),transport){
  const stmt=(q,...p)=>DB.prepare(q).bind(...p)
  const one=(...p)=>stmt(...p).first(),all=(...p)=>stmt(...p).all().results,run=(...p)=>stmt(...p).run().meta.changes
  const tx=DB.transaction,secure=origin.startsWith('https:')?'; Secure':''
