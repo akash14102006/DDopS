@@ -454,6 +454,7 @@ async function act(a){
  if(key==='nav'){if(+v===12&&(!privateDesk()||!['admin','jury'].includes(me.role)))return;if(+v===11?!privateDesk():[9,10].includes(+v)&&!can('manage'))return;if(+v===1){term='';filter='All deliveries'}return goto(+v)}
  if(key==='menu')document.body.classList.toggle('open')
  if(key==='close')close()
+ if(key==='account'&&me.account)return accountRoute()
  if(key==='account')modal('Delivery desk',sub('Account',me.role+' · '+(me.local?'Self-hosted workspace':'Private workspace')),me.local?btn('logout','Sign out'):'')
  if(key==='logout'){sessionStorage.removeItem('ddops-thread');await fetch('/api/logout',{method:'POST'});location.reload()}
  if(key==='refresh'){await refresh();draw();notify('Updates checked')}
@@ -569,57 +570,13 @@ document.addEventListener('change',async e=>{
  }
 })
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='askform'){try{if(!val('query'))throw Error('Enter your request first.');await execute(val('query'),undefined,actionFile)}catch(err){error(err)}}})
-async function signIn(token){
- const response=await fetch('/api/session',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token}})
- if(response.status!==204)throw Error('Choose the current sign-in file. It changes after each server restart.')
- try{sessionStorage.setItem('ddops-verified',String(Date.now()))}catch{}
-}
-async function locked(error){
- if(window.top===window.self&&location.protocol==='https:'&&await showJuryLogin())return
- if(location.hostname!=='127.0.0.1'||window.top!==window.self){
-  $('#main').innerHTML=blank('Workspace unavailable',error.message,'LockKeyhole')
-  return
- }
- if(await showJuryLogin())return
- $('#main').innerHTML=blank('Sign in to DDopS AI','Choose data/sign-in.txt from your DDopS AI folder. Each browser needs its own session.','LockKeyhole',
-  '<button type="button" class="primary" id="chooseLogin">Choose sign-in file</button><input hidden type="file" id="loginFile" accept=".txt"><p role="alert" id="loginError"></p>','sign-in')
- const input=$('#loginFile'),button=$('#chooseLogin'),message=$('#loginError')
- if(error.message!=='Sign in to continue.')message.textContent=error.message
- button.onclick=()=>input.click()
- input.onchange=async()=>{
-  const file=input.files[0]
-  input.value=''
-  if(!file)return
-  button.disabled=true
-  try{
-   const link=file.size<=512?(await file.text()).trim():''
-   const prefix=location.origin+'/#login='
-   const token=link.slice(prefix.length)
-   if(!link.startsWith(prefix)||!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('Select the sign-in.txt file for this local workspace.')
-   await signIn(token)
-   location.reload()
-  }catch(err){message.textContent=err.message;button.disabled=false}
- }
+async function locked(){
+ try{await accountPage('login')}catch{$('#main').textContent='Account service unavailable. Reload to retry.'}
 }
 async function start(){
- if(location.protocol==='https:'&&window.top===window.self&&/^#jury=[A-Za-z0-9_-]{43}$/.test(location.hash)){
-  const invitation=location.hash.slice(6)
-  history.replaceState(null,'',location.pathname)
-  const methods=await fetch('/api/session/methods',{cache:'no-store'}).then(r=>r.json())
-  if(methods.catalyst){
-   const result=await fetch('/api/session',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:'jury',invitation})})
-   if(result.status!==200||!(await result.json()).signedIn){
-    await showJuryLogin()
-    $('#loginError').textContent=result.status===429?'Too many attempts. Try again in a minute.':'Invitation expired or invalid. Use your jury password.'
-    return
-   }
-   sessionStorage.setItem('ddops-verified',String(Date.now()))
-  }
- }
- if(location.hash.startsWith('#login=')){
-  const token=location.hash.slice(7);history.replaceState(null,'',location.pathname)
-  await signIn(token)
- }
+ const link=/^#(reset|verify|email)=([\w-]{43})$/.exec(location.hash)
+ if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
+ if(['#account','#legal','#google-error'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
  if(privateDesk())view=5
  const signedAt=Number(sessionStorage.getItem('ddops-verified'))

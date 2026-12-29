@@ -1,0 +1,86 @@
+// Isolated TLS mail receiver. Never contacts a real mailbox or existing workspace.
+import {SMTPServer} from 'smtp-server'
+import selfsigned from 'selfsigned'
+import {chromium} from 'playwright-core'
+import {randomBytes} from 'node:crypto'
+import {mkdtempSync,cpSync,writeFileSync,rmSync} from 'node:fs'
+import {join,resolve} from 'node:path'
+import {tmpdir} from 'node:os'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {setTimeout as wait} from 'node:timers/promises'
+import assert from 'node:assert/strict'
+const store='.verify-'+randomBytes(8).toString('hex')
+const temp=mkdtempSync(join(tmpdir(),'ddops-identity-'))
+const pair=await selfsigned.generate([{name:'commonName',value:'localhost'}],{keySize:2048,extensions:[{name:'subjectAltName',altNames:[{type:2,value:'localhost'},{type:7,ip:'127.0.0.1'}]}]})
+writeFileSync(join(temp,'root.pem'),pair.cert)
+cpSync('drizzle',join(temp,'drizzle'),{recursive:true})
+const auth=randomBytes(24).toString('hex'),mail=[]
+const smtp=new SMTPServer({secure:true,key:pair.private,cert:pair.cert,disabledCommands:['STARTTLS'],
+ onAuth(a,s,cb){cb(a.password===auth?null:Error(),{user:a.username})},
+ onData(stream,s,cb){let msg='';stream.on('data',d=>msg+=d);stream.on('end',()=>{mail.push(msg.replace(/=\r?\n/g,'').replaceAll('=3D','='));cb()})}})
+smtp.on('error',e=>console.log(e.code))
+const root='http://127.0.0.1:18379'
+let browser,proc
+try{
+ await new Promise(ok=>smtp.listen(18465,'127.0.0.1',ok))
+ proc=spawn(process.execPath,[resolve('scripts/server.mjs')],{cwd:temp,windowsHide:true,env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,
+  PORT:18379,DDOPS_STORE:store,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
+ proc.stderr.on('data',d=>console.log(d.toString().slice(0,135)))
+ for(let i=0;i<80;i++){if(await fetch(root+'/healthz').then(r=>r.ok).catch(()=>false))break;await wait(250)}
+ assert.equal(proc.exitCode,null)
+ browser=await chromium.launch({channel:'chrome',headless:true})
+ const p=await browser.newPage({viewport:{width:390,height:844}})
+ p.setDefaultTimeout(9000)
+ p.on('pageerror',e=>console.error(e.message.slice(0,80)))
+ const form=k=>p.locator('[data-account="'+k+'"]')
+ const submit=async(k,fields={})=>{
+  for(const [n,v] of Object.entries(fields))await form(k).locator('[name="'+n+'"]').fill(v)
+  const result=p.waitForResponse(r=>r.url()===root+'/api/account/'+k)
+  await form(k).locator('button[type=submit]').click()
+  const r=await result
+  console.log(k,r.status())
+  assert.ok(r.ok())
+ }
+ const openLink=async k=>{
+  for(let i=0;i<50;i++){
+   const link=mail.join('\n').match(new RegExp('#'+k+'=[\\w-]{43}'))
+   if(link){await p.goto('about:blank');await p.goto(root+'/'+link[0]);return}
+   await wait(500)
+  }
+  throw Error('No '+k+' mail in isolated sink')
+ }
+ await p.goto(root)
+ await form('login').waitFor()
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+ await p.screenshot({path:'data/account-mobile.png'})
+ await p.click('[data-acct="signup"]')
+ await form('signup').locator('[name="terms"]').check()
+ const email='isolated@example.invalid',password=randomBytes(20).toString('hex')
+ await submit('signup',{email,password})
+ await openLink('verify')
+ await submit('verify',{password})
+ await submit('login',{email,password})
+ await p.waitForResponse(r=>r.url().endsWith('/api/me')&&r.ok()).catch(()=>{})
+ await p.goto(root+'/#account');await p.reload()
+ await submit('profile',{name:'Browser test'})
+ await p.click('[data-acct="logout-all"]')
+ await p.click('[data-acct="forgot"]')
+ await submit('forgot',{email})
+ await openLink('reset')
+ const next=randomBytes(20).toString('hex')
+ await submit('reset',{password:next})
+ await submit('login',{email,password:next})
+ await p.waitForTimeout(900)
+ await p.goto(root+'/#account');await p.reload()
+ await submit('delete',{confirm:'DELETE'})
+ await form('login').waitFor()
+ assert.equal(await p.evaluate(async()=>(await fetch('/api/me')).status),401)
+ console.log('PASS isolated browser, SMTP TLS and revocation')
+}finally{
+ await browser?.close()
+ if(proc&&proc.exitCode===null){proc.kill();await once(proc,'exit')}
+ smtp.close()
+ rmSync(resolve('observer',store),{recursive:true,force:true,maxRetries:4})
+ if(temp.startsWith(join(tmpdir(),'ddops-identity-')))rmSync(temp,{recursive:true,force:true,maxRetries:4})
+}

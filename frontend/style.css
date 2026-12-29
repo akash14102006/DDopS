@@ -148,3 +148,19 @@ body.juryGate{background:radial-gradient(ellipse at top left,#e8e3ff,transparent
 .juryCard .passLabel label[for=juryPassword]{margin:0}
 .passLabel a{font-size:13px;font-weight:600;color:#6324c5;text-underline-offset:3px;padding:5px 0}
 .passLabel a:hover{color:#451395}
+
+.juryGate #main:has(.acctPanel),.juryGate #main:has(.accessFrame){align-items:safe center;overflow:auto;min-height:100dvh;height:auto}
+.juryCard .acctLinks,.acctLinks{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.juryCard a,.acctPanel a,.acctLinks button{color:#5935c8;font-weight:600;font-size:14px}
+.acctLinks button{padding:6px;border:none;background:none;min-height:32px}
+.juryCard .consent{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.juryCard .consent input{width:18px;height:18px;margin:0}
+.juryCard summary{cursor:pointer;font-size:14px;margin:10px 0}
+.acctPanel{width:min(100%,850px);min-width:0;margin:auto;padding:24px 12px 80px;color:#182144}
+.acctPanel article{background:white;border:1px solid #dadff0;border-radius:16px;padding:20px;margin:14px 0;line-height:1.55;overflow-wrap:anywhere}
+.acctPanel form{display:grid;gap:10px;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));margin:15px 0}
+.acctPanel button{margin:4px;white-space:normal}
+.acctScroll{overflow:auto;max-height:330px;margin:14px 0}
+.acctScroll table{width:100%;white-space:nowrap;text-align:left;font-size:13px}
+.acctScroll td,.acctScroll th{padding:10px;border-bottom:1px solid #edf0f6}
+#accountStatus:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:min(90%,490px);color:white;background:#231c44;border-radius:12px;padding:13px 20px;z-index:21}
