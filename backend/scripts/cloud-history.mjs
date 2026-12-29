@@ -17,6 +17,12 @@ export function validateRecord(r){
  return r
 }
 
+// Both the operator and AppSail use the Catalyst ZCQL prefix wildcard.
+export function partFilter(prefix){
+ if(!/^p1[a-f0-9]{32}$/.test(prefix))fail()
+ return "SnapshotKey LIKE '"+prefix+"*' LIMIT 41"
+}
+
 export function cloudHistory(storage,key,scope){
  if(!Buffer.isBuffer(key)||key.length!==32||!scope)fail()
  const derive=label=>Buffer.from(hkdfSync('sha256',key,scope,label,32))

@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {join} from 'node:path'
-import {cloudHistory} from './cloud-history.mjs'
+import {cloudHistory,partFilter} from './cloud-history.mjs'
 
 const require=createRequire(import.meta.url)
 const table='DDopsRecovery'
@@ -66,8 +66,7 @@ export async function connect(key){
    return ids
   },
   async parts(prefix){
-   if(!/^p1[a-f0-9]{32}$/.test(prefix))refuse()
-   const rows=await query('SnapshotKey,Payload',"WHERE SnapshotKey LIKE '"+prefix+"*' LIMIT 41")
+   const rows=await query('SnapshotKey,Payload','WHERE '+partFilter(prefix))
    return new Map(rows.map(r=>[r.SnapshotKey,r.Payload]))
   },
   async insert(rows){

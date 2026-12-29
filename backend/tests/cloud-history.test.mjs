@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
-import {cloudHistory} from '../scripts/cloud-history.mjs'
+import {cloudHistory,partFilter} from '../scripts/cloud-history.mjs'
+
+test('Both Catalyst readers select exactly one validated chunk prefix',()=>{
+ const prefix='p1'+randomBytes(16).toString('hex')
+ assert.equal(partFilter(prefix),"SnapshotKey LIKE '"+prefix+"*' LIMIT 41")
+ for(const invalid of [prefix+'*','p1','',prefix.slice(1)])assert.throws(()=>partFilter(invalid))
+})
 
 function fixture(){
  const rows=new Map(),key=randomBytes(32),id=randomBytes(16).toString('hex')

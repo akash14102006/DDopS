@@ -1,5 +1,5 @@
 import catalyst from 'zcatalyst-sdk-node'
-import {cloudHistory,settled} from './cloud-history.mjs'
+import {cloudHistory,partFilter,settled} from './cloud-history.mjs'
 import client from '../agents/client.cjs'
 
 const table='DDopsRecovery'
@@ -23,8 +23,7 @@ export function appStore(req,project,key){
    return rows.length?rows[0].Payload:null
   },
   async parts(prefix){
-   if(!/^p1[a-f0-9]{32}$/.test(prefix))refuse()
-   const rows=await query("SnapshotKey LIKE '"+prefix+"%'")
+   const rows=await query(partFilter(prefix))
    return new Map(rows.map(row=>[row.SnapshotKey,row.Payload]))
   },
   async insert(rows){await app.datastore().table(table).insertRows(rows)}
