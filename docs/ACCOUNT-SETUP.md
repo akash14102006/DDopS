@@ -78,9 +78,9 @@ For a shared Google project, check other clients before changing branding or rem
 | tenant | `local` |
 | expires | UTC epoch milliseconds within one hour of the command |
 
-* From **backend**, run `node scripts/bootstrap-admin.mjs --dry-run`. This opens the existing database read-only. Eligibility checks the designation, MFA enrollment, server key availability and current terms. A fresh factor is validated only on apply.
+* From **backend**, run `node scripts/bootstrap-admin.mjs --dry-run`. This opens the existing database read-only. Eligibility checks the designation, MFA enrollment, server key availability and current terms. Only an eligible designation prints a masked email, immutable account ID and workspace for owner confirmation. A fresh factor is validated only on apply.
 * After an eligible result, recheck the private designation. Run `node scripts/bootstrap-admin.mjs --apply`, type `GRANT` and have the account holder enter their own fresh code privately. Remove the approval. Check the protected bootstrap audit. The grant ends all prior sessions and invalidates pending links. Sign in again and check Operations with the new administrator. Check that a separate Viewer is still denied.
-* Hosted use requires a trusted operator channel, the pinned DDopS Development origin, AppSail runtime configuration, and an absolute durable `DB_FILE`. The web bundle excludes the command. This procedure is currently blocked on AppSail. Never expose a provisioning URL or place an approval in the deployment archive.
+* Hosted use requires a trusted operator channel, the pinned DDopS Development origin, AppSail runtime configuration, an absolute durable `DB_FILE` and a matching `DDOPS_WEB_STORE_ID`. The web bundle excludes the command. This procedure is currently blocked on AppSail. Never expose a provisioning URL or place an approval in the deployment archive.
 * The first grant stays sealed. With a working administrator use the handoff below. If access is lost, recover the existing administrator through the approved identity recovery process or a verified protected backup under owner review. Reconcile later revocations before reconnecting. Never delete the seal or roll back solely to reopen the grant.
 
 ### Transfer administration before leaving

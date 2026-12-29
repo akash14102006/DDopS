@@ -85,3 +85,18 @@ test('Two independent database connections grant once, reject conflicts and revo
  assert.notEqual(sql("SELECT actor FROM account_sessions").first().actor,winner.approval.target)
  assert.equal(sql("SELECT count(*) n FROM account_sessions").first().n,1)
 })
+
+test('Only an eligible dry run reveals the masked designation',t=>{
+ const {db,sql,viewer}=setup(t),{approval,options}=viewer()
+ const records=[]
+ const dry={...options,apply:false,preview:record=>records.push(record)}
+ sql("UPDATE accounts SET email='owner@example.invalid' WHERE id=?",approval.target).run()
+ assert.equal(provision(db,approval,{...dry,operator:'unknown'}),'denied')
+ assert.equal(records.length,0)
+ assert.equal(provision(db,approval,dry),'eligible')
+ assert.deepEqual(records,[{email:'o***@e***',accountId:approval.target,workspace:'local'}])
+ sql("UPDATE accounts SET verified=NULL WHERE id=?",approval.target).run()
+ assert.equal(provision(db,approval,dry),'ineligible')
+ assert.equal(records.length,1)
+ assert.equal(sql("SELECT role FROM accounts WHERE id=?",approval.target).first().role,'viewer')
+})

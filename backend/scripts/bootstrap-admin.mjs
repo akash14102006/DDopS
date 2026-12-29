@@ -22,7 +22,7 @@ export function runtime(env){
 }
 
 // Database host only. The approval file and database must be protected by host ACLs.
-export function provision(db,approval,{operator,environment,key,code,apply=false}){
+export function provision(db,approval,{operator,environment,key,code,apply=false,preview}){
  const {store,source,tenant,target,expires}=approval
  if(!idPattern.test(target)||!(source==='local'||(/^org-/.test(source)&&idPattern.test(source.replace(/^org-/,'u-'))))||
     !/^[a-z0-9-]{1,64}$/.test(tenant))throw Error('Invalid designation')
@@ -47,7 +47,13 @@ export function provision(db,approval,{operator,environment,key,code,apply=false
      (source!==tenant&&one('SELECT 1 FROM accounts WHERE scope=? AND id<>?',source,target)))return finish('ineligible')
   const otp=mfa(key)
   if(!otp)return finish('factor unavailable')
-  if(!apply)return 'eligible'
+  if(!apply){
+   if(preview){
+    const parts=/^([a-z0-9])[^@\s]*@([a-z0-9])[a-z0-9.-]*$/i.exec(a.email||'')
+    preview({email:parts?parts[1]+'***@'+parts[2]+'***':'[masked]',accountId:a.id,workspace:tenant})
+   }
+   return 'eligible'
+  }
   let step
   if(!/^\d{6}$/.test(code))return finish('factor denied')
   try{step=otp.step(a.id,a.mfa,code)}catch{return finish('factor denied')}
@@ -73,13 +79,14 @@ async function main(){
  if(process.platform!=='win32'&&((stat.mode&0o077)||stat.uid!==process.getuid()))throw Error()
  const approval=JSON.parse(readFileSync(file,'utf8'))
  if(approval.database!==path||!statSync(path).isFile())throw Error()
+ if(environment==='catalyst-in-development'&&(!env.DDOPS_WEB_STORE_ID||approval.store!==env.DDOPS_WEB_STORE_ID))throw Error()
  const apply=process.argv[2]==='--apply'
  const raw=new DatabaseSync(path,{readOnly:!apply})
  const db=wrapDB(raw,null,!apply)
  try{
   raw.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON')
   const options={operator,environment,key:env.DDOPS_MFA_KEY}
-  const result=provision(db,approval,options)
+  const result=provision(db,approval,{...options,preview:record=>console.log(JSON.stringify(record))})
   if(!apply)return result
   if(result!=='eligible')return provision(db,approval,{...options,apply:true})
   const prompt=createInterface({input:process.stdin,output:process.stdout})
