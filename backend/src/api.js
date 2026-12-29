@@ -31,8 +31,9 @@ async function api(request,env,local){
    headers:{'Content-Type':image?'image/webp':'application/json; charset=utf-8'}
   })
  }
- if(method==='GET'&&['/','/style.css','/app.js'].includes(path)){
-  const [data,mime]=path==='/'?[page,'text/html']:path==='/style.css'?[css,'text/css']:[client,'text/javascript']
+ const settingsPage=/^\/settings(?:\/(?:profile|security|sessions|privacy|activity|notifications|legal|administration|danger-zone))?\/?$/.test(path)
+ if(method==='GET'&&(settingsPage||['/','/style.css','/app.js'].includes(path))){
+  const [data,mime]=settingsPage||path==='/'?[page,'text/html']:path==='/style.css'?[css,'text/css']:[client,'text/javascript']
   return new Response(data,{headers:{'Content-Type':mime+'; charset=utf-8'}})
  }
  if(!['GET','POST'].includes(method))throw new Problem(405,'Method not supported.')

@@ -50,7 +50,7 @@ function notify(s,artwork){
 async function api(path,body,signal){
  const response=await fetch('/api/'+path,body===undefined?{signal}:{method:'POST',headers:{'Content-Type':'application/json','X-DDOps':'console'},body:JSON.stringify(body)})
  const obj=await response.json().catch(()=>({error:'The server could not return this page.'}))
- if(response.status===401&&me&&(location.hostname==='127.0.0.1'||location.protocol==='https:')){
+ if(response.status===401&&me&&(!path.startsWith('account/')||path==='account/me')&&(location.hostname==='127.0.0.1'||location.protocol==='https:')){
   stream?.close();liveEvents?.close()
   if(!window.signInPending){window.signInPending=true;location.reload()}
  }
@@ -578,7 +578,7 @@ async function start(){
  if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
  if(['#account','#legal','#google-error'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
- if(me.personalWorkspace)return accountPage('account')
+ if(me.personalWorkspace||location.pathname.startsWith('/settings'))return accountPage('account')
  if(privateDesk())view=5
  const signedAt=Number(sessionStorage.getItem('ddops-verified'))
  sessionStorage.removeItem('ddops-verified')

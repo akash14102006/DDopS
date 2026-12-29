@@ -1,13 +1,8 @@
+import {settings} from './settings/index.js'
 const accountAPI=(op,data)=>api('account/'+op,data)
 const acctButton=(op,label)=>'<button type="button" data-acct="'+op+'">'+esc(label)+'</button>'
 const acctField=(label,name,type='text',auto='off',optional=false)=>'<label>'+label+'<input name="'+name+'" type="'+type+'" autocomplete="'+auto+'" '+(optional?'':'required')+'></label>'
 const acctForm=(op,body,label)=>'<form data-account="'+op+'">'+body+'<button type="submit" class="primary">'+label+'</button></form>'
-const acctTime=t=>new Date(t).toLocaleString()
-function acctTable(rows){
- if(!rows?.length)return '<p>No records</p>'
- const cols=Object.keys(rows[0])
- return '<div class="acctScroll"><table><thead><tr>'+cols.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(k=>'<td>'+esc(r[k]==null?'—':['at','created','latest','oldest','expires'].includes(k)?acctTime(r[k]):String(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
-}
 async function accountPage(mode='login',token=''){
  const policy=await accountAPI('policy')
  document.body.classList.add('juryGate')
@@ -39,22 +34,7 @@ async function accountPage(mode='login',token=''){
   html='<div class="acctPanel">'+back+'<h1>Privacy & terms</h1><p>'+esc(policy.status)+' · '+esc(policy.version)+'</p><input id="findLaw" aria-label="Search policies" placeholder="Search policies">'+
   [policy,...policy.versions].map((v,i)=>'<h2>'+(i?'Previous version '+esc(v.version):'Current notices')+'</h2>'+Object.entries(v.documents).map(([k,x])=>'<article><h3>'+esc(k)+'</h3><p>'+esc(x)+'</p></article>').join('')).join('')+(policy.contact?'<p>'+esc(policy.contact)+'</p>':'')+'</div>'
  }else if(mode==='account'&&profile){
-  const p=profile
-  html='<div class="acctPanel">'+(p.personalWorkspace?'':back)+'<h1>Account & privacy</h1><p>'+esc(p.email)+' · '+esc(p.role)+'</p>'+
-   (p.personalWorkspace&&!p.invitations.length?'<p>Your account is verified. Ask the workspace administrator to invite this email for investigation access.</p>':'')+
-   p.invitations.map(i=>acctForm('join','<input type="hidden" name="scope" value="'+esc(i.scope)+'">','Join '+esc(i.scope)+' as '+esc(i.role))).join('')+
-   '<article><h2>Profile</h2>'+acctForm('profile','<label>Display name<input required maxlength="64" name="name" value="'+esc(p.name)+'"></label>','Save')+
-   (policy.mail&&!p.google?acctForm('change-email',email,'Confirm new email'):'')+'</article>'+
-   '<article><h2>Security</h2>'+(p.password?acctForm('password',acctField('Current password','current','password','current-password')+pass+(p.mfa?acctField('Authenticator code','code'):''),'Change password'):'Google sign-in')+
-   (p.mfa?'<p>Authenticator enabled</p>':policy.mfa&&p.password?choose('mfa','Set up authenticator'):'<p>Authenticator setup unavailable</p>')+
-   '<div id="enrollment"></div><h3>Sessions</h3>'+acctTable(p.sessions)+choose('logout-all','Sign out everywhere')+choose('logout','Sign out')+'</article>'+
-   '<article><h2>Privacy</h2><a href="/#legal" target="_blank" rel="noopener">Policies and processors</a><p>Optional product analytics · '+(p.consent?'On':'Off')+'</p>'+
-   (policy.analytics||p.consent?choose('consent',p.consent?'Withdraw consent':'Allow analytics'):'<p>PostHog is not configured.</p>')+
-   choose('export','Download personal data')+acctTable(p.choices.map(c=>({purpose:c.purpose,allowed:!!c.value,at:c.at,version:c.hash.slice(0,10)})))+
-   acctForm('request','<select name="kind" aria-label="Request type"><option>correction</option><option>grievance</option><option>vendor erasure</option></select><input name="note" maxlength="300" required placeholder="Describe your request without secrets">','Send request')+acctTable(p.requests)+'</article>'+
-   '<article><h2>Security activity</h2>'+acctTable(p.events)+'</article>'+
-   (p.role==='admin'?'<section id="accountOps">Loading operations…</section>':'')+
-   '<article><h2>Delete account</h2><p>Access ends immediately. Shared records and vendor copies require review. Type DELETE to confirm.</p>'+acctForm('delete',acctField('Confirmation','confirm'),'Request deletion')+'</article></div>'
+  return settings({api:accountAPI,icon,cube,download,profile,policy})
  }else{
   const [title,form]=forms[mode]||forms.login
   const primaryGoogle=mode==='login'&&policy.google&&!policy.mail
@@ -78,16 +58,7 @@ async function accountPage(mode='login',token=''){
    const data=await accountAPI(op,b)
    if(data.location)return location.assign(data.location)
    if(data.logout||op==='terms')return leave()
-   if(op==='login')return data.terms?leave():accountPage('terms')
-   if(op==='mfa'){
-    $('#enrollment').innerHTML='<p>Enter this key in your authenticator</p><code>'+esc(data.seed)+'</code>'+acctForm('confirm-mfa',acctField('Six-digit code','code'),'Enable MFA')
-    return
-   }
-   if(data.codes){
-    root.innerHTML='<section class="acctPanel"><h1>Save your recovery codes</h1><pre>'+esc(data.codes.join('\n'))+'</pre>'+back+'</section>'
-    return
-   }
-   if(op==='export')return download('ddops-account.json',JSON.stringify(data,null,2),'application/json')
+   if(op==='login')return data.terms?(location.pathname.startsWith('/settings')?location.reload():leave()):accountPage('terms')
    if(data.message){await accountPage('login');$('#accountStatus').textContent=data.message;return}
    await accountPage('account')
   }catch(e){status.textContent=e.message}
@@ -107,32 +78,9 @@ async function accountPage(mode='login',token=''){
   const op=button.dataset.acct
   if(op==='home'){e.preventDefault();return leave()}
   if(forms[op])return accountPage(op)
-  if(['resolve','remove'].includes(op)&&!confirm('Confirm this action for the selected record?'))return
-  perform(op,{value:!profile?.consent,actor:button.dataset.actor,id:button.dataset.id},button)
+  perform(op,{},button)
  }
- if($('#accountOps'))await loadOperations()
+
 }
-function leave(){sessionStorage.clear();location.replace('/');if(!location.hash)location.reload()}
-function accountRoute(){location.hash='account';location.reload()}
-async function loadOperations(){
- const node=$('#accountOps')
- if(!node)return
- try{
-  const r=await accountAPI('operations')
-  node.innerHTML='<article><h2>Team access</h2>'+acctForm('invite',acctField('Invite by email','email','email')+'<select name="role" aria-label="Role"><option>viewer</option><option>jury</option><option>operator</option><option>reviewer</option></select>','Invite')+
-   acctTable(r.team)+r.team.filter(x=>x.role!=='admin'&&x.state==='active').map(x=>'<button type="button" data-acct="remove" data-actor="'+esc(x.id)+'">Remove '+esc(x.name||x.id)+'</button>').join('')+'</article>'+
-   '<article><h2>Privacy requests</h2>'+acctTable(r.requests)+r.requests.filter(x=>x.status==='open').map(x=>'<button type="button" data-acct="resolve" data-id="'+esc(x.id)+'">'+(x.kind==='deletion'?'Erase profile':'Mark reviewed')+' · '+esc(x.id)+'</button>').join('')+'</article>'+
-   '<article><h2>Operations</h2><div id="jobStatus"></div></article><article><h2>Security audit</h2>'+acctTable(r.security)+'</article>'
-  function paint(data){
-   $('#jobStatus').innerHTML='<h3>Playbook ranking cache</h3>'+acctTable([data.cache])+acctButton('invalidate','Clear rankings')+'<p>Web process · '+data.memory_mb+' MB</p>'+'<p>Outbox worker · '+(data.worker.last?acctTime(data.worker.last):'Awaiting first cycle')+'</p>'+acctTable(data.jobs)+'<h3>Investigations</h3>'+acctTable(data.queue)+'<h3>Delivery failures</h3>'+acctTable(data.worker.breakers)+'<h3>Offline evaluation · signal detection and retrieval</h3>'+acctTable(data.evaluation)+'<h3>Consented events · last 7 days</h3><p>'+data.activity.daily+' active today · '+data.activity.weekly+' active this week. Accepted counts show ingestion responses.</p>'+acctTable(data.funnel)+'<p>PostHog deletion receipts pending · '+data.erasures.pending+'</p>'
-  }
-  paint(r)
-  async function update(){
-   if(!node.isConnected||!$('#jobStatus'))return
-   try{if(!document.hidden)paint(await accountAPI('operations'))}
-   catch{$('#jobStatus').textContent='Updates unavailable. Sign in again.';return}
-   setTimeout(update,10000)
-  }
-  setTimeout(update,10000)
- }catch(e){node.textContent=e.message}
-}
+function leave(){sessionStorage.clear();if(location.pathname==='/'&&!location.hash&&!location.search)location.reload();else location.replace('/')}
+function accountRoute(){location.assign('/settings/profile')}

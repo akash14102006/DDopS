@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import {TOTP} from 'otpauth'
+import {openDB} from '../scripts/sqlite.mjs'
+import {provision} from '../scripts/bootstrap-admin.mjs'
+import {join} from 'node:path'
+
+async function capture(p,root,slug,restricted=false){
+ await p.goto(root+'/settings/'+slug)
+ await p.locator('[data-settings-ready="'+slug+'"]').waitFor()
+ if(restricted){
+  await p.getByText('Administrator access required').waitFor()
+  assert.equal(await p.locator('#accountOps').count(),0)
+  assert.equal(await p.locator('#st-nav a[href$="administration"]').count(),0)
+ }else{
+  assert.equal(await p.locator('[aria-current=page]').getAttribute('href'),'/settings/'+slug)
+  if(slug==='administration')await p.locator('#accountOps').waitFor()
+ }
+ for(const [width,height] of [[1366,900],[820,1024],[390,844],[320,680]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>document.fonts.ready)
+  const overflow=await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('.st-block,.st-row,.st-shell form,.st-identity,.st-bar,button')].filter(el=>el.scrollWidth>el.clientWidth+1).map(x=>x.className||x.tagName))
+  assert.deepEqual(overflow,[],slug+' at '+width+'px '+overflow.join())
+  if(width!==320)await p.screenshot({path:'data/settings-shots/'+slug+(restricted?'-restricted':'')+'-'+width+'.png',animations:'disabled',fullPage:true})
+ }
+ console.log('PASS',slug,restricted?'restricted':'', 'desktop, tablet, mobile')
+}
+export async function viewerSettings(p,root,submit){
+ await p.getByText('Profile saved.').waitFor()
+ await p.reload()
+ await p.locator('[data-account=profile]').waitFor()
+ assert.equal(await p.inputValue('[name=name]'),'Settings Reviewer')
+ for(const slug of ['profile','security','sessions','privacy','activity','notifications','legal','administration','danger-zone']){
+  await capture(p,root,slug,slug==='administration')
+  if(slug==='profile'){
+   await p.click('#st-toggle')
+   await p.locator('[aria-current=page]').waitFor()
+   await p.click('#st-nav a[href$="security"]')
+   await p.waitForURL('**/settings/security')
+  }
+  if(slug==='security'){
+   await p.fill('[name=current]','incorrect')
+   await p.fill('[name=password]','incorrect password')
+   await p.click('[data-account=password] [type=submit]')
+   await p.getByText('Incorrect current password.').waitFor()
+  }
+  if(slug==='sessions')await p.getByText('Current device').waitFor()
+  if(slug==='privacy'){
+   const download=p.waitForEvent('download')
+   await p.click('[data-acct=export]')
+   assert.equal((await download).suggestedFilename(),'ddops-account.json')
+   await submit('request',{note:'Correct my display name'})
+   await p.getByText('Request submitted.').waitFor()
+  }
+  if(slug==='notifications'){
+   for(const text of ['Disable alerts','Enable alerts']){
+    await p.click('[data-acct=notifications]')
+    await p.getByText(text).waitFor()
+   }
+  }
+  if(slug==='danger-zone'){
+   await p.click('[data-acct=delete]')
+   await p.locator('#st-dialog[open]').waitFor()
+   assert.equal(await p.locator('[data-acct=cancel]').evaluate(x=>x===document.activeElement),true)
+   await p.screenshot({path:'data/settings-shots/delete-confirmation-320.png'})
+   await p.keyboard.press('Escape')
+   await p.locator('#st-dialog').waitFor({state:'hidden'})
+  }
+ }
+ await p.goto(root+'/settings/sessions')
+ await p.click('[data-acct="logout-all"]')
+ await submit('logout-all')
+}
+export async function adminSettings({p,root,submit,openLink,key,temp,password}){
+ const email='settings-admin@example.invalid'
+ await p.click('[data-acct="signup"]')
+ await p.check('[name=terms]')
+ await submit('signup',{email,password})
+ await openLink('verify')
+ await submit('verify',{password})
+ await submit('login',{email,password})
+ await p.locator('[data-account=profile]').waitFor()
+ await p.goto(root+'/settings/security')
+ await p.click('[data-acct=mfa]')
+ const otp=new TOTP({secret:await p.locator('#enrollment code').innerText()})
+ await submit('confirm-mfa',{code:otp.generate({timestamp:Date.now()-30000})})
+ const code=(await p.locator('.st-wrap pre').innerText()).split('\n')[0]
+ const db=openDB(join(temp,'data','ddops.db'))
+ try{
+  const {id:target,scope:source}=db.prepare('SELECT id,scope FROM accounts WHERE email=?').bind(email).first()
+  const store=db.prepare('SELECT id FROM bootstrap_store').bind().first().id
+  const approval={source,target,store,tenant:'local',operator:'owner',environment:'local',expires:Date.now()+60000}
+  assert.equal(provision(db,approval,{environment:'local',operator:'owner',key,code:otp.generate(),apply:true}),'ok')
+ }finally{db.close()}
+ await p.goto(root+'/settings/administration')
+ await p.click('[data-account=login] summary')
+ await submit('login',{email,password,code})
+ await p.locator('#accountOps').waitFor()
+ await capture(p,root,'administration')
+ await p.click('#accountOps summary')
+ await p.locator('[data-account=invite]').waitFor()
+ console.log('PASS isolated MFA, verified administrator and access controls')
+}

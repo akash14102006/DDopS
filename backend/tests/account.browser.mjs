@@ -1,4 +1,5 @@
 // Isolated TLS mail receiver. Never contacts a real mailbox or existing workspace.
+import {viewerSettings,adminSettings} from './settings.browser.mjs'
 import {SMTPServer} from 'smtp-server'
 import selfsigned from 'selfsigned'
 import {chromium} from 'playwright-core'
@@ -10,6 +11,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {setTimeout as wait} from 'node:timers/promises'
 import assert from 'node:assert/strict'
+const key=randomBytes(32).toString('base64')
 const store='.verify-'+randomBytes(8).toString('hex')
 const temp=mkdtempSync(join(tmpdir(),'ddops-identity-'))
 const pair=await selfsigned.generate([{name:'commonName',value:'localhost'}],{keySize:2048,extensions:[{name:'subjectAltName',altNames:[{type:2,value:'localhost'},{type:7,ip:'127.0.0.1'}]}]})
@@ -25,7 +27,7 @@ let browser,proc
 try{
  await new Promise(ok=>smtp.listen(18465,'127.0.0.1',ok))
  proc=spawn(process.execPath,[resolve('scripts/server.mjs')],{cwd:temp,windowsHide:true,env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,
-  PORT:18379,DDOPS_STORE:store,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
+  PORT:18379,DDOPS_MFA_KEY:key,DDOPS_STORE:store,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
  proc.stderr.on('data',d=>console.log(d.toString().slice(0,135)))
  for(let i=0;i<80;i++){if(await fetch(root+'/healthz').then(r=>r.ok).catch(()=>false))break;await wait(250)}
  assert.equal(proc.exitCode,null)
@@ -75,19 +77,24 @@ try{
  assert.equal(await p.locator('#accountOps').count(),0)
  assert.equal(await p.evaluate(async()=>(await fetch('/api/account/operations')).status),403)
  console.log('PASS isolated Viewer denied shared APIs before and after reload')
- await submit('profile',{name:'Browser test'})
- await p.click('[data-acct="logout-all"]')
+ await submit('profile',{name:'Settings Reviewer'})
+ await viewerSettings(p,root,submit)
  await p.click('[data-acct="forgot"]')
  await submit('forgot',{email})
  await openLink('reset')
  const next=randomBytes(20).toString('hex')
  await submit('reset',{password:next})
  await submit('login',{email,password:next})
+ await form('profile').waitFor()
+ await p.goto(root+'/settings/danger-zone')
+ await p.click('[data-acct=delete]')
  await form('delete').waitFor()
  await submit('delete',{confirm:'DELETE'})
  await form('login').waitFor()
  assert.equal(await p.evaluate(async()=>(await fetch('/api/me')).status),401)
  console.log('PASS isolated browser, SMTP TLS and revocation')
+ mail.length=0
+ await adminSettings({p,root,submit,openLink,key,temp,password})
 }finally{
  await browser?.close()
  if(proc&&proc.exitCode===null){proc.kill();await once(proc,'exit')}
