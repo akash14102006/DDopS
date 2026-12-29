@@ -27,6 +27,17 @@ function normalize(x){
  if(x.signal==='metric')event.result=x.result||'all'
  return event
 }
+// Authorization precedes the display limit. Other users' rows cannot consume this page.
+export function investigationHistory(db,{actor,role,scope,guest}){
+ if(scope!=='local'||!['admin','reviewer','jury'].includes(role))return []
+ return db.prepare(`SELECT r.id,r.actor,r.question,r.created,r.kind,r.state,r.target,
+  l.title,l.pinned,l.archived,l.project,l.locked FROM ai_runs r
+  LEFT JOIN chat_library l ON l.run=r.id AND l.actor=?
+  WHERE coalesce(l.removed,0)=0 AND
+   (r.actor=? OR (?=0 AND (r.kind='auto' OR ?='admin' OR (?='reviewer' AND r.state='awaiting_review'))))
+  ORDER BY coalesce(l.pinned,0) DESC,r.created DESC,r.id DESC LIMIT 300`)
+  .bind(actor,actor,guest?1:0,role,role).all().results
+}
 export function createBridge(DB,run,companion=localClient){
  const system=platform(run)
  const stmt=(q,...args)=>DB.prepare(q).bind(...args)
@@ -391,8 +402,7 @@ export function createBridge(DB,run,companion=localClient){
    }
    if(key==='investigations'){
     if(method==='POST')return reply({run_id:await enqueue(actor,body,'manual',1,null,null,env.ACCOUNT_SESSION)},202)
-    return reply(all(`SELECT r.id,r.actor,r.question,r.created,r.kind,r.state,r.target,l.title,l.pinned,l.archived,l.project,l.locked FROM ai_runs r
-     LEFT JOIN chat_library l ON l.run=r.id AND l.actor=? WHERE coalesce(l.removed,0)=0 ORDER BY coalesce(l.pinned,0) DESC,r.created DESC LIMIT 300`,actor).filter(r=>allowed(r,c)))
+    return reply(investigationHistory(DB,c))
    }
    if(method==='GET'&&/^incidents\/[a-f0-9]{32}$/.test(key)){
     const trace=key.split('/')[1]
