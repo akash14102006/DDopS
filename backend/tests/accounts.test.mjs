@@ -167,3 +167,18 @@ test('A fresh session grants admin reads only to the designated MFA account',asy
  assert.equal(sql('SELECT count(*) n FROM team_invites').first().n,0)
  assert.equal(sql("SELECT count(*) n FROM accounts WHERE role='admin'").first().n,1)
 })
+
+test('Sign-in notifications respect the account preference, cooldown and withdrawal',async t=>{
+ const {enroll,user,call,db}=await harness(t)
+ await enroll()
+ const count=()=>db.prepare("SELECT count(*) n FROM jobs WHERE kind='login' AND state='queued'").bind().first().n
+ assert.equal((await call('me')).loginEmail,false)
+ await call('notifications',{value:true})
+ assert.equal((await call('me')).loginEmail,true)
+ await call('login',user)
+ await call('login',user)
+ assert.equal(count(),1)
+ await call('notifications',{value:false})
+ assert.equal(count(),0)
+ assert.equal((await call('me')).loginEmail,false)
+})

@@ -38,6 +38,8 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   run('DELETE FROM account_sessions WHERE digest=?',prior)
   run('INSERT INTO account_sessions VALUES(?,?,?,?,?)',digest(token),a.id,now,now+day/3,a.revision)
   res.setHeader('Set-Cookie',cookie+'='+token+'; HttpOnly; Path=/; SameSite=Strict; Max-Age=28800'+secure)
+  if(box.mail&&one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id)&&
+    !one("SELECT 1 FROM jobs WHERE actor=? AND kind='login' AND created>?",a.id,Date.now()-minute))box.send(a,'login')
   audit(a,'login')
   box.capture(a.id,'login_success')
  }
@@ -118,7 +120,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     }
     check(a,'Sign in again.',401)
     if(op==='me'){
-     const profile={personalWorkspace:a.scope.startsWith('org-'),name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
+     const profile={loginEmail:!!one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id),personalWorkspace:a.scope.startsWith('org-'),name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
       sessions:all('SELECT created,expires,digest=? AS current FROM account_sessions WHERE actor=? AND expires>? ORDER BY created DESC',hash,a.id,Date.now()),
       choices:all('SELECT purpose,value,hash,at FROM choices WHERE actor=? ORDER BY at DESC LIMIT 50',a.id),
       requests:all('SELECT id,kind,status,created FROM privacy WHERE actor=? ORDER BY created DESC LIMIT 50',a.id),
@@ -235,6 +237,10 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     if(op==='profile'){
      check(typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=64&&!/[<>]/.test(b.name),'Enter a display name.',422)
      run('UPDATE accounts SET name=? WHERE id=?',b.name.trim(),a.id)
+    }else if(op==='notifications'){
+     check(typeof b.value==='boolean'&&(!b.value||box.mail),'Email delivery is unavailable. Contact your administrator.',409)
+     run('INSERT INTO account_notifications(actor,login_email) VALUES(?,?) ON CONFLICT(actor) DO UPDATE SET login_email=excluded.login_email',a.id,+b.value)
+     if(!b.value)run("UPDATE jobs SET state='cancelled',ref=NULL WHERE actor=? AND kind='login' AND state IN ('queued','retry')",a.id)
     }else if(op==='consent'){
      check(typeof b.value==='boolean'&&(!b.value||box.analytics))
      if(!!a.analytics!==b.value){
@@ -283,6 +289,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       check(b.confirm==='DELETE','Type DELETE to confirm.',422)
       check(a.role!=='admin'||one("SELECT 1 FROM accounts WHERE scope=? AND id<>? AND role='admin' AND state='active'",a.scope,a.id),'Transfer administrator access first.',409)
       revoke(a.id);box.withdraw(a)
+      run('DELETE FROM account_notifications WHERE actor=?',a.id)
       run("UPDATE accounts SET state='closing',analytics=0,password=NULL,pending_mfa=NULL,mfa=NULL WHERE id=?",a.id)
       run('DELETE FROM recovery WHERE actor=?',a.id)
       run('DELETE FROM account_links WHERE actor=?',a.id)

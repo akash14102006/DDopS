@@ -3,7 +3,7 @@ import nodemailer from 'nodemailer'
 import {randomBytes,randomUUID,createHash} from 'node:crypto'
 export const digest=s=>createHash('sha256').update(s).digest('hex')
 export const secret=()=>randomBytes(32).toString('base64url')
-const mailTitles={verify:'Verify your email',reset:'Reset your password',email:'Confirm your new email',changed:'Your account security changed',deletion:'Your account deletion request',invite:'Join a DDopS workspace'}
+const mailTitles={login:'New sign-in to your account',verify:'Verify your email',reset:'Reset your password',email:'Confirm your new email',changed:'Your account security changed',deletion:'Your account deletion request',invite:'Join a DDopS workspace'}
 const catalog=new Set(['signup_completed','login_success','email_verified','reset_completed','investigation_started','investigation_completed','investigation_failed','agent_run_started','agent_run_completed','tool_call_outcome','report_generated','feature_used'])
 const minute=60000
 export function outbox({one,all,run,tx,origin,env,transport}){
@@ -94,6 +94,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
      if(!response.ok)throw Object.assign(Error(),{retry:response.status===429||response.status>=500,seconds:Number(response.headers.get('Retry-After'))})
      run('UPDATE product_events SET accepted=? WHERE id=?',Date.now(),j.id)
     }else{
+     if(j.kind==='login'&&(a.email!==j.ref||!one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id)))return finish('cancelled')
      if(j.kind==='invite'&&!one("SELECT 1 FROM team_invites WHERE email=? AND issuer=? AND scope=? AND expires>?",j.ref,j.actor,j.scope,Date.now()))return finish('cancelled')
      if(j.kind==='reset'&&(!a.password||a.email!==j.ref)||j.kind==='verify'&&a.state!=='pending')return finish('cancelled')
      if(!mail||!mailTitles[j.kind])return finish('dead','mail unavailable')
