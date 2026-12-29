@@ -63,6 +63,13 @@ try{
  await submit('login',{email,password})
  await form('profile').waitFor()
  await p.getByText('Your account is verified.',{exact:false}).waitFor()
+ const profile=await p.evaluate(async()=>await (await fetch('/api/me')).json())
+ assert.equal(profile.role,'viewer')
+ assert.equal(profile.personalWorkspace,true)
+ const denied=await p.evaluate(()=>Promise.all(['/api/ops/overview','/api/ops/investigations/logs','/api/observer/summary',
+   '/api/ops/llm/live','/api/account/operations','/mcp','/graph/'].map(async path=>(await fetch(path)).status)))
+ assert.deepEqual(denied,Array(7).fill(403))
+ console.log('PASS isolated Viewer denied shared APIs')
  await submit('profile',{name:'Browser test'})
  await p.click('[data-acct="logout-all"]')
  await p.click('[data-acct="forgot"]')

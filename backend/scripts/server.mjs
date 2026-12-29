@@ -145,6 +145,11 @@ const server=http.createServer(async(req,res)=>{
    identity.logout(sessionKey)
    sessions.delete(hash(sid||''));res.writeHead(catalyst?200:204,{'Content-Type':'application/json','Set-Cookie':cookie+'=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'+(prod?'; Secure':'')}).end(catalyst?JSON.stringify({signedIn:false}):undefined);return
   }
+  if(who?.account&&who.scope.startsWith('org-')&&url.pathname!=='/api/me'&&
+     (url.pathname.startsWith('/api/')||url.pathname==='/mcp'||url.pathname.startsWith('/graph'))){
+   res.writeHead(403,{'Content-Type':'application/json'}).end('{"error":"Accept a team invitation to access this workspace."}')
+   return
+  }
   const headers=new Headers(req.headers)
   headers.delete('oai-authenticated-user-id')
   const abort=new AbortController()
