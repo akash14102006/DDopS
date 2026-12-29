@@ -19,3 +19,35 @@ test('Blocked SMTP pauses email signups and keeps provider errors private',async
  assert.equal(box.mailState,'ready')
  assert.equal(box.mail,true)
 })
+
+test('A blocked sender checks authentication once per cooldown without sending mail',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000})
+ let checks=0
+ const transport={async verify(){
+  if(++checks<=2)throw Object.assign(Error('private diagnostic'),{responseCode:525})
+  return true
+ }}
+ const box=outbox({env:{SMTP_HOST:'smtp-relay.brevo.com'},transport,one:()=>null,run:()=>{},tx:f=>f()})
+ await Promise.all([box.verifyMail(),box.verifyMail()])
+ assert.deepEqual(box.health().lastBlock,{at:1000,code:525,state:'ip_blocked'})
+ t.mock.timers.tick(30*60000-1)
+ await box.work()
+ assert.equal(checks,1)
+ t.mock.timers.tick(1)
+ await Promise.all([box.work(),box.work()])
+ assert.equal(checks,2)
+ t.mock.timers.tick(60*60000)
+ await box.work()
+ assert.equal(box.mail,true)
+ assert.equal(checks,3)
+ assert.equal(box.health().nextCheck,null)
+ assert.equal(box.health().lastBlock.code,525)
+})
+
+test('Credential rejection does not schedule repeated authentication attempts',async()=>{
+ const transport={async verify(){throw Object.assign(Error(),{code:'EAUTH',responseCode:535})}}
+ const box=outbox({env:{SMTP_HOST:'smtp-relay.brevo.com'},transport})
+ await box.verifyMail()
+ assert.equal(box.mailState,'authentication_failed')
+ assert.equal(box.health().nextCheck,null)
+})

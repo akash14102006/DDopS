@@ -17,10 +17,22 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   if(e.responseCode===525&&env.SMTP_HOST==='smtp-relay.brevo.com')return 'ip_blocked'
   return e.code==='EAUTH'?'authentication_failed':'unavailable'
  }
- async function verifyMail(){
+ let check,lastCheck=null,lastBlock=null,nextCheck=null,blocks=0
+ function record(state,error){
+  mailState=state
+  lastCheck={at:Date.now(),state,code:Number.isInteger(error?.responseCode)?error.responseCode:null}
+  nextCheck=null
+  if(state==='ip_blocked'){
+   lastBlock=lastCheck
+   nextCheck=lastCheck.at+minute*Math.min(360,30*2**Math.min(4,blocks++))
+  }else if(state==='ready')blocks=0
+ }
+ function verifyMail(){
   if(!mail)return
-  try{mailState=await mail.verify()?'ready':'unavailable'}
-  catch(e){mailState=mailFailure(e)}
+  if(!check)check=Promise.resolve().then(()=>mail.verify())
+   .then(ok=>record(ok?'ready':'unavailable'),e=>record(mailFailure(e),e))
+   .finally(()=>{check=null})
+  return check
  }
  const analytics=env.DDOPS_ANALYTICS_APPROVED==='1'&&['https://us.i.posthog.com','https://eu.i.posthog.com'].includes(env.POSTHOG_HOST)&&!!env.POSTHOG_PROJECT_TOKEN
  function add(a,kind,ref,id=randomUUID()){
@@ -31,6 +43,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
  function send(a,kind,to=a.email){
   if(!mail)return
   if(['verify','reset','email'].includes(kind)){
+   if(one("SELECT 1 FROM jobs WHERE actor=? AND kind=? AND state='running'",a.id,kind))return
    run('DELETE FROM account_links WHERE actor=? AND purpose=?',a.id,kind)
    run("UPDATE jobs SET state='cancelled',ref=NULL WHERE actor=? AND kind=? AND state IN ('queued','retry')",a.id,kind)
   }
@@ -49,8 +62,10 @@ export function outbox({one,all,run,tx,origin,env,transport}){
  function claim(){
   const now=Date.now()
   run("UPDATE jobs SET state=CASE WHEN kind='analytics' AND attempt<4 THEN 'retry' ELSE 'dead' END,reason='lease expired',lease=NULL WHERE state='running' AND expires<?",now)
-  const j=all("SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=? ORDER BY kind='analytics',due LIMIT 100",now)
-   .find(job=>(job.kind==='analytics'||available())&&(circuit.get(job.kind==='analytics'?'analytics':'mail')?.until||0)<=now)
+  const enabled=type=>Number((circuit.get(type)?.until||0)<=now)
+  const j=one(`SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?
+   AND CASE WHEN kind='analytics' THEN ? ELSE ? END ORDER BY kind='analytics',due LIMIT 1`,
+   now,enabled('analytics'),available()?enabled('mail'):0)
   if(!j)return
   j.lease=secret()
   run("UPDATE jobs SET state='running',lease=?,attempt=attempt+1,expires=? WHERE id=?",j.lease,now+minute,j.id)
@@ -61,6 +76,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   working=true
   try{
    last=Date.now()
+   if(nextCheck!==null&&last>=nextCheck)await verifyMail()
    const j=tx(claim)
    if(!j)return
    const type=j.kind==='analytics'?'analytics':'mail'
@@ -96,7 +112,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
     finish('accepted')
     circuit.delete(type)
    }catch(e){
-    if(type==='mail'&&e.code==='EAUTH')mailState=mailFailure(e)
+    if(type==='mail'&&(e.code==='EAUTH'||e.responseCode===525))record(mailFailure(e),e)
     const transient=type==='analytics'?e.retry!==false:e.responseCode>=400&&e.responseCode<500||['EDNS','ECONNECTION'].includes(e.code)
     const failures=(circuit.get(type)?.failures||0)+1
     circuit.set(type,{failures,until:failures>=3?Date.now()+minute:0})
@@ -104,5 +120,5 @@ export function outbox({one,all,run,tx,origin,env,transport}){
    }
   }finally{working=false}
  }
- return {get mail(){return available()},get mailState(){return mailState},verifyMail,analytics,send,capture,withdraw,work,health:()=>({last,working,breakers:[...circuit].map(([name,v])=>({name,...v}))})}
+ return {get mail(){return available()},get mailState(){return mailState},verifyMail,analytics,send,capture,withdraw,work,health:()=>({last,working,lastCheck,lastBlock,nextCheck,breakers:[...circuit].map(([name,v])=>({name,...v}))})}
 }
