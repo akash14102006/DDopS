@@ -5,7 +5,7 @@ import {authorized,scope as graphScope} from './signals.mjs'
 import http from 'node:http'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {Readable} from 'node:stream'
-import {randomBytes,createHash} from 'node:crypto'
+import {randomBytes,createHash,timingSafeEqual} from 'node:crypto'
 import {openDB} from './sqlite.mjs'
 import {serve,fedView} from '../dist/server/index.js'
 const preview=process.argv.includes('--preview')
@@ -107,6 +107,25 @@ const server=http.createServer(async(req,res)=>{
   if(!trustedHost)return res.writeHead(403).end()
   if(url.pathname==='/api/session/methods')return res.writeHead(200,{'Content-Type':'application/json'}).end('{"jury":false}')
   const auth=req.headers.authorization?.replace(/^Bearer /,'')
+  if(url.pathname==='/internal/run-access'){
+   const access=catalyst&&process.env.DDOPS_SERVICE_KEY
+   const run=req.headers['x-ddops-run']
+   if(!access||access.length<40||req.method!=='POST'||!/^Bearer /.test(req.headers.authorization||'')||
+      !timingSafeEqual(Buffer.from(hash(auth)),Buffer.from(hash(access)))||!/^([a-f0-9]{32})$/.test(run||'')){
+    res.writeHead(403).end()
+    return
+   }
+   const now=Date.now()
+   const permitted=DB.prepare(`SELECT j.actor FROM ai_runs j
+     LEFT JOIN run_access g ON g.run=j.id
+     LEFT JOIN account_sessions s ON s.digest=g.session AND s.actor=j.actor
+     LEFT JOIN accounts a ON a.id=j.actor AND a.revision=s.revision
+     WHERE j.id=? AND j.state NOT IN ('cancelled','failed') AND
+      (j.actor='system' OR (s.expires>? AND g.deadline>? AND a.state='active' AND a.scope='local'
+       AND a.role IN ('admin','reviewer','jury')))`).bind(run,now,now).first()
+   res.writeHead(permitted?200:403,{'Content-Type':'application/json'}).end(JSON.stringify({allowed:!!permitted}))
+   return
+  }
   const sid=req.headers.cookie?.split('; ').find(p=>p.startsWith(cookie+'='))?.slice(cookie.length+1)
   const sessionKey=hash(sid||'')
   if(url.pathname.startsWith('/api/account/'))return await identity.handle(req,res,url,sessionKey)

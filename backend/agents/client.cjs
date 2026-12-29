@@ -12,13 +12,11 @@ function pathFor(id) {
   return "/runs/" + id;
 }
 async function call(path, body, stream = false, signal) {
-  const secret = (await readFile(join(home, "backend.key"), "utf8")).trim();
-  const gateway = hosted ? await readFile(join(home,"gateway.key"),"utf8").catch(e=>{
-    if(e.code!=="ENOENT")throw e;
-  }) : null;
+  const secret = hosted ? process.env.DDOPS_SERVICE_KEY : (await readFile(join(home, "backend.key"), "utf8")).trim();
+  if (!secret || secret.length < 32) throw Error("Worker credential unavailable");
   const response = await fetch(origin + path, {
     method: body ? "POST" : "GET",
-    headers: { ...(gateway ? {"X-DDops-Gateway":gateway.trim()} : {}), Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
     redirect: "error",
     signal: signal || AbortSignal.timeout(stream ? 165000 : 25000),

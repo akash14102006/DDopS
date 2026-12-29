@@ -10,7 +10,7 @@ if not os.environ.get("X_ZOHO_CATALYST_LISTEN_PORT"):
 os.environ.update(DDOPS_HOME=str(root / "state"), DDOPS_BRIDGE="1",
                   DDOPS_SERVICE="ddops-website", DDOPS_DEEP="0",
                   DDOPS_MODEL="", FEDEX_ENABLED="false")
-if not (root / "state/backend.key").is_file():
+if len(os.environ.get("DDOPS_SERVICE_KEY","")) < 40:
     raise RuntimeError("Service credential required")
 
 import uvicorn

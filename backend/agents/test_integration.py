@@ -14,6 +14,19 @@ def item(kind,**kwargs):
     return dict(service='isolated',signal=kind,id=uuid.uuid4().hex,observed_at=t.isoformat(),**kwargs)
 
 class Gates(unittest.TestCase):
+    def test_hosted_worker_requires_positive_grant(self):
+        from unittest.mock import patch
+        import httpx
+        with patch.dict(os.environ, X_ZOHO_CATALYST_LISTEN_PORT="8080"), patch("httpx.post") as post:
+            run = uuid.uuid4().hex
+            post.return_value = httpx.Response(403, json={"allowed": True})
+            self.assertFalse(server.authorized_run(run))
+            post.return_value = httpx.Response(200, json={"allowed": True})
+            self.assertTrue(server.authorized_run(run))
+            self.assertEqual(post.call_args.kwargs["headers"]["X-DDops-Run"], run)
+            post.side_effect = httpx.ConnectTimeout("No service")
+            self.assertFalse(server.authorized_run(run))
+
     def test_app_sail_chunked_posts(self):
         from unittest.mock import patch
         headers = {"Authorization": "Bearer " + server.token, "Content-Type": "application/json"}

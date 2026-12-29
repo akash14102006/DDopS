@@ -32,10 +32,10 @@ for flag in (
 base = Path(os.environ.get("DDOPS_HOME", Path(__file__).parent / ".runtime")).resolve()
 base.mkdir(mode=0o700, parents=True, exist_ok=True)
 key = base / "backend.key"
-if not key.exists():
+if not os.getenv("X_ZOHO_CATALYST_LISTEN_PORT") and not key.exists():
     with os.fdopen(os.open(key, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as f:
         f.write(secrets.token_urlsafe(40))
-token = key.read_text().strip()
+token = os.environ["DDOPS_SERVICE_KEY"] if os.getenv("X_ZOHO_CATALYST_LISTEN_PORT") else key.read_text().strip()
 if len(token) < 32:
     raise RuntimeError("Invalid backend key")
 service = os.getenv("DDOPS_SERVICE", "ddops-website")
@@ -126,6 +126,16 @@ def load(run):
 
 
 def authorized_run(run):
+    if os.getenv("X_ZOHO_CATALYST_LISTEN_PORT"):
+        import httpx
+        try:
+            response = httpx.post(
+                "https://ddops-50049432039.development.catalystappsail.in/internal/run-access",
+                headers={"Authorization": "Bearer " + token, "X-DDops-Run": run},
+                timeout=6, follow_redirects=False, trust_env=False)
+            return response.status_code == 200 and response.json().get("allowed") is True
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return False
     path=os.getenv("DDOPS_AUTH_DB")
     if not path:
         return True
