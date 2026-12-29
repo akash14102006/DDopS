@@ -58,9 +58,30 @@ For a shared Google project, check other clients before changing branding or rem
 ## 4 · Workspace access
 
 1. Sign in with the verified password account. Open [Account](http://127.0.0.1:8787/#account), accept current terms and enroll an authenticator. Save recovery codes privately.
-2. The authorized machine owner runs `node scripts/bootstrap-admin.mjs` from **backend** in an interactive terminal. Check the target email, use a fresh code and type `GRANT` only to approve the first administrator. The command invalidates previous sessions.
+2. The authorized database host operator follows the [first grant procedure](#first-grant) below. Cloud project ownership gives no DDopS role.
 3. Sign in with the next code. Invite verified teammates by email with the least privilege required. Each signs in, accepts the invitation and signs in again. New accounts start in isolated viewer workspaces.
 4. Check the team list and audit events. Use a disposable test account to check revocation. No shared password or default administrator exists.
+
+### First grant
+
+* Use a private terminal on the **actual database host** after migration 0008 and a tested backup. Confirm that no previous administrator or prior grant exists, including historical records from before retention. If uncertain, stop and recover ownership. Never rehearse on a copy and promote the copy.
+* Verify the intended account ID, its original personal scope, and the exact destination with the owner independently. The only shared workspace in this installation is `local`. The command accepts a Viewer in that workspace or a single-member personal workspace explicitly approved for enrollment. A new sign-in grants no access.
+* The database host administrator controls write access to the database, the operator login and its private home directory. Place a short-lived JSON approval in `~/.ddops/bootstrap-approval.json` outside Git. Only the operator may read or modify it. On Windows restrict NTFS permissions. On Unix use mode 0600. Never put credentials in this file.
+
+| JSON field | Required value |
+| --- | --- |
+| operator | Exact OS username on the database host |
+| environment | `local` or `catalyst-in-development` |
+| database | Canonical absolute path of the running service's SQLite file |
+| store | Installation ID from `SELECT id FROM bootstrap_store` on that database |
+| source, target | Exact current account scope and immutable user ID |
+| tenant | `local` |
+| expires | UTC epoch milliseconds within one hour of the command |
+
+* From **backend**, run `node scripts/bootstrap-admin.mjs --dry-run`. This opens the existing database read-only. Eligibility checks the designation, MFA enrollment, server key availability and current terms. A fresh factor is validated only on apply.
+* After an eligible result, recheck the private designation. Run `node scripts/bootstrap-admin.mjs --apply`, type `GRANT` and have the account holder enter their own fresh code privately. Remove the approval. Check the protected bootstrap audit. The grant ends all prior sessions and invalidates pending links. Sign in again and check Operations with the new administrator. Check that a separate Viewer is still denied.
+* Hosted use requires a trusted operator channel, the pinned DDopS Development origin, AppSail runtime configuration, and an absolute durable `DB_FILE`. The web bundle excludes the command. This procedure is currently blocked on AppSail. Never expose a provisioning URL or place an approval in the deployment archive.
+* The first grant stays sealed. With a working administrator use the handoff below. If access is lost, recover the existing administrator through the approved identity recovery process or a verified protected backup under owner review. Reconcile later revocations before reconnecting. Never delete the seal or roll back solely to reopen the grant.
 
 ### Transfer administration before leaving
 

@@ -69,7 +69,12 @@ try{
  const denied=await p.evaluate(()=>Promise.all(['/api/ops/overview','/api/ops/investigations/logs','/api/observer/summary',
    '/api/ops/llm/live','/api/account/operations','/mcp','/graph/'].map(async path=>(await fetch(path)).status)))
  assert.deepEqual(denied,Array(7).fill(403))
- console.log('PASS isolated Viewer denied shared APIs')
+ assert.equal(await p.locator('#accountOps').count(),0)
+ await p.reload()
+ await form('profile').waitFor()
+ assert.equal(await p.locator('#accountOps').count(),0)
+ assert.equal(await p.evaluate(async()=>(await fetch('/api/account/operations')).status),403)
+ console.log('PASS isolated Viewer denied shared APIs before and after reload')
  await submit('profile',{name:'Browser test'})
  await p.click('[data-acct="logout-all"]')
  await p.click('[data-acct="forgot"]')

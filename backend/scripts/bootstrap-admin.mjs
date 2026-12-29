@@ -1,28 +1,107 @@
+import {Writable} from 'node:stream'
+import {wrapDB} from './sqlite.mjs'
 import {queueErasure} from './erasure.mjs'
-import {openDB} from './sqlite.mjs'
 import {policies} from './policies.mjs'
 import {randomUUID} from 'node:crypto'
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync,realpathSync,statSync} from 'node:fs'
+import {userInfo,homedir} from 'node:os'
+import {resolve,isAbsolute} from 'node:path'
 import {createInterface} from 'node:readline/promises'
 import {mfa} from './credentials.mjs'
-if(!process.stdin.isTTY||process.env.NODE_ENV==='production')throw Error('Local interactive setup only.')
-try{process.loadEnvFile('.env')}catch(e){if(e.code!=='ENOENT')throw e}
-const db=openDB('data/ddops.db')
-const prompt=createInterface({input:process.stdin,output:process.stdout})
-try{
- const email=(await prompt.question('Verified account email: ')).trim().toLowerCase()
- const code=(await prompt.question('Current authenticator code: ')).trim()
- const approval=await prompt.question('Grant this account control of the local workspace? Type GRANT: ')
- if(approval!=='GRANT')throw Error('Cancelled')
- db.transaction(()=>{
-  const sql=(q,...p)=>db.prepare(q).bind(...p)
-  if(sql("SELECT id FROM accounts WHERE scope='local' AND role='admin'").first())throw Error('Local administrator already exists.')
-  const a=sql("SELECT * FROM accounts WHERE email=? AND verified IS NOT NULL AND state='active' AND role='viewer' AND mfa IS NOT NULL",email).first()
-  const step=a&&mfa(process.env.DDOPS_MFA_KEY)?.step(a.id,a.mfa,code)
-  if(!step||step<=a.last_step||!sql("SELECT 1 FROM choices WHERE actor=? AND purpose='terms' AND hash=?",a.id,policies.hash).first())throw Error('Verify email, accept terms and enroll MFA first. Use a fresh code.')
-  queueErasure((...p)=>sql(...p).run(),a.id)
-  sql("UPDATE accounts SET scope='local',role='admin',analytics=0,subject=?,revision=revision+1,last_step=? WHERE id=?",randomUUID(),step,a.id).run()
-  sql('DELETE FROM account_sessions WHERE actor=?',a.id).run()
-  sql("INSERT INTO security_events(at,actor,scope,action,result,request_id) VALUES(?,?,'local','bootstrap','ok',?)",Date.now(),a.id,randomUUID()).run()
+
+const idPattern=/^u-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
+const hosted='https://ddops-50049432039.development.catalystappsail.in'
+
+export function runtime(env){
+ if(env.NODE_ENV==='production'&&env.DDOPS_CATALYST==='1'&&env.X_ZOHO_CATALYST_LISTEN_PORT&&
+    env.ORIGIN===hosted&&isAbsolute(env.DB_FILE||''))return 'catalyst-in-development'
+ if(!env.DDOPS_CATALYST&&!env.X_ZOHO_CATALYST_LISTEN_PORT&&env.NODE_ENV!=='production'&&
+    (!env.ORIGIN||/^http:\/\/127\.0\.0\.1:\d+$/.test(env.ORIGIN)))return 'local'
+ throw Error('Unrecognized target')
+}
+
+// Database host only. The approval file and database must be protected by host ACLs.
+export function provision(db,approval,{operator,environment,key,code,apply=false}){
+ const {store,source,tenant,target,expires}=approval
+ if(!idPattern.test(target)||!(source==='local'||(/^org-/.test(source)&&idPattern.test(source.replace(/^org-/,'u-'))))||
+    !/^[a-z0-9-]{1,64}$/.test(tenant))throw Error('Invalid designation')
+ const sql=(q,...p)=>db.prepare(q).bind(...p)
+ const one=(...p)=>sql(...p).first(),run=(...p)=>sql(...p).run()
+ return db.transaction(()=>{
+  const at=Date.now(),request=randomUUID()
+  function finish(result){
+   if(apply){
+    run('INSERT INTO bootstrap_audit VALUES(?,?,?,?,?,?,?,?)',request,at,operator,environment,target,source,tenant,result)
+    run("INSERT INTO security_events(at,actor,scope,action,result,request_id) VALUES(?,?,?,'bootstrap',?,?)",at,target,'local',result,request)
+   }
+   return result
+  }
+  if(!operator||operator!==approval.operator||!['local','catalyst-in-development'].includes(environment)||
+     environment!==approval.environment||tenant!=='local'||!Number.isSafeInteger(expires)||
+     expires<=at||expires>at+3600000||!one('SELECT 1 FROM bootstrap_store WHERE id=?',store))return finish('denied')
+  if(one('SELECT 1 FROM admin_bootstrap WHERE scope=?',tenant)||
+     one("SELECT 1 FROM accounts WHERE scope=? AND role='admin'",tenant))return finish('sealed')
+  const a=one("SELECT * FROM accounts WHERE id=? AND scope=? AND role='viewer' AND state='active' AND verified IS NOT NULL",target,source)
+  if(!a?.mfa||!a.password||!one("SELECT 1 FROM choices WHERE actor=? AND purpose='terms' AND value=1 AND hash=?",target,policies.hash)||
+     (source!==tenant&&one('SELECT 1 FROM accounts WHERE scope=? AND id<>?',source,target)))return finish('ineligible')
+  const otp=mfa(key)
+  if(!otp)return finish('factor unavailable')
+  if(!apply)return 'eligible'
+  let step
+  if(!/^\d{6}$/.test(code))return finish('factor denied')
+  try{step=otp.step(a.id,a.mfa,code)}catch{return finish('factor denied')}
+  if(!step||step<=a.last_step)return finish('factor denied')
+  queueErasure(run,target)
+  const change=run("UPDATE accounts SET scope=?,role='admin',pending_mfa=NULL,analytics=0,subject=?,revision=revision+1,last_step=? WHERE id=? AND scope=? AND role='viewer'",tenant,randomUUID(),step,target,source)
+  if(change.meta.changes!==1||!one('SELECT 1 FROM admin_bootstrap WHERE scope=? AND actor=?',tenant,target))throw Error('Grant rolled back')
+  run('DELETE FROM account_sessions WHERE actor=?',target)
+  run('DELETE FROM account_links WHERE actor=?',target)
+  run("UPDATE jobs SET state='cancelled',ref=NULL WHERE actor=? AND kind IN ('reset','email','verify') AND state IN ('queued','retry')",target)
+  return finish('ok')
  })
- console.log('First administrator enrolled. Sign in with the next code.')
-}finally{prompt.close();db.close()}
+}
+
+async function main(){
+ if(!process.stdin.isTTY||!process.stdout.isTTY||process.argv.length>3||
+    !['--apply','--dry-run'].includes(process.argv[2]||'--dry-run'))throw Error()
+ try{process.loadEnvFile('.env')}catch(e){if(e.code!=='ENOENT')throw e}
+ const env=process.env,environment=runtime(env),operator=userInfo().username
+ const path=realpathSync(env.DB_FILE||'data/ddops.db')
+ const file=resolve(homedir(),'.ddops','bootstrap-approval.json')
+ const stat=statSync(file)
+ if(process.platform!=='win32'&&((stat.mode&0o077)||stat.uid!==process.getuid()))throw Error()
+ const approval=JSON.parse(readFileSync(file,'utf8'))
+ if(approval.database!==path||!statSync(path).isFile())throw Error()
+ const apply=process.argv[2]==='--apply'
+ const raw=new DatabaseSync(path,{readOnly:!apply})
+ const db=wrapDB(raw,null,!apply)
+ try{
+  raw.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON')
+  const options={operator,environment,key:env.DDOPS_MFA_KEY}
+  const result=provision(db,approval,options)
+  if(!apply)return result
+  if(result!=='eligible')return provision(db,approval,{...options,apply:true})
+  const prompt=createInterface({input:process.stdin,output:process.stdout})
+  try{
+   if(await prompt.question('Confirm the approved account and database. Type GRANT: ')!=='GRANT')return 'cancelled'
+  }finally{prompt.close()}
+  process.stdout.write('Account holder, enter a fresh authenticator code (hidden): ')
+  const output=new Writable({write(chunk,encoding,done){done()}})
+  const hidden=createInterface({input:process.stdin,output,terminal:true,historySize:0})
+  try{
+   const code=(await hidden.question('')).trim()
+   return provision(db,approval,{...options,code,apply:true})
+  }finally{hidden.close();process.stdout.write('\n')}
+ }finally{db.close()}
+}
+if(import.meta.main){
+ try{
+  const result=await main()
+  console.log('Bootstrap',result)
+  if(!['eligible','ok'].includes(result))process.exitCode=1
+ }catch{
+  console.error('Bootstrap refused. Check protected approval, runtime, database and migration.')
+  process.exitCode=1
+ }
+}

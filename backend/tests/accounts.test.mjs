@@ -4,6 +4,7 @@ import {Readable} from 'node:stream'
 import {randomBytes} from 'node:crypto'
 import {TOTP} from 'otpauth'
 import {openDB} from '../scripts/sqlite.mjs'
+import {provision} from '../scripts/bootstrap-admin.mjs'
 import {accounts} from '../scripts/accounts.mjs'
 import {policies} from '../scripts/policies.mjs'
 import {digest} from '../scripts/outbox.mjs'
@@ -11,7 +12,8 @@ const origin='http://127.0.0.1:8787'
 async function harness(t){
  const db=openDB(),mail=[]
  t.after(()=>db.close())
- const app=accounts(db,origin,'sid',{DDOPS_MFA_KEY:randomBytes(32).toString('base64'),DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
+ const key=randomBytes(32).toString('base64')
+ const app=accounts(db,origin,'sid',{DDOPS_MFA_KEY:key,DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
  {async verify(){return true},async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
  await app.box.verifyMail()
  let sid=''
@@ -34,7 +36,7 @@ async function harness(t){
   await call('login',user)
   return token
  }
- return {user,call,enroll,receive,app,db,sid:()=>sid}
+ return {user,call,enroll,receive,app,db,key,sid:()=>sid}
 }
 test('Terms, origin, verification, replay, MFA, recovery and logout',async t=>{
  const {call,user,enroll,app,sid}=await harness(t)
@@ -136,4 +138,32 @@ test('An in-flight message keeps its link and expired verify and reset links fai
  sql('UPDATE account_links SET expires=1').run()
  await call('reset',{token:reset,password:randomBytes(20).toString('hex')},410)
  await call('login',user)
+})
+
+test('A fresh session grants admin reads only to the designated MFA account',async t=>{
+ const {user,call,enroll,app,db,key,sid,receive}=await harness(t)
+ const sql=(q,...p)=>db.prepare(q).bind(...p)
+ await enroll()
+ const {actor:target,scope:source}=app.session(sid()).user
+ const {seed}=await call('mfa',{})
+ const otp=new TOTP({secret:seed})
+ const {codes}=await call('confirm-mfa',{code:otp.generate({timestamp:Date.now()-30000})})
+ await call('login',{...user,code:codes[0]})
+ const previous=sid()
+ const approval={source,target,tenant:'local',store:sql('SELECT id FROM bootstrap_store').first().id,
+  environment:'local',operator:'owner',expires:Date.now()+60000}
+ assert.equal(provision(db,approval,{environment:'local',operator:'owner',key,code:otp.generate(),apply:true}),'ok')
+ assert.equal(app.session(previous),undefined)
+ await call('login',{...user,code:codes[1]})
+ const team=(await call('operations')).team
+ assert.equal(team.find(x=>x.id===target).role,'admin')
+ await call('logout-all',{})
+ const viewer={...user,email:'independent@example.invalid'}
+ await call('signup',viewer,202)
+ await call('verify',{token:await receive(),password:viewer.password})
+ await call('login',viewer)
+ await call('operations',null,403)
+ await call('invite',{email:'blocked@example.invalid',role:'reviewer'},403)
+ assert.equal(sql('SELECT count(*) n FROM team_invites').first().n,0)
+ assert.equal(sql("SELECT count(*) n FROM accounts WHERE role='admin'").first().n,1)
 })
