@@ -24,3 +24,7 @@ VERIFIED_LOCAL · Re-ran 37 Node tests and isolated Chrome with TLS mail capture
 ## Privacy receipts
 
 VERIFIED_LOCAL · 38 Node tests and isolated Chrome passed after migration 0007. The server retains an opaque processor handle when forwarding analytics. Withdrawal stops queued events. A restricted database-host command records a manually verified ticket and removes the handle. BLOCKED_CREDENTIALS · Live PostHog ingestion and erasure.
+
+## Local model and MCP
+
+VERIFIED_LOCAL · From backend/agents, .venv/Scripts/python.exe check_local.py requested /api/me without a session and observed the expected 401. MCP returned a fresh trace and matching log. Three embedded Qwen stages responded with references in the packet. Trace specialist 197 input / 108 output tokens, diagnosis 406 / 59, judge 278 / 33. Total 881 / 200. Recorded model durations 15937, 13437, 14156 ms. LangGraph paused at human review. Isolated ledger, no hosted request, no remediation. This checks the access boundary and inference path, not incident accuracy.
