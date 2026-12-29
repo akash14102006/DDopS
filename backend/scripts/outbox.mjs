@@ -3,7 +3,7 @@ import nodemailer from 'nodemailer'
 import {randomBytes,randomUUID,createHash} from 'node:crypto'
 export const digest=s=>createHash('sha256').update(s).digest('hex')
 export const secret=()=>randomBytes(32).toString('base64url')
-const mailTitles={login:'New sign-in to your account',verify:'Verify your email',reset:'Reset your password',email:'Confirm your new email',changed:'Your account security changed',deletion:'Your account deletion request',invite:'Join a DDopS workspace'}
+const mailTitles={setup:'Add your DDopS password',login:'New sign-in to your account',verify:'Verify your email',reset:'Reset your password',email:'Confirm your new email',changed:'Your account security changed',deletion:'Your account deletion request',invite:'Join a DDopS workspace'}
 const catalog=new Set(['signup_completed','login_success','email_verified','reset_completed','investigation_started','investigation_completed','investigation_failed','agent_run_started','agent_run_completed','tool_call_outcome','report_generated','feature_used'])
 const minute=60000
 export function outbox({one,all,run,tx,origin,env,transport}){
@@ -42,7 +42,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
  }
  function send(a,kind,to=a.email){
   if(!mail)return
-  if(['verify','reset','email'].includes(kind)){
+  if(['verify','reset','email','setup'].includes(kind)){
    if(one("SELECT 1 FROM jobs WHERE actor=? AND kind=? AND state='running'",a.id,kind))return
    run('DELETE FROM account_links WHERE actor=? AND purpose=?',a.id,kind)
    run("UPDATE jobs SET state='cancelled',ref=NULL WHERE actor=? AND kind=? AND state IN ('queued','retry')",a.id,kind)
@@ -94,15 +94,16 @@ export function outbox({one,all,run,tx,origin,env,transport}){
      if(!response.ok)throw Object.assign(Error(),{retry:response.status===429||response.status>=500,seconds:Number(response.headers.get('Retry-After'))})
      run('UPDATE product_events SET accepted=? WHERE id=?',Date.now(),j.id)
     }else{
+     if(j.kind==='setup'&&(!a.google||a.password||a.mfa||a.role!=='viewer'||a.email!==j.ref||a.state!=='active'||Date.now()-j.created>=5*minute))return finish('cancelled')
      if(j.kind==='login'&&(a.email!==j.ref||!one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id)))return finish('cancelled')
      if(j.kind==='invite'&&!one("SELECT 1 FROM team_invites WHERE email=? AND issuer=? AND scope=? AND expires>?",j.ref,j.actor,j.scope,Date.now()))return finish('cancelled')
      if(j.kind==='reset'&&(!a.password||a.email!==j.ref)||j.kind==='verify'&&a.state!=='pending')return finish('cancelled')
      if(!mail||!mailTitles[j.kind])return finish('dead','mail unavailable')
      let text='If you did not request this, contact your workspace administrator.'
-     if(['verify','reset','email'].includes(j.kind)){
+     if(['verify','reset','email','setup'].includes(j.kind)){
       const token=secret()
-      run('INSERT OR REPLACE INTO account_links VALUES(?,?,?,?,?)',digest(token),a.id,j.kind,j.ref,Date.now()+15*minute)
-      text=origin+'/#'+j.kind+'='+token+'\n\nExpires in 15 minutes. '+text
+      run('INSERT OR REPLACE INTO account_links VALUES(?,?,?,?,?)',digest(token),a.id,j.kind,j.ref,j.kind==='setup'?j.created+5*minute:Date.now()+15*minute)
+      text=origin+'/#'+j.kind+'='+token+'\n\n'+(j.kind==='setup'?'Use the browser signed in to DDopS within five minutes of sign-in. ':'Expires in 15 minutes. ')+text
      }
      if(j.kind==='invite')text='Register or sign in to review your invitation at '+origin+'/'
      const subject='DDopS AI · '+mailTitles[j.kind]

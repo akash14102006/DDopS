@@ -574,7 +574,7 @@ async function locked(){
  try{await accountPage('login')}catch{$('#main').textContent='Account service unavailable. Reload to retry.'}
 }
 async function start(){
- const link=/^#(reset|verify|email)=([\w-]{43})$/.exec(location.hash)
+ const link=/^#(reset|verify|email|setup)=([\w-]{43})$/.exec(location.hash)
  if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
  if(['#account','#legal','#google-error'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')

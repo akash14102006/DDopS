@@ -217,6 +217,28 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
    if(op==='terms'){terms();tx(()=>{if(!accepted(a.id))choice(a.id,'terms',true)});return respond({ok:true})}
    check(accepted(a.id),'Accept current terms.',409)
    throttle('account:'+a.id,30)
+   if(op==='set-password'){
+    // Only a fresh Google-only session can add its first local credential.
+    const eligible=u=>u?.google&&!u.password&&!u.mfa&&u.role==='viewer'&&u.verified&&
+      u.scope.startsWith('org-')&&Date.now()-u.signed<5*minute&&accepted(u.id)
+    check(eligible(a),'Sign in with Google again and request a new setup link.',403)
+    throttle('reauth:'+a.id,5)
+    check(typeof b.token==='string'&&b.token.length===43,'Invalid setup link.',400)
+    const proof=digest(b.token)
+    const matches=()=>one("SELECT 1 FROM account_links WHERE actor=? AND purpose='setup' AND target=? AND proof=? AND expires>?",a.id,a.email,proof,Date.now())
+    check(matches(),'Expired or already used setup link.',410)
+    const pass=await password(b.password)
+    tx(()=>{
+     const fresh=current(hash)
+     check(eligible(fresh)&&fresh.id===a.id&&fresh.google===a.google&&fresh.email===a.email&&matches())
+     run('UPDATE accounts SET password=?,pending_mfa=NULL WHERE id=?',pass,a.id)
+     revoke(a.id)
+     run('DELETE FROM account_links WHERE actor=?',a.id)
+     box.send(a,'changed')
+     audit(a,op)
+    })
+    return respond({logout:true})
+   }
    if(op==='password'){
     throttle('reauth:'+a.id,5)
     check(a.password&&await password(b.current,a.password),'Incorrect current password.',401)
@@ -267,6 +289,11 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
        requests:all('SELECT * FROM privacy WHERE actor=?',a.id),security:all('SELECT action,result,at FROM security_events WHERE actor=?',a.id),
        chats:all('SELECT id,question,created,state FROM ai_runs WHERE actor=?',a.id),
        events:all('SELECT event,at FROM product_events WHERE actor=?',a.id)}
+     }else if(op==='setup-link'){
+      check(a.google&&!a.password&&!a.mfa&&a.role==='viewer'&&a.scope.startsWith('org-'))
+      check(box.mail&&otp,'Email and authenticator services must be available.',409)
+      throttleMail(a)
+      box.send(a,'setup')
      }else if(op==='change-email'){
       check(box.mail&&!a.google,'Email change unavailable.',409)
       throttleMail(a)
@@ -321,7 +348,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   }
  }
  function throttleMail(a){
-  check(!one("SELECT 1 FROM jobs WHERE actor=? AND kind IN ('email','invite') AND created>?",a.id,Date.now()-minute),'Wait a minute before sending.',429)
+  check(!one("SELECT 1 FROM jobs WHERE actor=? AND kind IN ('email','invite','setup') AND created>?",a.id,Date.now()-minute),'Wait a minute before sending.',429)
  }
  function manage(a,op,b){
   if(op==='invalidate'){rankings.clear();return}

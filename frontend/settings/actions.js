@@ -8,6 +8,7 @@ const prompts={
  invalidate:['Clear playbook rankings?','Rankings will be recalculated when needed.','Clear rankings']
 }
 const messages={
+ 'setup-link':'Check your inbox for the setup link. Open it in this browser.',
  profile:'Profile saved.',notifications:'Sign-in alerts updated.',consent:'Sharing preference saved.',
  'change-email':'Check your new address for a confirmation link.',invite:'Invitation queued.',
  request:'Request submitted.',remove:'Access removed.',resolve:'Review completed.',invalidate:'Rankings cleared.'

@@ -23,6 +23,7 @@ async function accountPage(mode='login',token=''){
   signup:['Create account',acctForm('signup',email+pass+terms+(policy.analytics?consent:''),'Send verification link')],
   resend:['Verify email',acctForm('resend',email,'Resend link')],
   forgot:['Forgot password',acctForm('forgot',email,'Send reset link')],
+  setup:['Add a password',acctForm('set-password','<p>Use the browser where you signed in with Google. All sessions will end after you save.</p>'+pass,'Save and sign out')],
   reset:['Reset password',acctForm('reset',pass,'Set password')],
   email:['Confirm new email',acctForm('email','','Confirm change')],
   verify:['Verify email',acctForm('verify',acctField('Registration password','password','password','current-password'),'Verify email')],
