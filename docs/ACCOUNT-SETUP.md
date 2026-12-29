@@ -15,13 +15,22 @@ node -e "const f=require('node:fs'),p='.env'; if(f.existsSync(p)&&/^\s*DDOPS_MFA
 
 5. Restart with `npm start` from the project root after changing settings. Check [configuration flags](http://127.0.0.1:8787/api/account/policy). A configured flag indicates local setup only. Validate each provider separately.
 
+### Encrypted provider settings on Windows
+
+* For the local Google, Brevo, US PostHog and Groq combination, run `./backend/scripts/set-providers.ps1` in a private PowerShell window at the repository root. Enter all fields at the masked prompts. Never pass keys as command arguments.
+* Use the Google web client, Brevo SMTP login and key, a separate verified From address, the US PostHog project token and numeric ID, and your Groq key. Keep only approval switches and other local settings in the ignored environment file. Test with your own authorized account.
+* Windows [DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) protects the settings under the current Windows user in `%LOCALAPPDATA%\DDopS`. Replacing credentials retains one encrypted previous version. Processes running as that user can decrypt them. Never share the folder or include it in an upload.
+* The account service loads the encrypted profile before using account-provider environment settings. Set `DDOPS_NO_LOCAL_KEYS=1` to skip the Windows account profile. The Groq worker separately prioritizes a server key or configured vault over its own DPAPI file. Local provider files do not travel with deployments.
+* Restart after rotation. Revoke exposed values at each provider. Verify the app name shown by Google and use a dedicated project for DDopS.
+
 ## 2 · Email verification and reset
 
 1. In [Brevo SMTP settings](https://app.brevo.com/settings/keys/smtp) or your authorized SMTP service, verify a sender you control. Complete the provider's domain authentication steps. Check SPF, DKIM and DMARC before public use.
 2. Set `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587` for Brevo. Leave `SMTP_TLS` unset for mandatory STARTTLS. For implicit TLS use port 465. Set `SMTP_USER` to the SMTP login, `SMTP_PASSWORD` to a dedicated SMTP key and `SMTP_FROM` to the verified sender.
 3. Review the sender, recipients, data processing terms and free limits. Enable `DDOPS_MAIL_APPROVED=1` only after approval. Restart.
 4. At [DDopS](http://127.0.0.1:8787/) register an authorized test address. Open the message on the same machine and enter the original password. Links expire in 15 minutes. Check spam and delivery logs if absent.
-5. Test **Forgot password**. Verify the prior session and old password no longer work. A successful SMTP handoff alone does not confirm delivery.
+5. DDopS checks SMTP authentication on startup. If `mailState` is `ip_blocked`, review the blocked request under **Brevo → Settings → Security → Authorized IPs**. Authorize only the known outbound IP and restart. Keep IP restrictions enabled. See [Brevo SMTP diagnostics](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP).
+6. Test **Forgot password**. Verify the prior session and old password no longer work. A successful SMTP handoff alone does not confirm delivery.
 
 ## 3 · Google sign-in
 

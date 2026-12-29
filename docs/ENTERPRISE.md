@@ -6,22 +6,22 @@ The current checkout has a different identity system from the previous Zoho deve
 
 ## Release matrix
 
-Each result applies only to the check named in that row. No external provider received a live verification pass.
+Each result applies only to the check named in that row. Google discovery and the sign-in page were reachable. Groq model discovery authenticated. No external account was created and no hosted inference was run in these checks.
 
 | Control | Result | Evidence or release gate |
 | --- | --- | --- |
 | LEG · terms and tracking | VERIFIED_LOCAL | [Versioned documents](../backend/scripts/policies.mjs) and [acceptance checks](../backend/tests/accounts.test.mjs). Hash changes require new acceptance. |
 | LEG · effective dates and DPA | BLOCKED_REVIEW | Confirm operator, jurisdiction, lawful purposes, grievance contact, contracts, regions and age restrictions. |
 | AUTH · email, session and password | VERIFIED_LOCAL | [Browser test](../backend/tests/account.browser.mjs) and [API tests](../backend/tests/accounts.test.mjs). Verification, reset, invalidation, TOTP and recovery. |
-| AUTH · Google | BLOCKED_CREDENTIALS | [OIDC](../backend/scripts/credentials.mjs) uses state, PKCE, nonce, signed tokens, verified email and subject. Test redirects, denial, collisions and revocation with test users. No Apple integration. |
-| MAIL · verification and alerts | BLOCKED_CREDENTIALS | [Outbox](../backend/scripts/outbox.mjs) tested with a local TLS receiver. External delivery, DKIM, bounces and suppression need a verified sender. |
+| AUTH · Google | PARTIAL | [OIDC](../backend/scripts/credentials.mjs) uses state, PKCE, nonce, signed tokens, verified email and subject. The callback reached Google's identifier page. Confirm branding and complete a real sign-in before inviting users. No Apple integration. |
+| MAIL · verification and alerts | PARTIAL | [Outbox](../backend/scripts/outbox.mjs) tested with a local TLS receiver. Brevo returned 525 for the server IP. Email registration and reset pause until the startup check passes. External delivery, DKIM, bounces and suppression remain unverified. |
 | RBAC · isolation | PARTIAL | [Admin bootstrap](../backend/scripts/bootstrap-admin.mjs), [handoff](../backend/tests/transfer.test.mjs), scoped invitations, session versioning and [worker checks](../backend/agents/server.py). Investigations require local workspace access. No verification across AppSail instances. |
 | SEC · abuse and dependencies | PARTIAL | Origin checks, bounded password hashing and request throttling. Backend npm production audit returned zero known findings after updates. Review Python, graph, observer, proxy, upload and OS controls separately. |
 | PRIV · rights | PARTIAL | [Account API](../backend/scripts/accounts.mjs) supports profile, export, choice history, withdrawal and requests. Export requires a sign-in within five minutes. Shared data, restored copies and requests outside an active team need operator review. |
 | PRIV · closure | VERIFIED_LOCAL | Isolated request revoked access, removed password and closed personal profile. [Erasure](../backend/scripts/erasure.mjs) rejects holds, missing tickets and duplicate confirmation. |
-| ANA · product analytics | BLOCKED_CREDENTIALS | Opt-in server events only. Pending work is cancelled on withdrawal. Verify provider ingestion and erasure separately. No session replay. |
+| ANA · product analytics | PARTIAL | US project configured locally. Opt-in server events only. Pending work is cancelled on withdrawal. Verify provider ingestion and erasure separately. No session replay. |
 | LIM · request and token admission | VERIFIED_LOCAL | [Gateway tests](../backend/agents/test_groq.py) cover atomic reservations and scoped caps. Shared minute, five-hour and daily windows. |
-| BUDGET · provider usage | PARTIAL | [Gateway](../backend/agents/groq_client.py) detects Groq configuration. Cost estimates depend on configured prices. No current provider receipt, billing check or external quota verification. |
+| BUDGET · provider usage | PARTIAL | [Gateway](../backend/agents/groq_client.py) received HTTP 200 from model discovery with the configured model listed. Cost estimates depend on configured prices. No current provider receipt, billing check or external quota verification. |
 | Q · queue and deadlines | PARTIAL | [Bridge](../backend/scripts/bridge.mjs), leased mail and analytics work, bounded retries, failed attempts and admin counts. Ambiguous SMTP deliveries require inspection. No distributed scheduler. |
 | RES · fault recovery | VERIFIED_LOCAL | Expired job lease, MCP reconnect and SQLite restore tests. No regional failover drill. |
 | CACHE · ranked playbooks | VERIFIED_LOCAL | [Cache](../backend/scripts/ranking-cache.mjs) expires entries after 60 seconds, bounds entries and combines concurrent reads. No sharing of model answers. |
@@ -84,6 +84,6 @@ npm --prefix backend run evaluate
 backend\agents\.venv\Scripts\python.exe backend\agents\check_local.py
 ```
 
-[Node results](verification/node.txt) · [Sign-in without SMTP](verification/login-local.png) · [Sign-in with isolated SMTP](verification/account-mobile.png) · [Legal notices](verification/legal-mobile.png)
+[Node results](verification/node.txt) · [Provider sign-in](verification/signin-providers.png) · [Sign-in without SMTP](verification/login-local.png) · [Sign-in with isolated SMTP](verification/account-mobile.png) · [Legal notices](verification/legal-mobile.png)
 
 The model check measures a single access boundary. Specialist, diagnosis and judge use the same local Qwen model. A second pass through that model cannot substitute for an independent evaluator.

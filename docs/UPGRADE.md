@@ -40,3 +40,9 @@ VERIFIED_LOCAL · node --test tests/transfer.test.mjs passed against an in-memor
 ## Final local rerun
 
 VERIFIED_LOCAL · Final Node run 39 passed, zero failed or skipped. Results and mobile screenshots are in docs/verification. The running account API reported MFA configured, Google, SMTP and analytics unconfigured. Worker queue empty, Groq configuration detected, FedEx disabled and Prometheus up. See docs/ENTERPRISE.md for unresolved gates. No cloud deployment or live provider verification.
+
+## Encrypted provider configuration
+
+VERIFIED_LOCAL · Current-user DPAPI readback, 41 Node tests and isolated TLS browser test passed. Chrome showed Google first with email unavailable. Site readiness returned 200. FedEx remained disabled.
+VERIFIED_LIVE_PROVIDER · Groq model discovery returned 200 and listed the configured model. Google discovery and redirection to its account identifier page succeeded.
+PARTIAL · Google consent, callback, app branding, hosted inference and opt-in US PostHog ingestion await confirmation. Brevo SMTP returned 525. Review the recognized server IP and restart after authorization. No email sent to an external inbox.
