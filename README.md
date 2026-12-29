@@ -23,11 +23,9 @@ DDopS links each website error to its request. An AI agent proposes an explanati
 
 **Try it without installing anything.** [See why seven error entries represent four requests.](samples/#count-the-requests)
 
-## Open the jury workspace
+## Investigate a request
 
-[**Submission page**](https://ddops-jury-prxzhzng.onslate.in/)　·　[**Sign in to DDopS**](https://ddops-50049432039.development.catalystappsail.in/)
-
-1. [View the public jury password](docs/jury-access.md) or use your private invitation for individual API logs.
+1. [Set up verified accounts](docs/ACCOUNT-SETUP.md) and join the local team as an invited reviewer or jury member.
 2. Open **Website logs** and select a request to match its log and trace.
 3. Select **Investigate trace** to review the evidence and download the report.
 
@@ -37,13 +35,13 @@ Choose **Groq · GPT-OSS 20B** for a model review or **Evidence only** for a run
 * **Skills** adds short Markdown instructions for one run.
 * **Plugins** reads current website signals through MCP.
 
-[Upload formats and jury limits](docs/jury-access.md#agent-workspace)
+[Upload formats and limits](docs/jury-access.md#agent-workspace)
 
-Slate hosts the submission page. Two AppSail services run the website and LangGraph. The cloud graph links website telemetry to cited findings. Neo4j runs locally. FedEx is off. Development instances can lose sessions and history on restart.
+This upgrade runs locally. The previous Zoho deployment and submission PDFs describe an earlier build. [Review release gates](docs/ENTERPRISE.md) before hosting.
 
 ## Run it on Windows
 
-Use **Windows x64**, **Node.js 24+** with npm, **Python 3.12** with `py`, **JDK 21** and `curl.exe`. Make sure `java` and `javac` are on your PATH.
+Use **Windows x64**, **Node.js 24.15+** with npm, **Python 3.12** with `py`, **JDK 21** and `curl.exe`. Make sure `java` and `javac` are on your PATH.
 
 Open PowerShell in the project folder and run
 
@@ -53,7 +51,7 @@ npm start
 
 1. Wait for the website and Python service to start.
 2. Open [127.0.0.1:8787](http://127.0.0.1:8787) or the address printed by the launcher.
-3. Sign in as **`jury`** with the password shared privately with evaluators.
+3. [Configure SMTP or Google sign-in](docs/ACCOUNT-SETUP.md). Use your own verified account. New viewers need an invitation for shared investigations.
 
 > **First launch** downloads about 760 MB of models and services, plus dependencies. Allow several GB of free space. Later launches reuse your history.
 
@@ -116,9 +114,9 @@ Download the animated slides and open them locally. Use the arrow keys to naviga
 <summary><strong>Permissions, privacy and optional services</strong></summary>
 
 * **Jury** can investigate and manage its own chats. It cannot approve changes, issue keys or enable FedEx.
-* **Operator** needs a separate fresh checkout. Run `npm run setup`, then `npm --prefix backend start`. Keep the operator session private.
+* **Administrators** enroll an authenticator. The [first admin](docs/ACCOUNT-SETUP.md) is granted from the database host.
 * **FedEx** starts disabled. The project includes no shipment records or carrier credentials.
-* **Groq** is optional. The server reads `GROQ_API_KEY`. Automatic investigations may send evidence to Groq and incur charges. [Review limits.](docs/usage.md)
+* **Groq** is optional. The server reads `GROQ_API_KEY`. Hosted calls send selected evidence and may incur charges. Automatic hosted reviews require explicit opt-in. [Review limits.](docs/usage.md)
 
 Keep this single-worker evaluation build on your own machine. Use no private operational data. Hosting, tenant isolation, failover and live carrier operations need separate testing.
 
@@ -152,7 +150,7 @@ Push-Location backend/agents
 Pop-Location
 ```
 
-For a running jury instance, supply `DDOPS_JURY_PASSWORD` privately in the process environment. Run `node backend/tests/jury.live.mjs` to create real sign-in and access checks.
+Run `npm --prefix backend run test:accounts` with Google Chrome installed for the isolated browser and TLS email test. No external inbox is contacted.
 
 </details>
 

@@ -1,0 +1,47 @@
+✔ Terms, origin, verification, replay, MFA, recovery and logout (3385.3016ms)
+✔ Consent withdrawal purges pending events, reset revokes sessions, deletion denies reentry (4158.579ms)
+✔ Expired links, cross-tenant access and request floods are denied (1253.2483ms)
+✔ Processor erasure keeps only a private deletion handle until a receipt is recorded (2037.7452ms)
+✔ Private investigation guards reject wrong scope, role, origin, service and replay cursor (202.3713ms)
+✔ Decision binds to report version and survives lost connection and restart exactly once (347.5331ms)
+✔ Attempt projection is idempotent, groups distinct retries and preserves separate decisions (101.1684ms)
+✔ Chat controls enforce owner, lock, pending review and audit retention (120.2939ms)
+✔ Jury shares model availability only and forwards a skill once (864.479ms)
+✔ Unsafe extensions are rejected before reading MCP or starting a job (99.5871ms)
+✔ Rolling jury limits expire independently and leave evidence mode available (93.2921ms)
+✔ Expired leases, restart, tenant separation and verified backup (187.3429ms)
+✔ private project intake retains references and omits source material (61.415ms)
+✔ file rules keep database errors and scan mismatches separate from runtime evidence (6.2073ms)
+✔ intake rejects hidden files, path escapes, binary content and oversized selections (5.5348ms)
+✔ isolated readiness failure → SQLite evidence → LangGraph → one advisory decision without task creation (12934.1529ms)
+✔ Jury sign-in requires an isolated local launch (4.5671ms)
+✔ Jury authentication rejects invalid credentials and throttles failures (5461.7658ms)
+✔ Hosted invitations grant jury access only during their validity window (3908.5186ms)
+✔ Retired public sign-in stays disabled even with an old verifier (2165.5171ms)
+✔ Only the production tracking operation is compiled (6.785ms)
+✔ Schema rejects missing body, missing required fields, invalid types and invalid enums (1.4984ms)
+✔ All carrier error codes have a deterministic route (0.8387ms)
+✔ Rate control uses real timestamps and offset-free observations remain untimed (4.9123ms)
+✔ Unconfigured service has no authorized input or sync time (131.2472ms)
+✔ Tracking cannot be seeded, replayed or queried by arbitrary number (39.5927ms)
+✔ Authorized metrics reflect real API execution and remain scoped (29.245ms)
+✔ SSE publishes a real configuration revision without shipment events (2535.5138ms)
+✔ Browser bundle carries no provider credential, sandbox endpoint or practice controls (10.9997ms)
+✔ Metrics key is read-only and independent from poll authorization (43.0386ms)
+✔ All eleven motion assets are local and match the supplied images and animation data (542.2892ms)
+✔ The gallery, secrets and unlisted files are outside the motion asset manifest (6.5446ms)
+✔ Real MCP schema errors yield partial evidence, full outage and automatic rediscovery (7840.2487ms)
+✔ private website → OTel → SQLite → persistent MCP → authorized dashboard (20368.2426ms)
+✔ Only share stable rankings in the same scope and revision (67.8014ms)
+✔ graph policy restricts both the workspace and the graph scope (3.16ms)
+✔ missing feeds cannot publish a successful read or generate evidence (149.8504ms)
+✔ sanitized SQLite operations keep parent identity and verified error classification (85.5652ms)
+✔ Admin handoff requires two fresh factors in one team and revokes both sessions (42.9817ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79139.0556

@@ -1,16 +1,6 @@
 # DDopS · Jury access
 
-[**Open DDopS with the public password filled in →**](https://ddops-50049432039.development.catalystappsail.in/#public-jury)
-
-| Login ID | Public jury password |
-| --- | --- |
-| `jury` | `Trace2027` |
-
-Select **Open workspace**. You can also copy the password into the original sign-in tab.
-
-**Try it** — Open **Website logs**, pick a request and select **Investigate trace**.
-
-Each public session has its own history. The shared pass opens Groq, website telemetry, the knowledge graph and aggregate metrics. Individual API logs require a private invitation.
+Use [your verified account](ACCOUNT-SETUP.md). The local administrator invites your verified email to the jury role. Open Account, accept the invitation and sign in again. Shared credentials are retired.
 
 ## Agent workspace
 
@@ -33,12 +23,6 @@ Compare observed durations. Name the slowest request and cite the trace.
 
 Use **×** to remove a selection. The report lists the selected skill and actual tool counts. Groq receives your question, skill instructions and filtered evidence. Choose **Evidence only** to skip model calls.
 
-### Public limits
+### Limits
 
-| Rolling window | Per session | Shared across jury sessions |
-| --- | --- | --- |
-| Minute | 3 investigations | 12 investigations |
-| 5 hours | 8 AI investigations | 16 AI investigations |
-| 24 hours | — | 36 AI investigations |
-
-These caps use the current AppSail instance’s local history and reset on replacement. Each investigation can use multiple model calls. The agent service applies [separate request and token limits](usage.md).
+Each investigation can use multiple model calls. Review [local request and token limits](usage.md) before enabling a hosted model.

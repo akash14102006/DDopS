@@ -1,0 +1,57 @@
+# Connect verified accounts
+
+Use the local Windows checkout. Keep secrets out of Git, chat, issue reports and screenshots. Work only with authorized test accounts on free plans. Stop if a provider requires a purchase or billing details.
+
+## 1 · Local configuration
+
+1. Run `npm run setup` from the repository root. Use Node 24.15 or later on the 24.x line.
+2. Edit **backend/.env** locally. Use [.env.example](../backend/.env.example) as a list of names. Add only populated settings. Preserve existing keys. Production ignores this file.
+3. Set `DDOPS_CONTACT` to a monitored privacy address. Review [the release gates](ENTERPRISE.md) before inviting people.
+4. Keep the existing `DDOPS_MFA_KEY`. A new installation needs a unique 32-byte base64 key. From **backend** the following adds one only if the key is absent. Restrict access to your OS account and back it up separately from SQLite.
+
+```powershell
+node -e "const f=require('node:fs'),p='.env'; if(f.existsSync(p)&&/^\s*DDOPS_MFA_KEY\s*=/m.test(f.readFileSync(p,'utf8')))throw Error('Key entry exists'); f.appendFileSync(p,'\nDDOPS_MFA_KEY='+require('node:crypto').randomBytes(32).toString('base64')+'\n')"
+```
+
+5. Restart with `npm start` from the project root after changing settings. Check [configuration flags](http://127.0.0.1:8787/api/account/policy). A configured flag indicates local setup only. Validate each provider separately.
+
+## 2 · Email verification and reset
+
+1. In [Brevo SMTP settings](https://app.brevo.com/settings/keys/smtp) or your authorized SMTP service, verify a sender you control. Complete the provider's domain authentication steps. Check SPF, DKIM and DMARC before public use.
+2. Set `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587` for Brevo. Leave `SMTP_TLS` unset for mandatory STARTTLS. For implicit TLS use port 465. Set `SMTP_USER` to the SMTP login, `SMTP_PASSWORD` to a dedicated SMTP key and `SMTP_FROM` to the verified sender.
+3. Review the sender, recipients, data processing terms and free limits. Enable `DDOPS_MAIL_APPROVED=1` only after approval. Restart.
+4. At [DDopS](http://127.0.0.1:8787/) register an authorized test address. Open the message on the same machine and enter the original password. Links expire in 15 minutes. Check spam and delivery logs if absent.
+5. Test **Forgot password**. Verify the prior session and old password no longer work. A successful SMTP handoff alone does not confirm delivery.
+
+## 3 · Google sign-in
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview) select your project. Configure branding, audience and test users. Use only OpenID and email.
+2. [Create a Web application client](https://console.cloud.google.com/auth/clients/create). Register the exact redirect URI `http://127.0.0.1:8787/api/account/callback`. Match the actual port and IP. For an approved deployment use its exact HTTPS origin.
+3. Save `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the server. Restart. Choose Google with a verified test address distinct from password accounts. Check sign-in, cancel and sign-out.
+4. Accounts use the [OpenID subject](https://developers.google.com/identity/openid-connect/openid-connect). A matching email never merges accounts. The current first-admin flow requires a password account.
+
+## 4 · Workspace access
+
+1. Sign in with the verified password account. Open [Account](http://127.0.0.1:8787/#account), accept current terms and enroll an authenticator. Save recovery codes privately.
+2. The authorized machine owner runs `node scripts/bootstrap-admin.mjs` from **backend** in an interactive terminal. Check the target email, use a fresh code and type `GRANT` only to approve the first administrator. The command invalidates previous sessions.
+3. Sign in with the next code. Invite verified teammates by email with the least privilege required. Each signs in, accepts the invitation and signs in again. New accounts start in isolated viewer workspaces.
+4. Check the team list and audit events. Use a disposable test account to check revocation. No shared password or default administrator exists.
+
+### Transfer administration before leaving
+
+* The last administrator cannot close their account until another person takes over. Invite a reviewer or operator who has verified email, accepted current terms and enrolled an authenticator on a password account.
+* On the protected database host stop the local server. From **backend**, run `node scripts/transfer-admin.mjs` in a private terminal with both people present. Enter both addresses, check the successor, then type `TRANSFER`. Each person enters their own fresh authenticator code. Keep the terminal off camera.
+* The previous admin becomes a viewer. Both accounts lose their sessions, pending links and issued invitations. Restart the server and sign in again. Confirm the audit events and new permissions before requesting deletion.
+
+## 5 · Optional PostHog
+
+1. Open [project settings](https://posthog.com/docs/settings/projects). Select an approved free project, confirm region, retention and deletion process. Leave replay and autocapture off.
+2. Set `POSTHOG_PROJECT_TOKEN` to the project token. Set `POSTHOG_HOST` to `https://us.i.posthog.com` or `https://eu.i.posthog.com`. Never substitute a personal API key.
+3. Only after privacy and transfer approval, set `DDOPS_ANALYTICS_APPROVED=1` and restart. Each person must opt in separately.
+4. Check a consenting test user's sign-in in the project and the local admin view. Withdraw consent and confirm later events stop. Local withdrawal cannot recall a request already sent. Resolve remote deletion with the vendor and record evidence.
+
+## 6 · Groq and spending
+
+* [Rotate exposed keys](https://console.groq.com/keys) and replace the server-side credential. This checkout already detects a configured credential. No key is required for the offline evaluation.
+* Check the actual [organization limits](https://console.groq.com/settings/limits), project plan and [local quotas](usage.md) before selecting a hosted model. Keep automatic Groq calls off. Do not enable `DDOPS_AUTO_GROQ=1` without authorization.
+* A configured model can still fail provider authentication. Only a real provider receipt establishes usage. The console remains authoritative for charges.
