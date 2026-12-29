@@ -1,6 +1,6 @@
 # DDopS deployment recovery · 29 December 2026 UTC
 
-**Release held.** No upload, restart, restore, grant, external email or security-setting change was made during recovery. The worker continues to serve requests. The [private support draft](#release-gates) has not been sent.
+**Release held.** No upload, forced restart, hosted restore, privilege grant or security-setting change. The worker continues serving requests. The owner approved one text-only support ticket. See [the follow-up](#second-loss-and-preservation).
 
 ## What the hosted checks established
 
@@ -83,9 +83,56 @@ For each exact retained path, resolve the file and use `Get-FileHash -Algorithm 
 
 ## Release gates
 
-The unsent support draft is `ZOHO-SUPPORT.md` in the private recovery directory. Use [Catalyst support](https://docs.catalyst.zoho.com/en/contact/) for verdict review and [AppSail guidance](https://docs.catalyst.zoho.com/en/serverless/help/appsail/help-guides/python/flask/) for the runtime. Do not send archives without separate approval.
+The approved text of `ZOHO-SUPPORT.md` was submitted once without attachments through the configured local SMTP sender. Await [Catalyst support](https://docs.catalyst.zoho.com/en/contact/) for verdict review. Use [AppSail guidance](https://docs.catalyst.zoho.com/en/serverless/help/appsail/help-guides/python/flask/) for the runtime. Do not send archives without separate approval.
 
 1. Resolve missing history, confirm durable state for accounts, grants, jobs and checkpoints, and test restoration with the provider. [Local backup coverage](../backend/tests/grants.test.mjs) checks a reopened snapshot and integrity. A hosted rollback has not been tested.
 2. Obtain scanner clearance or a proven corrective fix and identify the previously accepted immutable artifact. Preserve it and route a Development candidate separately only within authorization and free limits. Verify deployed revision, imports and health before any traffic change.
 3. Require a real authorized investigation on that revision. Follow planner, specialists, judge, citations and report, retry the same job ID safely and exercise approved checkpoint resume. Verify mail and isolated roles on the same durable store.
 4. If health, history, isolation or queue checks fail, stop promotion. Keep or restore routing to the verified prior release, preserve new writes, reconcile pending jobs and approvals, then repeat read-only checks. Never restore a stale database over active accounts. If routing or restoration is unavailable, hold release and involve the provider.
+
+## Second loss and preservation
+
+**29 December 2026 · UTC · India Development**
+
+| Time | Read-only evidence |
+| --- | --- |
+| 19:28:41 | Worker deployment 45026000000216006 served two pending reviews, queue 0. The earlier ID digest was absent. |
+| 19:28:59 | Copied authenticated list, detail and history for both visible runs. Verified run linkage. Encrypted the copy for the current Windows account, decrypted it and compared its bytes. Two reports and 64 events preserved. |
+| 19:33:52 | Brevo accepted one approved local SMTP message to Catalyst support. The private receipt is in the recovery directory. This is separate from hosted mail delivery. |
+| 19:34:05–25 | Same deployment, health 200, queue 0. The list returned zero. Both previously captured IDs returned 404 on direct detail reads. Web readiness remained 200 and SMTP policy returned `ip_blocked`. |
+
+**Recovery scope.** Local SQLite inspection covered 21 current and 15 backup run rows, corresponding web indexes, events and checkpoints. Neither these nor 20 local log files matched the one recorded digest prefix of the original three. The other two original IDs are unknown. The local deployment log contained no matching rejection event. The newest saved pair is distinct from the original three.
+
+The encrypted read-only file is `history-20261229-192859.dpapi` in the owner's protected recovery directory. Its SHA-256 is `27148003c9aa6113bb057f8c2ff890566ba1476c395283e6181c210f9b04294d`. Retain under the investigation data policy. The snapshot lacks LangGraph checkpoint writes, actor grants, sessions and the authoritative review ledger. It must never be imported as executable work or a live approval. Recover the original database sets before resuming anything.
+
+**Cause and confidence.** The previous launcher assigned `DDOPS_HOME` to the unpacked service's state folder. The worker opens SQLite files there. Node also defaulted to its own local file. The authenticated Catalyst CLI listed zero Data Store tables and zero Stratus buckets, with neither service configured for external SQLite storage. [AppSail's instance lifecycle](https://docs.catalyst.zoho.com/en/serverless/help/appsail/appsail-basics/) includes scale-down of inactive instances after five minutes. That fits the observed gap. No provider instance log confirms the particular termination or routing event. A blank instance and permanent deletion are different outcomes.
+
+The service-only [run list](../backend/agents/server.py#L415) orders up to 100 records without tenant or retention filters. Startup changes interrupted work state and clears associated deduplication entries. No application cleanup of the runs table was found. The client originally imposed its 300-row limit before authorization. That independent defect could hide older authorized chats in a busy workspace, but cannot explain these direct worker 404s.
+
+### Recovery changes
+
+* **fd731bf** · [Worker restore](../backend/agents/worker_state.py). The new launcher requires external state. It checks the installation ID in all three SQLite files, expected tables, SQLite integrity, pending checkpoint coverage and an exclusive worker lock. No silent empty initialization. The guard requires an actual persistent disk with SQLite locking support. A directory name alone provides no durability.
+* **c7a498a** · Hosted Node requires an existing verified account and investigation database outside the application directory. A configured database path previously disabled the investigation bridge. The hosted service now retains the remote bridge without launching a local worker.
+* **7e73cf4** · Apply role, ownership and removal filters before the history limit. Tested with 305 newer inaccessible rows.
+* **77507be** · A verified, explicitly designated candidate can be previewed privately before approval. The eligible dry run shows only masked email, account ID and destination. No hosted account inventory or first grant has been obtained. No owner identity was inferred from the SMTP sender or cloud login.
+
+### Protected restore procedure
+
+1. Obtain provider-supported durable storage, consistent backups of **both** services and instance records. Confirm exclusive access and SQLite compatibility. The current AppSail environment has no verified mount. Never put these databases in an uploaded package. Do not point the new launchers at the current environment.
+2. In isolated recovery storage, keep original records untouched. Drain writers and reconcile the web run IDs, pending decisions and worker checkpoints. Use a fresh destination outside the source. From **backend**, run `python agents/worker_state.py <drained-worker-copy> <private-restore-directory>` using protected absolute paths. The offline command copies runs, checkpoints and Groq ledger with SQLite backup under write locks. It refuses a pre-existing destination or active work. Preserve the original state until validation. Discard incomplete outputs if a check fails.
+3. Pin the worker's external directory with `DDOPS_HOME` and the protected restore marker with `DDOPS_WORKER_STORE_ID`. For Node, migrate a **separate restored copy** using the repository migrations, check store identity and audit continuity, then configure absolute `DB_FILE` and `DDOPS_WEB_STORE_ID` from that store. Never manufacture a new installation identity to pass a failed check. Never initialize a fresh first grant as part of restoration.
+4. Test a second cold start, matching identifiers, checkpoint resumption, grant revocation, replay denial and recovery after drive loss before routing traffic. The guard protects against a missing store. It cannot provide AppSail storage or distributed SQLite replication. No hosted restore was attempted.
+
+### Provider access
+
+Codex listed plugin skills without callable Catalyst or Brevo account actions. Direct Brevo MCP initialization returned 401 and requested OAuth. The signed-in Catalyst CLI supplied AppSail, Data Store and Stratus reads. No provider MCP tool result, blocked-IP list, scanner signature or instance log was obtained. The console's cloud owner is separate from a verified DDopS identity.
+
+The hosted SMTP relay, port, sender and authentication settings matched those used for the accepted local submission. The hosted policy is the last recorded authentication result. It does not reveal the current egress address. [Brevo's 525 guidance](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP) requires the correct outbound address. No allowlist change, external signup or reset was performed.
+
+The fresh guarded worker candidate is 22,095,228 bytes, SHA-256 `921de439b11f6832ff23f0351a40079dd68018b7d2c82a327b4b790d7ff6714e`. Local validation succeeded. No upload or provider clearance. The private support submission covered the original rejected archives only.
+
+### Follow-up tests
+
+The commands in [Reproduction and tests](#reproduction-and-tests) passed with 51 Node, 21 Python and 10 graph tests. Chrome with an isolated TLS inbox, local HTTP → OpenTelemetry → SQLite → MCP, and `npm run test:worker` passed. From **backend/agents**, `python blind.py` passed 18 isolated evaluation cases. Isolated tests never count as hosted incidents or inbox delivery.
+
+The Python test reopened a snapshot, checked event history, rejected a second writer, resumed a real LangGraph checkpoint, refused duplicate work and a duplicate decision, and preserved the original pending state. Node reopened a backup twice. A locally launched AppSail web bundle refused to create a blank identity database without a pin. These checks do not establish safe hosted storage or successful deployment.

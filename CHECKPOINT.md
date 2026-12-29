@@ -62,3 +62,10 @@ BLOCKED_REVIEW · Google returned redirect_uri_mismatch for the hosted callback.
 * **BLOCKED** · Hosted SMTP still reports ip_blocked. de17fa2 passed bounded recheck, duplicate prevention and link tests against isolated infrastructure. No trusted egress match or external delivery.
 * **LOCAL VERIFIED ONLY** · b6c9eca protects the first grant against races and replay. No hosted identity was promoted. Require an authoritative durable database, approved operator access and a designated verified user before applying.
 * 48 Node, 21 Python and 10 graph tests passed, plus Chrome with isolated TLS mail and the local OpenTelemetry to MCP check. [Recovery evidence, commands and rollback gates](docs/DEPLOYMENT-RECOVERY.md).
+
+## Persistence follow-up · 2026-12-29 UTC
+
+* **BLOCKED** · Same Development deployment. History returned two reviews at 19:28. An encrypted readback-verified archive preserved both reports and 64 events before history returned zero at 19:34. Both detail lookups then returned 404. The three earlier reviews remain unlocated. No live restore or restart. Prioritize provider instance history and recovery before deployment.
+* **LOCAL VERIFIED ONLY** · fd731bf guards worker storage and copies a drained SQLite set. c7a498a pins the web store and preserves its bridge. 7e73cf4 filters history before limiting the page. 77507be previews only explicitly designated, eligible verified accounts. No hosted administrator was identified or granted access.
+* **BLOCKED** · One approved text-only Zoho ticket accepted by local SMTP at 19:33:52. Do not resend. Scanner clearance, durable storage and exclusive egress confirmation remain outstanding. Hosted SMTP still reported ip_blocked. No allowlist changes. No authenticated provider MCP actions available.
+* Tests passed locally with 51 Node, 21 Python, 10 graph and 18 isolated evaluation cases, Chrome and TLS, worker runtime, OpenTelemetry and read-only MCP. FedEx remained disabled. [Recovery evidence and safe restore requirements](docs/DEPLOYMENT-RECOVERY.md#second-loss-and-preservation).
