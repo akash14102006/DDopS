@@ -12,7 +12,7 @@ async function accountPage(mode='login',token=''){
  const policy=await accountAPI('policy')
  document.body.classList.add('juryGate')
  const root=$('#main')
- const terms='<label class="consent"><input type="checkbox" required name="terms" value="'+policy.hash+'">I accept the <a href="/#legal" target="_blank" rel="noopener">Terms of service</a></label>'
+ const terms='<label class="consent"><input type="checkbox" required name="terms" value="'+policy.hash+'">I accept the <a href="/terms" target="_blank" rel="noopener">Terms of service</a></label>'
  const consent='<label class="consent"><input type="checkbox" name="analytics">Share optional product events</label>'
  const email=acctField('Email','email','email','email')
  const pass=acctField('Password · 15 characters minimum','password','password','new-password')
@@ -65,7 +65,7 @@ async function accountPage(mode='login',token=''){
    (primaryGoogle?googleForm+'<details class="passwordLogin"><summary>Sign in with an existing password</summary>'+form+'</details>':
     (!policy.mail&&['signup','resend','forgot'].includes(mode)?'<p>Email registration and reset are paused.</p>':form)+googleForm)+
    (!policy.mail&&mode==='login'?'<p class="mailStatus" role="status">'+(primaryGoogle?'Email registration and reset are paused.':mailNotice+' Registration and reset are paused.')+'</p>':'')+
-   '<div class="acctLinks">'+(mode==='login'?(policy.mail?choose('signup','Create account')+choose('forgot','Forgot password?')+choose('resend','Resend verification'):''):choose('login','Sign in'))+'</div><a href="/#legal" target="_blank" rel="noopener">Privacy & terms</a></section></div>'
+   '<div class="acctLinks">'+(mode==='login'?(policy.mail?choose('signup','Create account')+choose('forgot','Forgot password?')+choose('resend','Resend verification'):''):choose('login','Sign in'))+'</div><nav class="accountDocs"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/#legal" target="_blank" rel="noopener">All notices</a></nav></section></div>'
  }
  root.innerHTML=html+'<div id="accountStatus" role="status"></div>'
  const status=$('#accountStatus')

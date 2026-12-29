@@ -1,4 +1,5 @@
 import {accounts} from './accounts.mjs'
+import {publicPage} from './public-pages.mjs'
 import {fileURLToPath} from 'node:url'
 import monitor from './preload.cjs'
 import {authorized,scope as graphScope} from './signals.mjs'
@@ -105,6 +106,13 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Frame-Options','DENY')
   if(prod)res.setHeader('Strict-Transport-Security','max-age=31536000')
   if(!trustedHost)return res.writeHead(403).end()
+  if(req.method==='GET'||req.method==='HEAD'){
+   const html=publicPage(url.pathname,process.env.DDOPS_CONTACT)
+   if(html){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"})
+    return res.end(req.method==='HEAD'?undefined:html)
+   }
+  }
   if(url.pathname==='/api/session/methods')return res.writeHead(200,{'Content-Type':'application/json'}).end('{"jury":false}')
   const auth=req.headers.authorization?.replace(/^Bearer /,'')
   if(url.pathname==='/internal/run-access'){
