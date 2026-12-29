@@ -1,9 +1,8 @@
 // Builds a clean directory for Catalyst's standalone AppSail uploader.
 // Run in backend after building the web client and graph. Never upload the parent folder.
 import {build} from 'esbuild'
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync,mkdtempSync,existsSync,statSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync,mkdtempSync,existsSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
-import {randomBytes,scryptSync} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const base=resolve('data/catalyst')
@@ -18,7 +17,7 @@ function copy(file){
 for(const f of ['dist/server/index.js','agents/client.cjs','graph/model.cjs','graph/inputs.cjs',
  'graph/public/app.js','graph/public/index.html','graph/public/style.css','src/api.js','src/ops.js','src/fedex.js'])copy(f)
 for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')))copy('drizzle/'+f)
-for(const f of ['action-system','bridge','diagnosis','ranking-cache','extensions','intake','investigator','jury','live-logs','llm','observer','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
+for(const f of ['action-system','bridge','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
 copy('scripts/preload.cjs')
 for(const f of ['instrument','store','operations','website','connector','mcp','evidence'])copy('observer/'+f+'.cjs')
 // Bundle JS dependencies, preserving the filesystem layout for migrations, MCP and source references.
