@@ -101,6 +101,7 @@ async function accountPage(mode='login',token=''){
   if(!button)return
   const op=button.dataset.acct
   if(forms[op])return accountPage(op)
+  if(['resolve','remove'].includes(op)&&!confirm('Confirm this action for the selected record?'))return
   perform(op,{value:!profile?.consent,actor:button.dataset.actor,id:button.dataset.id},button)
  }
  if($('#accountOps'))await loadOperations()
@@ -117,7 +118,7 @@ async function loadOperations(){
    '<article><h2>Privacy requests</h2>'+acctTable(r.requests)+r.requests.filter(x=>x.status==='open').map(x=>'<button type="button" data-acct="resolve" data-id="'+esc(x.id)+'">'+(x.kind==='deletion'?'Erase profile':'Mark reviewed')+' · '+esc(x.id)+'</button>').join('')+'</article>'+
    '<article><h2>Operations</h2><div id="jobStatus"></div></article><article><h2>Security audit</h2>'+acctTable(r.security)+'</article>'
   function paint(data){
-   $('#jobStatus').innerHTML='<p>Outbox worker · '+(data.worker.last?acctTime(data.worker.last):'Awaiting first cycle')+'</p>'+acctTable(data.jobs)+'<h3>Investigations</h3>'+acctTable(data.queue)+'<h3>Delivery failures</h3>'+acctTable(data.worker.breakers)+'<h3>Consented events · last 7 days</h3><p>'+data.activity.daily+' active today · '+data.activity.weekly+' active this week. Accepted counts show ingestion responses.</p>'+acctTable(data.funnel)
+   $('#jobStatus').innerHTML='<h3>Playbook ranking cache</h3>'+acctTable([data.cache])+acctButton('invalidate','Clear rankings')+'<p>Web process · '+data.memory_mb+' MB</p>'+'<p>Outbox worker · '+(data.worker.last?acctTime(data.worker.last):'Awaiting first cycle')+'</p>'+acctTable(data.jobs)+'<h3>Investigations</h3>'+acctTable(data.queue)+'<h3>Delivery failures</h3>'+acctTable(data.worker.breakers)+'<h3>Offline evaluation · signal detection and retrieval</h3>'+acctTable(data.evaluation)+'<h3>Consented events · last 7 days</h3><p>'+data.activity.daily+' active today · '+data.activity.weekly+' active this week. Accepted counts show ingestion responses.</p>'+acctTable(data.funnel)
   }
   paint(r)
   async function update(){

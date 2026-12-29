@@ -1,3 +1,4 @@
+import {rankings} from './ranking-cache.mjs'
 import {randomUUID} from 'node:crypto'
 import {policies} from './policies.mjs'
 import {check,address,password,mfa,google} from './credentials.mjs'
@@ -40,6 +41,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
   box.capture(a.id,'login_success')
  }
  function revoke(id){
+  rankings.clear()
   run('DELETE FROM account_sessions WHERE actor=?',id)
   run('UPDATE accounts SET revision=revision+1 WHERE id=?',id)
   run("UPDATE ai_runs SET state='cancelled' WHERE actor=? AND state='submitting'",id)
@@ -64,6 +66,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
  function maintain(){
   const now=Date.now()
   tx(()=>{
+   run('DELETE FROM runtime_evaluations WHERE at<?',now-30*day)
    for(const t of ['account_sessions','account_links','oidc_states','team_invites'])run('DELETE FROM '+t+' WHERE expires<?',now)
    run('DELETE FROM admission_events WHERE t<?',now-day)
    run("DELETE FROM jobs WHERE created<? AND state NOT IN ('running','retry','queued')",now-7*day)
@@ -214,6 +217,8 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
     return respond({logout:true})
    }
    const answer=tx(()=>{
+    a=current(hash)
+    check(a&&accepted(a.id),'Session ended',401)
     if(op==='profile'){
      check(typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=64&&!/[<>]/.test(b.name),'Enter a display name.',422)
      run('UPDATE accounts SET name=? WHERE id=?',b.name.trim(),a.id)
@@ -294,6 +299,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
   check(!one("SELECT 1 FROM jobs WHERE actor=? AND kind IN ('email','invite') AND created>?",a.id,Date.now()-minute),'Wait a minute before sending.',429)
  }
  function manage(a,op,b){
+  if(op==='invalidate'){rankings.clear();return}
   if(op==='invite'){
    check(box.mail&&roles.includes(b.role))
    throttleMail(a)
@@ -319,7 +325,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
  }
  function operations(a){
   const now=Date.now()
-  return {worker:box.health(),jobs:all('SELECT kind,state,count(*) count,max(attempt) attempts,min(created) oldest FROM jobs WHERE scope=? GROUP BY kind,state',a.scope),
+  return {evaluation:all('SELECT category,count(*) cases,sum(passed) passed,round(avg(latency_ms),3) mean_ms,at FROM runtime_evaluations WHERE at=(SELECT max(at) FROM runtime_evaluations) GROUP BY category,at ORDER BY category'),cache:rankings.stats(),memory_mb:Math.round(process.memoryUsage().rss/1048576),worker:box.health(),jobs:all('SELECT kind,state,count(*) count,max(attempt) attempts,min(created) oldest FROM jobs WHERE scope=? GROUP BY kind,state',a.scope),
    team:all('SELECT id,name,role,state FROM accounts WHERE scope=? LIMIT 100',a.scope),
    requests:all("SELECT p.id,p.kind,p.note,p.status,p.created FROM privacy p JOIN accounts a ON p.actor=a.id WHERE a.scope=? ORDER BY p.created DESC LIMIT 50",a.scope),
    security:all('SELECT at,actor,action,result,request_id FROM security_events WHERE scope=? ORDER BY seq DESC LIMIT 80',a.scope),

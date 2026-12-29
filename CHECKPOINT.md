@@ -10,3 +10,9 @@ PARTIAL · Identity and privacy jobs. BLOCKED_CREDENTIALS · SMTP, Google and Po
 
 VERIFIED_LOCAL · node tests/account.browser.mjs exercised mobile Chrome, TLS SMTP into an isolated receiver, signup, email verification, login, profile, session revocation, forgot/reset and deletion lockout. No external inbox delivery. Screenshot in ignored backend/data/account-mobile.png.
 The initial suite found a sign-in file dependency in investigation.test.mjs. After migration to an isolated credential, that test passed. Public jury credentials and automatic admin links are disabled in this build.
+
+## Local runtime · 2026-12-29
+
+VERIFIED_LOCAL · 37 Node, 10 graph and 18 Python tests. Restored a test backup, recovered an expired outbox lease, separated tenants, denied revoked worker access and verified concurrent quota reservations. Windows checkpoint cleanup passed after closing the saver in tearDownModule. The updated npm production dependency audit reported zero known findings in backend.
+VERIFIED_LOCAL · Website readiness, worker and Prometheus up. 20 local checks in groups of five passed, p50 88 ms and p95 335 ms. This is a smoke test. No saturation estimate.
+PARTIAL · Offline blind detector and packet test passed 18/18, including nine healthy controls. Mean detector plus retrieval time 2.12 ms. No model inference or root-cause accuracy claim. Graphify code-only scan reported 636 nodes and 1,447 edges with no LLM spend. The legacy verifier JSON yielded zero nodes.

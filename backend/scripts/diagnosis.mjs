@@ -58,14 +58,13 @@ const sqlCauses={
 }
 let model,load
 const vectors=new Map()
-const cache=new Map()
+import {rankings} from './ranking-cache.mjs'
 export async function diagnose(spans){
  const candidates=spans.filter(x=>Object.hasOwn(playbooks,x.category))
  const keys=[...new Set(candidates.map(x=>x.category))].sort()
  if(!keys.length)return null
  const query=[...new Set(candidates.map(x=>[x.kind,x.operation,x.category,x.result,x.sql_code??'',x.status??''].join(' ')))].slice(0,5).join(' ')
- const key=keys.join(',')+'|'+query
- if(cache.has(key))return {...cache.get(key),tokens:0,cached:true}
+ return rankings.get('local:minilm:v1',JSON.stringify(candidates.map(x=>[x.kind,x.operation,x.category,x.result,x.sql_code,x.status])),async()=>{
  const options=keys.flatMap(k=>{
   const code=candidates.find(x=>x.category===k)?.sql_code
   const primary=k==='database'&&code?sqlCauses[code&255]:null
@@ -90,9 +89,6 @@ export async function diagnose(spans){
   neural=true
  }catch{load=null}
  const out={...selected,neural,tokens}
- if(neural){
-  if(cache.size>=128)cache.delete(cache.keys().next().value)
-  cache.set(key,out)
- }
  return out
+ })
 }
