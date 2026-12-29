@@ -53,3 +53,12 @@ VERIFIED_LOCAL · Browser signup created a private Viewer. Seven protected route
 VERIFIED_LIVE_PROVIDER · AppSail web and Node API updated. Public About, Privacy and Terms returned 200. Unauthenticated account, observer, graph, MCP and investigation endpoints returned 401. The service denied a missing grant. Slate published the invitation instructions. GitHub CI passed on c822649.
 PARTIAL · The existing Python service returned HTTP 200 with service authentication. Its Groq variable was configured. The updated archive was rejected with VIRUS_DETECTED, including after omitting Windows launchers. No new worker code is live. Ask Zoho support to review the flagged component. The host needs durable account storage and approved first-administrator provisioning. No user was promoted.
 BLOCKED_REVIEW · Google returned redirect_uri_mismatch for the hosted callback. Brevo blocked SMTP with code 525. No end-user Google consent, live mail or analytics event was generated in these checks.
+
+## Deployment recovery · 2026-12-29 19:17 UTC
+
+**BLOCKED · Catalyst India Development.** Worker 45026000000216006 and web 45026000000210039 remained active. No release or restart. Worker 200, queue 0, FedEx disabled. History changed from three pending reviews to zero, then two new automatic reviews. The three earlier reviews have not been accounted for. Confirm persistence and rollback before modifying either service.
+
+* **LOCAL VERIFIED ONLY** · f0c0e9c verifies 67 pinned wheel hashes and worker contents. The fresh ZIP was not uploaded. Two rejected originals were preserved read-only. The private support draft remains unsent. The scanner trigger is unknown.
+* **BLOCKED** · Hosted SMTP still reports ip_blocked. de17fa2 passed bounded recheck, duplicate prevention and link tests against isolated infrastructure. No trusted egress match or external delivery.
+* **LOCAL VERIFIED ONLY** · b6c9eca protects the first grant against races and replay. No hosted identity was promoted. Require an authoritative durable database, approved operator access and a designated verified user before applying.
+* 48 Node, 21 Python and 10 graph tests passed, plus Chrome with isolated TLS mail and the local OpenTelemetry to MCP check. [Recovery evidence, commands and rollback gates](docs/DEPLOYMENT-RECOVERY.md).

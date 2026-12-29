@@ -1,0 +1,91 @@
+# DDopS deployment recovery · 29 December 2026 UTC
+
+**Release held.** No upload, restart, restore, grant, external email or security-setting change was made during recovery. The worker continues to serve requests. The [private support draft](#release-gates) has not been sent.
+
+## What the hosted checks established
+
+Zoho Catalyst India · DDopS · Development · AppSail. The web service serves the Node API and website. The Slate entry site does not send mail. No Catalyst Function was involved.
+
+| Service | Active deployment | Last successful deployment UTC | Read-only check |
+| --- | --- | --- | --- |
+| ddopsagent · Python 3.12 | 45026000000216006 | Dec 24 17:00:58 | Authenticated health 200, queue 0, FedEx disabled |
+| ddops · Node 24 | 45026000000210039 | Dec 29 18:45:22 | Readiness 200, account policy 200, SMTP blocked |
+
+The CLI listed the same deployment IDs before and after. Entry points were `python3 catalyst_worker.py` and `node cloud.mjs`. Catalyst did not supply deployed commit or ZIP digests. The web release was assembled around d2e8817. The worker revision remains unknown. The [baseline CI run](https://github.com/akash14102006/DDopS/actions/runs/52589849288) passed. Source baseline for this recovery was 4350494.
+
+* 19:03 UTC — three pending reviews. Most recent run ID digest prefix `447a995f9a89`. No completed run was returned.
+* 19:16:34 — the same authenticated history route returned zero. Operations, observer, MCP and graph requests without credentials returned 401.
+* 19:16:56 — two newer pending reviews created at 19:16:41–42. At 19:17:19 the history of `5a783304e985` included planner, specialist, diagnosis, judge and reporter. Its output contained seven evidence items. Both history and detail returned 200. The two automatic runs followed access checks. Their cause and any model usage were not established.
+* None of those observations verifies a new build or proves permanent loss. The worker uses instance-local SQLite under `state` in [the entry point](../backend/agents/catalyst_worker.py). The web server defaults to `data/ddops.db`. Separate instances or a recycle could change what is visible. Ask for instance records and recoverability before any release.
+
+## Worker archive investigation
+
+Catalyst CLI 1.27.2 returned `VIRUS_DETECTED` during Development AppSail upsert. No new deployment ID, HTTP code, request ID, exact rejection time or inner scanner stage was retained. The archives below were identified by the file streams used for upload. Times are file modification times. The provider has not confirmed the received hashes.
+
+| File | Source association | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| A · 18:39:12 | 0edf40d source | 23,581,172 | `86a73cb0191aef61dd6218c6aeb2b2f2226bf55f192c8ac0dabf29c415ebcd1a` |
+| B · 18:44:07 | d2f262d packaging | 22,828,109 | `78f8883d6be6176c5da432fc6b1c349f33f402ee6897b512bd6ebe6dbb9d6851` |
+| CLI temporary ZIP | packaging client | 22,162,721 | unavailable |
+| Fresh local ZIP | f0c0e9c build rules | 22,093,288 | `7f5141968bdbdfdce34eb1980cd3448ce476506bca4399ccb8702331f17471b6` |
+
+A and B are owner-restricted read-only copies outside Git. Both hashes were rechecked. No rejected content was executed or installed. A prior Defender custom scan of A's path with remediation disabled reported no threats. The time, versions at scan and contemporaneous digest are unknown. Recovery inventory found engine 1.1.26110.12 and definitions 1.469.20.0. This cannot establish a false positive.
+
+| Rank for investigation | Evidence | Needed to resolve |
+| --- | --- | --- |
+| 1 · common content or provider rule | A and B contain the same eight Python sources, 67 distributions and 16 Linux shared libraries. | Zoho member hash, signature, scan stage and received digest |
+| 2 · build or runtime mismatch | Windows staged Linux x86-64 wheels. The exact accepted image, ABI and bundle are unavailable. | Provider image details and accepted revision manifest |
+| 3 · Windows launchers | A contained 14 Windows executables. B contained none and was rejected too. | Cannot explain both rejections on its own |
+
+The older local worker directory is only a comparison candidate. Six source files differ, including the launcher, server, graph, Groq client, ledger and observatory. Its vendor tree differed from A in the Windows commands and 14 pip inventories. No accepted archive was authenticated. Inspection found no local environment, application credentials, state database or cache in A or B. The public certifi CA bundle was present.
+
+For all 67 fresh wheels, the release filename and SHA-256 matched non-yanked PyPI JSON metadata. Both retained archives matched the compared import files. pip rewrote RECORD, added INSTALLER and REQUESTED, and staged console scripts separately. No package is identified as malicious. The new [lock](../backend/scripts/catalyst-linux.txt), [packer](../backend/scripts/pack-worker.ps1) and [verifier](../backend/scripts/worker_release.py) enforce hashes, reviewed sources, allowed paths, Linux library architecture and an empty state directory. Installer-generated inventories are not byte-identical to wheel inventories. The candidate remains offline. ZIP timestamps can change its digest on a rebuild.
+
+## Email and access
+
+**SMTP.** The Node outbox uses Nodemailer with TLS required and TLS 1.2 minimum. At 19:16:37 the hosted policy still returned `ip_blocked`. [The classifier](../backend/scripts/outbox.mjs) assigns this only for Brevo relay code 525. The hosted response lacks the event time or sender IP. Authentication was rejected before any inbox test. No independent evidence confirms a trusted egress address, sender authorization or mailbox delivery. No change to credentials or trust was justified.
+
+* de17fa2 adds an admin-only diagnostic timestamp and code, coalesces authentication checks and delays blocked rechecks from 30 minutes up to six hours per process. A credential rejection does not schedule automatic authentication. The check sends no email. A running link job cannot be replaced by another request. Health diagnostics are in memory.
+* Match a Brevo [unauthorized IP event](https://help.brevo.com/hc/en-us/articles/5740111683858-Authorize-and-block-IP-addresses-for-API-and-SMTP-security) by UTC time to independently confirmed web service egress. Keep blocking enabled. Do not trust a laptop, inbound address or shared range. If no exclusive stable address is supported, keep this blocked pending a supported free arrangement.
+* After authorization and a safe release, verify SMTP authentication, sender acceptance, actual delivery to an authorized test mailbox, HTTPS origin, link expiry and single use for verification and reset. The deployed build checks at startup. Do not restart it without recovery protection.
+
+**Administration.** [Account creation](../backend/scripts/accounts.mjs#L51) assigns a private scope. The server validates sessions, role, terms and MFA before [operations](../backend/scripts/accounts.mjs#L129) or [management](../backend/scripts/accounts.mjs#L300). The account UI only renders Operations for administrators. Catalyst ownership gives no application role. No authorized read of hosted administrator count was available.
+
+* The previous email-based command opened the default local database and checked only current admins. b6c9eca adds an [installation and tenant seal](../backend/drizzle/0008_admin_bootstrap.sql), a read-only preflight, explicit designation, fresh MFA, immediate transaction, session invalidation and protected grant audit. See [operator instructions](ACCOUNT-SETUP.md#first-grant). No route grants roles.
+* Existing admins and retained bootstrap events seal their tenants during migration. Historical grants that disappeared before migration require owner reconciliation. Independent SQLite copies cannot enforce a global seal. Verify a single authoritative store, a supported operator path, backups, target ID and source scope before use. Keep the approval outside the repository. Never enter factors in chat.
+
+## Reproduction and tests
+
+From **backend** on Windows, Node 24.15 and Python 3.12. Use isolated local tests only. The build produces an ignored directory and adjacent ZIP. The original ZIPs are never inputs to these commands.
+
+```powershell
+.\scripts\pack-worker.ps1
+node scripts/pack-catalyst.mjs https://ddops-50049432039.development.catalystappsail.in
+node tests/account.browser.mjs
+npm test
+npm --prefix graph test
+npm --prefix observer test
+Push-Location agents
+.\.venv\Scripts\python.exe -m unittest test_groq test_integration test_package
+Pop-Location
+```
+
+For each exact retained path, resolve the file and use `Get-FileHash -Algorithm SHA256 -LiteralPath $artifact`. The restricted archive directory and support draft remain on the recovery host. Authorized CLI reads used the India Development AppSail listing, GET health, runs, individual history and detail, readiness and account policy. Do not place bearer credentials in shell history.
+
+| Local verification | Outcome |
+| --- | --- |
+| Node | 48 passed. Includes two independent writers, one grant, replay and conflict denials, existing administrator, wrong tenant and unverified account, denied invite with no team change, session refresh and safe admin read. |
+| Python | 21 passed. Includes package guard, queue, worker authorization, restart and gateway checks. No hosted inference claim. |
+| Graph | 10 passed |
+| Chrome and isolated TLS SMTP | Signup, verification, reset, revocation and deletion lockout passed. Seven protected routes returned 403. Operations stayed hidden and forbidden after refresh. |
+| Observer | Real local HTTP to OpenTelemetry, SQLite, MCP and website passed, including write denial. |
+| Packaging | Fresh worker ZIP passed local verification. Node bundle includes migration 0008 and excludes the privileged command. No hosted promotion. |
+
+## Release gates
+
+The unsent support draft is `ZOHO-SUPPORT.md` in the private recovery directory. Use [Catalyst support](https://docs.catalyst.zoho.com/en/contact/) for verdict review and [AppSail guidance](https://docs.catalyst.zoho.com/en/serverless/help/appsail/help-guides/python/flask/) for the runtime. Do not send archives without separate approval.
+
+1. Resolve missing history, confirm durable state for accounts, grants, jobs and checkpoints, and test restoration with the provider. [Local backup coverage](../backend/tests/grants.test.mjs) checks a reopened snapshot and integrity. A hosted rollback has not been tested.
+2. Obtain scanner clearance or a proven corrective fix and identify the previously accepted immutable artifact. Preserve it and route a Development candidate separately only within authorization and free limits. Verify deployed revision, imports and health before any traffic change.
+3. Require a real authorized investigation on that revision. Follow planner, specialists, judge, citations and report, retry the same job ID safely and exercise approved checkpoint resume. Verify mail and isolated roles on the same durable store.
+4. If health, history, isolation or queue checks fail, stop promotion. Keep or restore routing to the verified prior release, preserve new writes, reconcile pending jobs and approvals, then repeat read-only checks. Never restore a stale database over active accounts. If routing or restoration is unavailable, hold release and involve the provider.
