@@ -578,6 +578,7 @@ async function start(){
  if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
  if(['#account','#legal','#google-error'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
+ if(me.personalWorkspace)return accountPage('account')
  if(privateDesk())view=5
  const signedAt=Number(sessionStorage.getItem('ddops-verified'))
  sessionStorage.removeItem('ddops-verified')

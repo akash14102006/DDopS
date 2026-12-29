@@ -96,7 +96,7 @@ async function api(request,env,local){
  if(path==='/mcp'||path.startsWith('/api/ops/'))return operations(context)
  if(path==='/api/me'&&method==='GET'){
   const key=await one('SELECT created FROM keys WHERE scope=?',scope)
-  return json({role,actor,account:!!identity.account,guest:!!identity.guest,actions:roles[role],stages,rules,collector:key?.created||null,local:!!local&&scope==='local'})
+  return json({role,actor,account:!!identity.account,personalWorkspace:!!identity.account&&scope.startsWith('org-'),guest:!!identity.guest,actions:roles[role],stages,rules,collector:key?.created||null,local:!!local&&scope==='local'})
  }
  if(path==='/api/key'&&method==='POST'){
   allow('manage')

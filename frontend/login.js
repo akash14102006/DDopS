@@ -33,21 +33,22 @@ async function accountPage(mode='login',token=''){
   verify:['Verify email',acctForm('verify',acctField('Registration password','password','password','current-password'),'Verify email')],
   terms:['Updated terms',acctForm('terms',terms,'Accept and continue')]
  }
- const back='<a href="/">Return to DDopS</a>'
+ const back='<a href="/" data-acct="home">Return to DDopS</a>'
  let html=''
  if(mode==='legal'){
   html='<div class="acctPanel">'+back+'<h1>Privacy & terms</h1><p>'+esc(policy.status)+' · '+esc(policy.version)+'</p><input id="findLaw" aria-label="Search policies" placeholder="Search policies">'+
   [policy,...policy.versions].map((v,i)=>'<h2>'+(i?'Previous version '+esc(v.version):'Current notices')+'</h2>'+Object.entries(v.documents).map(([k,x])=>'<article><h3>'+esc(k)+'</h3><p>'+esc(x)+'</p></article>').join('')).join('')+(policy.contact?'<p>'+esc(policy.contact)+'</p>':'')+'</div>'
  }else if(mode==='account'&&profile){
   const p=profile
-  html='<div class="acctPanel">'+back+'<h1>Account & privacy</h1><p>'+esc(p.email)+' · '+esc(p.role)+'</p>'+
+  html='<div class="acctPanel">'+(p.personalWorkspace?'':back)+'<h1>Account & privacy</h1><p>'+esc(p.email)+' · '+esc(p.role)+'</p>'+
+   (p.personalWorkspace&&!p.invitations.length?'<p>Your account is verified. Ask the workspace administrator to invite this email for investigation access.</p>':'')+
    p.invitations.map(i=>acctForm('join','<input type="hidden" name="scope" value="'+esc(i.scope)+'">','Join '+esc(i.scope)+' as '+esc(i.role))).join('')+
    '<article><h2>Profile</h2>'+acctForm('profile','<label>Display name<input required maxlength="64" name="name" value="'+esc(p.name)+'"></label>','Save')+
    (policy.mail&&!p.google?acctForm('change-email',email,'Confirm new email'):'')+'</article>'+
    '<article><h2>Security</h2>'+(p.password?acctForm('password',acctField('Current password','current','password','current-password')+pass+(p.mfa?acctField('Authenticator code','code'):''),'Change password'):'Google sign-in')+
    (p.mfa?'<p>Authenticator enabled</p>':policy.mfa&&p.password?choose('mfa','Set up authenticator'):'<p>Authenticator setup unavailable</p>')+
    '<div id="enrollment"></div><h3>Sessions</h3>'+acctTable(p.sessions)+choose('logout-all','Sign out everywhere')+choose('logout','Sign out')+'</article>'+
-   '<article><h2>Privacy</h2><a href="/#legal">Policies and processors</a><p>Optional product analytics · '+(p.consent?'On':'Off')+'</p>'+
+   '<article><h2>Privacy</h2><a href="/#legal" target="_blank" rel="noopener">Policies and processors</a><p>Optional product analytics · '+(p.consent?'On':'Off')+'</p>'+
    (policy.analytics||p.consent?choose('consent',p.consent?'Withdraw consent':'Allow analytics'):'<p>PostHog is not configured.</p>')+
    choose('export','Download personal data')+acctTable(p.choices.map(c=>({purpose:c.purpose,allowed:!!c.value,at:c.at,version:c.hash.slice(0,10)})))+
    acctForm('request','<select name="kind" aria-label="Request type"><option>correction</option><option>grievance</option><option>vendor erasure</option></select><input name="note" maxlength="300" required placeholder="Describe your request without secrets">','Send request')+acctTable(p.requests)+'</article>'+
@@ -59,8 +60,9 @@ async function accountPage(mode='login',token=''){
   html='<div class="accessFrame"><section class="accessHero"><div class="juryBrand">'+cube+' DDopS AI</div><div class="accessArt" aria-hidden="true"><div class="accessOrbit"></div><div class="prism"><i></i><i></i><i></i><i></i><b></b></div></div><div class="accessStory"><h2>Trace the failure.<br><em>See the evidence.</em></h2></div></section>'+
    '<section class="juryCard"><h1>'+title+'</h1>'+
    (!policy.mail&&['signup','resend','forgot'].includes(mode)?'<p>Email delivery is not configured. Contact the workspace operator.</p>':form)+
+   (!policy.mail&&mode==='login'?'<p role="status">Email registration and password reset are unavailable. '+(policy.google?'Use Google or an existing account.':'The workspace operator needs to connect an email provider.')+'</p>':'')+
    (policy.google&&mode==='login'?acctForm('google',terms,'Continue with Google'):'')+
-   '<div class="acctLinks">'+(mode==='login'?choose('signup','Create account')+choose('forgot','Forgot password?')+choose('resend','Resend verification'):choose('login','Sign in'))+'</div><a href="/#legal" target="_blank" rel="noopener">Privacy & terms</a></section></div>'
+   '<div class="acctLinks">'+(mode==='login'?(policy.mail?choose('signup','Create account')+choose('forgot','Forgot password?')+choose('resend','Resend verification'):''):choose('login','Sign in'))+'</div><a href="/#legal" target="_blank" rel="noopener">Privacy & terms</a></section></div>'
  }
  root.innerHTML=html+'<div id="accountStatus" role="status"></div>'
  const status=$('#accountStatus')
@@ -100,6 +102,7 @@ async function accountPage(mode='login',token=''){
   const button=e.target.closest('[data-acct]')
   if(!button)return
   const op=button.dataset.acct
+  if(op==='home'){e.preventDefault();return leave()}
   if(forms[op])return accountPage(op)
   if(['resolve','remove'].includes(op)&&!confirm('Confirm this action for the selected record?'))return
   perform(op,{value:!profile?.consent,actor:button.dataset.actor,id:button.dataset.id},button)

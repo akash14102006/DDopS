@@ -117,7 +117,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
     }
     check(a,'Sign in again.',401)
     if(op==='me'){
-     const profile={name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
+     const profile={personalWorkspace:a.scope.startsWith('org-'),name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
       sessions:all('SELECT created,expires,digest=? AS current FROM account_sessions WHERE actor=? AND expires>? ORDER BY created DESC',hash,a.id,Date.now()),
       choices:all('SELECT purpose,value,hash,at FROM choices WHERE actor=? ORDER BY at DESC LIMIT 50',a.id),
       requests:all('SELECT id,kind,status,created FROM privacy WHERE actor=? ORDER BY created DESC LIMIT 50',a.id),
