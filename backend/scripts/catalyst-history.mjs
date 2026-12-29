@@ -1,0 +1,122 @@
+// Operator CLI only. Run in the initialized DDopS Catalyst directory.
+import {readFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+import {join} from 'node:path'
+import {cloudHistory} from './cloud-history.mjs'
+
+const require=createRequire(import.meta.url)
+const table='DDopsRecovery'
+const host='https://ddopsagent-50049432039.development.catalystappsail.in'
+const refuse=()=>{throw Error('Recovery preflight failed')}
+
+export async function connect(key){
+ const projects=JSON.parse(readFileSync('.catalystrc','utf8')).projects.filter(p=>p.name==='DDopS')
+ if(projects.length!==1||!/^\d+$/.test(projects[0].id))refuse()
+ const project=projects[0].id
+ const lib=join(process.env.APPDATA,'npm','node_modules','zcatalyst-cli','lib')
+ const z=path=>require(join(lib,path)).default
+ process.env.CATALYST_ACTIVE_DC='in'
+ if(require(join(lib,'util_modules/dc')).getActiveDC()!=='in')refuse()
+ await z('command_needs/auth')()
+ const opts={env:'Development',maxRetry:0,resolveOnError:true,printError:false,
+  log:{skipReqBody:true,skipRespBody:true,skipQuery:true}}
+ const info=await new (z('endpoints/lib/project'))(opts).getProject(project)
+ const apps=await new (z('endpoints/lib/appsail'))(project,opts).getAllAppsails()
+ if(info.project_name!=='DDopS'||info.env_details.length!==1||info.env_details[0].env_name!=='Development'||
+    !apps.some(a=>a.name==='ddopsagent'&&a.url===host))refuse()
+ async function call(verb,path,body){
+  const r=await new (z('internal/api'))(opts)[verb]('/baas/v1/project/'+project+path,body?{body}:{})
+  if(r.body?.status!=='success')refuse()
+  return r.body.data
+ }
+ const t=(await call('get','/table')).find(t=>t.table_name===table)
+ if(!t||!/^\d+$/.test(t.table_id))refuse()
+ const path='/table/'+t.table_id
+ const fields=await call('get',path+'/column')
+ if(!fields.some(x=>x.column_name==='SnapshotKey'&&x.is_unique===true)||
+    !fields.some(x=>x.column_name==='Payload'&&x.data_type==='text'))refuse()
+ async function query(cols,clause){
+  const rows=await call('post','/query',{query:'SELECT '+cols+' FROM '+table+' '+clause})
+  return rows.map(r=>r[table]??refuse())
+ }
+ const storage={
+  async get(id){
+   if(!/^r1[a-f0-9]{64}$/.test(id))refuse()
+   const rows=await query('SnapshotKey,Payload',"WHERE SnapshotKey = '"+id+"' LIMIT 2")
+   if(!rows.length)return null
+   if(rows.length!==1||rows[0].SnapshotKey!==id)refuse()
+   return rows[0].Payload
+  },
+  async keys(){
+   const ids=[]
+   // ZCQL v1 uses * for LIKE. Use row IDs for pagination without offset ambiguity.
+   let cursor=''
+   do{
+    const after=cursor?' AND ROWID > '+cursor:''
+    const page=await query('ROWID,SnapshotKey',"WHERE SnapshotKey LIKE 'r1*'"+after+" ORDER BY ROWID ASC LIMIT 100")
+    if(!page.length)break
+    for(const item of page){
+     if(!/^\d+$/.test(item.ROWID)||(cursor&&BigInt(item.ROWID)<=BigInt(cursor)))refuse()
+     ids.push(item.SnapshotKey)
+     cursor=item.ROWID
+    }
+    if(page.length<100)break
+   }while(ids.length<5000)
+   if(new Set(ids).size!==ids.length)refuse()
+   return ids
+  },
+  async parts(prefix){
+   if(!/^p1[a-f0-9]{32}$/.test(prefix))refuse()
+   const rows=await query('SnapshotKey,Payload',"WHERE SnapshotKey LIKE '"+prefix+"*' LIMIT 41")
+   return new Map(rows.map(r=>[r.SnapshotKey,r.Payload]))
+  },
+  async insert(rows){
+   if(!rows.length||rows.length>40)refuse()
+   await call('post',path+'/row',rows)
+  }
+ }
+ return cloudHistory(storage,key,'in:Development:'+project+':'+table)
+}
+
+async function main(mode){
+ if(process.stdin.isTTY||process.stdout.isTTY||!['save','verify','restore','capture'].includes(mode))refuse()
+ const input=JSON.parse(readFileSync(0,'utf8'))
+ const key=Buffer.from(input.key,'base64')
+ const history=await connect(key)
+ let data=[]
+ if(mode==='save'||mode==='verify'){
+  data=JSON.parse(Buffer.from(input.archive,'base64')).records
+  if(!data.length||data.length>100)refuse()
+ }
+ if(mode==='capture'){
+  if(!input.service||input.service.length<40)refuse()
+  const get=async path=>{
+   const r=await fetch(host+path,{headers:{Authorization:'Bearer '+input.service},
+    signal:AbortSignal.timeout(15000),redirect:'error'})
+   if(!r.ok)refuse()
+   return r.json()
+  }
+  const list=await get('/runs')
+  for(const row of list){
+   if(['queued','running','interrupted'].includes(row.state))continue
+   if(!/^[0-9a-f]{32}$/.test(row.id))refuse()
+   const detail=await get('/runs/'+row.id)
+   const events=await get('/runs/'+row.id+'/history')
+   data.push({row,detail,history:events})
+  }
+ }
+ let created=0
+ if(mode==='save'||mode==='capture'){
+  for(const record of data)if((await history.save(record)).created)created++
+ }
+ const stored=await history.restore()
+ const index=new Set(stored.map(r=>JSON.stringify(r)))
+ if(data.some(r=>!index.has(JSON.stringify(r))))refuse()
+ const result={created,verified:stored.length,matched:data.length,events:stored.reduce((n,r)=>n+r.history.length,0)}
+ if(mode==='restore')result.records=stored
+ process.stdout.write(JSON.stringify(result))
+}
+if(import.meta.main)main(process.argv[2]).catch(()=>{
+ console.error('Cloud history operation refused. No automatic retry.')
+ process.exitCode=1
+})
