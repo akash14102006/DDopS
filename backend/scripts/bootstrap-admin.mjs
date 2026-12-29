@@ -1,3 +1,4 @@
+import {queueErasure} from './erasure.mjs'
 import {openDB} from './sqlite.mjs'
 import {policies} from './policies.mjs'
 import {randomUUID} from 'node:crypto'
@@ -18,6 +19,7 @@ try{
   const a=sql("SELECT * FROM accounts WHERE email=? AND verified IS NOT NULL AND state='active' AND role='viewer' AND mfa IS NOT NULL",email).first()
   const step=a&&mfa(process.env.DDOPS_MFA_KEY)?.step(a.id,a.mfa,code)
   if(!step||step<=a.last_step||!sql("SELECT 1 FROM choices WHERE actor=? AND purpose='terms' AND hash=?",a.id,policies.hash).first())throw Error('Verify email, accept terms and enroll MFA first. Use a fresh code.')
+  queueErasure((...p)=>sql(...p).run(),a.id)
   sql("UPDATE accounts SET scope='local',role='admin',analytics=0,subject=?,revision=revision+1,last_step=? WHERE id=?",randomUUID(),step,a.id).run()
   sql('DELETE FROM account_sessions WHERE actor=?',a.id).run()
   sql("INSERT INTO security_events(at,actor,scope,action,result,request_id) VALUES(?,?,'local','bootstrap','ok',?)",Date.now(),a.id,randomUUID()).run()

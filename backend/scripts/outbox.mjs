@@ -1,3 +1,4 @@
+import {queueErasure} from './erasure.mjs'
 import nodemailer from 'nodemailer'
 import {randomBytes,randomUUID,createHash} from 'node:crypto'
 export const digest=s=>createHash('sha256').update(s).digest('hex')
@@ -31,10 +32,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   const id=digest([actor,event,key].join(':')).slice(0,32).replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5')
   if(run('INSERT OR IGNORE INTO product_events VALUES(?,?,?,?,?,?,NULL)',id,a.id,a.scope,a.subject,event,Date.now()))add(a,'analytics',null,id)
  }
- function withdraw(a){
-  run("UPDATE jobs SET state='cancelled' WHERE actor=? AND kind='analytics' AND state IN ('queued','retry','running')",a.id)
-  run('DELETE FROM product_events WHERE actor=?',a.id)
- }
+ function withdraw(a){queueErasure(run,a.id)}
  const circuit=new Map()
  let working=false,last=0
  function claim(){
@@ -62,6 +60,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
     if(type==='analytics'){
      const e=one('SELECT * FROM product_events WHERE id=? AND subject=?',j.id,a.subject)
      if(!analytics||!a.analytics||!e)return finish('cancelled')
+     run('INSERT OR IGNORE INTO analytics_erasure(id,actor,scope,subject,attempted) VALUES(?,?,?,?,?)',randomUUID(),a.id,a.scope,a.subject,Date.now())
      const response=await fetch(env.POSTHOG_HOST+'/i/v0/e/',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
       headers:{'content-type':'application/json'},body:JSON.stringify({api_key:env.POSTHOG_PROJECT_TOKEN,event:e.event,uuid:j.id,timestamp:new Date(e.at).toISOString(),
        properties:{distinct_id:a.subject,$geoip_disable:true,$process_person_profile:false,schema:1}})})

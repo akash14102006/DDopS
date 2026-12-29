@@ -245,6 +245,11 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
      revoke(a.id);audit(a,op);return {logout:true}
     }else if(op==='request'){
      check(['correction','grievance','vendor erasure'].includes(b.kind)&&typeof b.note==='string'&&b.note.length<=300)
+     if(b.kind==='vendor erasure'){
+      box.withdraw(a)
+      if(a.analytics)choice(a.id,'analytics',false)
+      run('UPDATE accounts SET analytics=0,subject=? WHERE id=?',randomUUID(),a.id)
+     }
      run("INSERT OR IGNORE INTO privacy VALUES(?,?,?,?,'open',?,?)",randomUUID(),a.id,b.kind,b.note,Date.now(),Date.now())
     }else{
      check(Date.now()-a.signed<5*minute,'Sign in again within five minutes.',401)
@@ -326,6 +331,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
   }else if(op==='resolve'){
    const r=one("SELECT p.* FROM privacy p JOIN accounts a ON p.actor=a.id WHERE p.id=? AND p.status='open' AND a.scope=?",b.id,a.scope)
    check(r)
+   if(r.kind==='vendor erasure')check(!one('SELECT 1 FROM analytics_erasure WHERE actor=? AND requested IS NOT NULL AND confirmed IS NULL',r.actor),'Vendor receipt required.',409)
    if(r.kind==='deletion'){
     check(env.DDOPS_LEGAL_HOLD!=='1'&&!one("SELECT 1 FROM ai_runs WHERE actor=? AND state IN ('queued','running','submitting')",r.actor),'Active work or legal hold.',409)
     run("UPDATE accounts SET email=NULL,name=NULL,google=NULL,subject=NULL,state='closed' WHERE id=? AND state='closing'",r.actor)
@@ -338,6 +344,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
  function operations(a){
   const now=Date.now()
   return {evaluation:all('SELECT category,count(*) cases,sum(passed) passed,round(avg(latency_ms),3) mean_ms,at FROM runtime_evaluations WHERE at=(SELECT max(at) FROM runtime_evaluations) GROUP BY category,at ORDER BY category'),cache:rankings.stats(),memory_mb:Math.round(process.memoryUsage().rss/1048576),worker:box.health(),jobs:all('SELECT kind,state,count(*) count,max(attempt) attempts,min(created) oldest FROM jobs WHERE scope=? GROUP BY kind,state',a.scope),
+   erasures:one('SELECT count(*) pending,min(requested) oldest FROM analytics_erasure WHERE scope=? AND requested IS NOT NULL AND confirmed IS NULL',a.scope),
    team:all('SELECT id,name,role,state FROM accounts WHERE scope=? LIMIT 100',a.scope),
    requests:all("SELECT p.id,p.kind,p.note,p.status,p.created FROM privacy p JOIN accounts a ON p.actor=a.id WHERE a.scope=? ORDER BY p.created DESC LIMIT 50",a.scope),
    security:all('SELECT at,actor,action,result,request_id FROM security_events WHERE scope=? ORDER BY seq DESC LIMIT 80',a.scope),

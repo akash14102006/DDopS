@@ -20,3 +20,7 @@ PARTIAL · Offline blind detector and packet test passed 18/18, including nine h
 ## Account closure
 
 VERIFIED_LOCAL · Re-ran 37 Node tests and isolated Chrome with TLS mail capture. Unaffiliated profiles close after the notification job settles. Legal hold blocks erasure. Shared accounts and external copies still need review.
+
+## Privacy receipts
+
+VERIFIED_LOCAL · 38 Node tests and isolated Chrome passed after migration 0007. The server retains an opaque processor handle when forwarding analytics. Withdrawal stops queued events. A restricted database-host command records a manually verified ticket and removes the handle. BLOCKED_CREDENTIALS · Live PostHog ingestion and erasure.
