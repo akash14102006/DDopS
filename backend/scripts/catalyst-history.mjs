@@ -1,8 +1,10 @@
 // Operator CLI only. Run in the initialized DDopS Catalyst directory.
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {isDeepStrictEqual} from 'node:util'
 import {createRequire} from 'node:module'
 import {join} from 'node:path'
-import {cloudHistory,partFilter} from './cloud-history.mjs'
+import {cloudHistory,partFilter,settled} from './cloud-history.mjs'
 
 const require=createRequire(import.meta.url)
 const table='DDopsRecovery'
@@ -61,7 +63,7 @@ export async function connect(key){
      cursor=item.ROWID
     }
     if(page.length<100)break
-   }while(ids.length<5000)
+   }while(true)
    if(new Set(ids).size!==ids.length)refuse()
    return ids
   },
@@ -77,17 +79,42 @@ export async function connect(key){
  return cloudHistory(storage,key,'in:Development:'+project+':'+table)
 }
 
+// Compare a trusted operator backup with independent cloud reads and the live worker.
+// Never emit account identifiers, prompts, report data, bearer tokens or raw run IDs.
+export async function inspectCoverage(history,backup,live){
+ if(!Array.isArray(backup)||!backup.length||!Array.isArray(live))refuse()
+ const key=r=>r.id+':'+r.state
+ const restored=await history.restore()
+ const byVersion=new Map()
+ for(const record of restored){
+  const {id,state}=record.row
+  if(byVersion.has(key(record.row))||!isDeepStrictEqual(await history.find(id,state),record))refuse()
+  byVersion.set(key(record.row),record)
+ }
+ if(backup.some(r=>!isDeepStrictEqual(byVersion.get(key(r.row)),r)))refuse()
+ const original=row=>createHash('sha256').update(row.id).digest('hex').startsWith('447a995f9a89')
+ const all=[...live,...restored.map(r=>r.row)]
+ if(all.some(r=>!/^([a-f0-9]{32})$/.test(r.id)||!Number.isFinite(Date.parse(r.created))))refuse()
+ const visible=new Set(live.map(r=>r.id))
+ const eligible=live.filter(r=>settled(r.state))
+ return {verified:restored.length,matched:backup.length,indexed:byVersion.size,
+  events:restored.reduce((n,r)=>n+r.history.length,0),visible:live.length,
+  windowFull:live.length>=100,missingFromWindow:new Set(restored.filter(r=>!visible.has(r.row.id)).map(r=>r.row.id)).size,
+  pendingCapture:eligible.filter(r=>!byVersion.has(key(r))).length,
+  knownOriginal:all.some(original),beforeFirstLoss:new Set(all.filter(r=>Date.parse(r.created)<Date.parse('2026-12-29T19:16:33Z')).map(r=>r.id)).size}
+}
+
 async function main(mode){
- if(process.stdin.isTTY||process.stdout.isTTY||!['save','verify','restore','capture','index','check-index'].includes(mode))refuse()
+ if(process.stdin.isTTY||process.stdout.isTTY||!['save','verify','restore','capture','index','check-index','inspect'].includes(mode))refuse()
  const input=JSON.parse(readFileSync(0,'utf8'))
  const key=Buffer.from(input.key,'base64')
  const history=await connect(key)
  let data=[]
- if(mode==='save'||mode==='verify'){
+ if(mode==='save'||mode==='verify'||mode==='inspect'){
   data=JSON.parse(Buffer.from(input.archive,'base64')).records
-  if(!data.length||data.length>100)refuse()
+  if(!Array.isArray(data)||!data.length)refuse()
  }
- if(mode==='capture'){
+ if(mode==='capture'||mode==='inspect'){
   if(!input.service||input.service.length<40)refuse()
   const get=async path=>{
    const r=await fetch(host+path,{headers:{Authorization:'Bearer '+input.service},
@@ -96,6 +123,10 @@ async function main(mode){
    return r.json()
   }
   const list=await get('/runs')
+  if(mode==='inspect'){
+   process.stdout.write(JSON.stringify(await inspectCoverage(history,data,list)))
+   return
+  }
   for(const row of list){
    if(['queued','running','interrupted'].includes(row.state))continue
    if(!/^[0-9a-f]{32}$/.test(row.id))refuse()

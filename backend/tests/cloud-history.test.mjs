@@ -120,3 +120,24 @@ test('Independent publishers agree and reject ambiguous or misdirected pointers'
  rows.set([...rows.keys()].find(k=>k.startsWith('i1')),id)
  await assert.rejects(archive.find(row.id,row.state))
 })
+
+import {inspectCoverage} from '../scripts/catalyst-history.mjs'
+test('Coverage distinguishes missing worker rows from missing backups without leaking report contents',async()=>{
+ const {record,archive,rows}=fixture()
+ record.row.created=record.detail.created='2026-12-29T20:32:12Z'
+ await archive.publish(record)
+ const result=await inspectCoverage(archive,[record],[])
+ assert.equal(result.missingFromWindow,1)
+ assert.equal(result.matched,1)
+ assert.equal(result.knownOriginal,false)
+ assert.equal(result.beforeFirstLoss,0)
+ assert.equal(JSON.stringify(result).includes(record.row.id),false)
+ assert.equal(JSON.stringify(result).includes(record.detail.output.report),false)
+ const extra={...record.row,id:randomBytes(16).toString('hex')}
+ const changed=await inspectCoverage(archive,[record],[record.row,extra])
+ assert.equal(changed.pendingCapture,1)
+ assert.equal(changed.missingFromWindow,0)
+ await assert.rejects(inspectCoverage(archive,[{...record,history:[]}],[]))
+ rows.clear()
+ await assert.rejects(inspectCoverage(archive,[record],[]))
+})
