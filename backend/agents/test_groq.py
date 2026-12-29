@@ -16,6 +16,16 @@ class QuotaTests(unittest.TestCase):
         self.enterContext(patch.object(client.time, "time", return_value=1700000100))
         client.ledger().close()
 
+    def test_hierarchical_limits(self):
+        with patch.dict("os.environ",DDOPS_USER_TPM="30",DDOPS_ORG_TPM="50"):
+            def enter(key,user,org):
+                return client.reserve(key,"trace",20,quota=dict(principal=user,organization=org))[0]
+            self.assertIsNone(enter("first","a","east"))
+            self.assertEqual(enter("second","a","east"),"user_minute_limit")
+            self.assertIsNone(enter("third","b","east"))
+            self.assertEqual(enter("fourth","c","east"),"org_minute_limit")
+            self.assertIsNone(enter("fifth","c","west"))
+
     def test_concurrent_reservations(self):
         with ThreadPoolExecutor(max_workers=6) as pool:
             states = list(pool.map(lambda i: client.reserve(str(i),"trace",20)[0], range(10)))

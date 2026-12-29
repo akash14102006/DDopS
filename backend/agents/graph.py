@@ -54,11 +54,12 @@ class Verdict(BaseModel):
 
 def infer(role, schema, task, packet):
     run=packet.pop("_run",None)
+    quota=packet.pop("_quota",None)
     model = packet.pop("_model",None) or os.getenv("DDOPS_MODEL", "").strip()
     if model == "evidence":
         return {"status": "no_model_configured"}
     if model == groq_client.NAME:
-        return groq_client.infer(role,schema,task,packet,run)
+        return groq_client.infer(role,schema,task,packet,run,quota)
     if not model:return {"status":"no_model_configured"}
     return groq_client.store.local(lambda:local_infer(role,schema,task,packet,model),
         groq_client.ledger,model,role,run,[x["ref"] for x in packet["observations"]])
@@ -225,7 +226,7 @@ def consult(s):
             role,
             Proposal,
             roles[role],
-            {"_run":s.get("run_id"),"_model":sources.get("model"),"as_of": s["as_of"], "observations": [x for x in s["packet"] if x["signal"]==("trace" if role=="api" else role)][:4]},
+            {"_run":s.get("run_id"),"_quota":s["sources"].get("quota"),"_model":sources.get("model"),"as_of": s["as_of"], "observations": [x for x in s["packet"] if x["signal"]==("trace" if role=="api" else role)][:4]},
         )
     }
 
@@ -245,7 +246,7 @@ def diagnose(s):
             Proposal,
             focus_text+" Answer the question as a reliability investigator. State a falsifiable hypothesis, alternative, missing proof and one safe read-only check. A log and its HTTP span describe one event. If unknown, say so.",
             {
-                "_run":s.get("run_id"),"_model":s["sources"].get("model"),
+                "_run":s.get("run_id"),"_quota":s["sources"].get("quota"),"_model":s["sources"].get("model"),
                 "failure":{k:v for k,v in (s["sources"].get("llm_failure") or {}).items() if k in ("agent","model","vendor","http","status","error") and (k!="error" or (v and v.replace("_","").isalnum() and len(v)<26))},
                 "question": s["question"],"previous":s["sources"].get("previous"),
                 "similar_cases":s["sources"].get("memory",[])[:2],
@@ -268,7 +269,7 @@ def judge(s):
             "judge",
             Verdict,
             "Independently challenge the proposal against the observations. Reject invented causes. Require positive counterevidence for a possible false alarm. Correlation alone is insufficient.",
-            {"_run":s.get("run_id"),"_model":s["sources"].get("model"),"proposal": s["ai"]["data"], "observations": s["packet"],"verified_summary":s["sources"].get("facts",{})},
+            {"_run":s.get("run_id"),"_quota":s["sources"].get("quota"),"_model":s["sources"].get("model"),"proposal": s["ai"]["data"], "observations": s["packet"],"verified_summary":s["sources"].get("facts",{})},
         )
     }
 

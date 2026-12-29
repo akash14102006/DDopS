@@ -50,7 +50,7 @@ def migrate(root):
         cols={x[0] for x in c.execute("select * from requests limit 0").description}
         fields={"http":"INTEGER","latency":"DOUBLE PRECISION","ttft":"DOUBLE PRECISION","speed":"DOUBLE PRECISION",
                 "output_cap":"INTEGER","held":"DOUBLE PRECISION","finished":"DOUBLE PRECISION"}
-        fields.update({k:"TEXT" for k in "run model alias vendor trace span error message metadata otel refs rates dedupe".split()})
+        fields.update({k:"TEXT" for k in "run model alias vendor trace span error message metadata otel refs rates dedupe principal organization".split()})
         for k,t in fields.items():
             if k not in cols:c.execute(f"ALTER TABLE requests ADD COLUMN {k} {t}")
         if 'http' not in cols and not DSN:
@@ -68,6 +68,8 @@ def migrate(root):
                         c.execute("update requests set run=?,latency=? where id=?",(run,r.get("elapsed_ms"),r.get("request_id")))
         c.execute("update requests set error=status where error is null and status not in ('responded','sending')")
         c.execute("create index if not exists req_at on requests(at)")
+        c.execute("create index if not exists req_actor on requests(principal,at)")
+        c.execute("create index if not exists req_org on requests(organization,at)")
         c.execute("create index if not exists req_run on requests(run)")
         c.execute("create unique index if not exists req_once on requests(dedupe)")
         c.commit()
@@ -81,12 +83,19 @@ def windows(now):
     dt=datetime.fromtimestamp(now,timezone.utc)
     return int(now//86400)*86400,dt.replace(day=1,hour=0,minute=0,second=0,microsecond=0).timestamp()
 
-def usage_windows(c,now,cap,requested=None):
+def usage_windows(c,now,cap,requested=None,scope=None):
     """The dashboard and the atomic admission transaction use the same accounting."""
     day,_=windows(now)
     result={}
+    params=[min(day,now-18000)]
+    where=""
+    if scope:
+        column,value=scope
+        if column not in ("principal","organization"):raise ValueError("Invalid quota scope")
+        where=" AND "+column+"=?"
+        params.append(value)
     data=c.execute("""select at,prompt,completion,reserved,output_cap from requests
-        where vendor='Groq' and at>=? order by at,id""",(min(day,now-18000),)).fetchall()
+        where vendor='Groq' and at>=?"""+where+" order by at,id",params).fetchall()
     for name,period,rkey,tkey in [('minute',60,'rpm','tpm'),('five_hour',18000,'rp5h','tp5h'),('daily',None,'rpd','tpd')]:
         cut=now-period if period else day
         subset=[r for r in data if (r['at']>cut if period else r['at']>=cut)]
@@ -155,6 +164,12 @@ def admit(c,key,role,budget,cap,prices,run,meta):
             if value.isdigit():cap[k]=min(cap[k],int(value))
     blocked=usage_windows(c,now,cap,[1,budget,budget-out,out])
     if blocked:return blocked
+    quota=meta.get('quota') or {}
+    for name,field in [('USER','principal'),('ORG','organization')]:
+        if not quota.get(field):continue
+        scoped={k:min(v,int(os.getenv('DDOPS_'+name+'_'+k.upper(),v))) for k,v in cap.items()}
+        blocked=usage_windows(c,now,scoped,[1,budget,budget-out,out],(field,quota[field]))
+        if blocked:return name.lower()+"_"+blocked[0],blocked[1]
     if run:
         used=c.execute("select coalesce(sum(coalesce(prompt+completion,reserved)),0) from requests where run=?",(run,)).fetchone()[0]
         if used+budget>cap["run_tokens"]:return "investigation_limit",0
@@ -165,6 +180,7 @@ def admit(c,key,role,budget,cap,prices,run,meta):
     c.execute("""insert into requests(id,at,role,reserved,status,vendor,run,model,alias,output_cap,held,refs,rates,dedupe)
       values(?,?,?,?,'sending','Groq',?,?,?,?,?,?,?,?)""",(key,now,role,budget,run,meta.get('model'),ALIAS,out,held,
         json.dumps(meta.get('refs',[])),json.dumps(prices),run+":"+role if run else None))
+    c.execute("update requests set principal=?,organization=? where id=?",(quota.get("principal"),quota.get("organization"),key))
     c.commit()
     return None,0
 

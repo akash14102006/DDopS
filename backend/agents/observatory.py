@@ -14,7 +14,7 @@ def records(c,where="",args=()):
         d=dict(row)
         for k in ('limits','refs','metadata','otel','rates'):
             d[k]=json.loads(d[k]) if d[k] else None
-        for k in ('reserved','dedupe','held','output_cap'):d.pop(k,None)
+        for k in ('reserved','dedupe','held','output_cap','principal','organization'):d.pop(k,None)
         d['failed']=d['status'] not in ('responded','sending')
         d['total']=d['inputCost']=d['outputCost']=None
         if d['prompt'] is not None and d['completion'] is not None:

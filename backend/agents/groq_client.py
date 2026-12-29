@@ -106,7 +106,7 @@ def scrub(s):
         return '[sensitive provider detail withheld]'
     return re.sub(r"""["'][^"']*["']""","[redacted]",s) or None
 
-def infer(role,schema,task,packet,run=None):
+def infer(role,schema,task,packet,run=None,quota=None):
     if not ready():return dict(status='credential_unavailable')
     start=time.monotonic()
     aliases={"E"+str(i+1):r["ref"] for i,r in enumerate(packet["observations"])}
@@ -145,12 +145,12 @@ def infer(role,schema,task,packet,run=None):
     # Text byte count is a conservative bound on prompt tokens. Reconcile using provider usage.
     budget=len(json.dumps(payload,separators=(',',':')).encode())+MAX_OUT+128
     if budget>min(CAP["tpm"],CAP["tpd"]):return dict(status="prompt_exceeds_budget")
-    block,wait=reserve(key,role,budget,run,model=MODEL,output_cap=MAX_OUT,refs=list(aliases.values()))
+    block,wait=reserve(key,role,budget,run,quota=quota,model=MODEL,output_cap=MAX_OUT,refs=list(aliases.values()))
     # Retry admission only. Never resend an ambiguous or rejected inference POST.
     for attempt in range(3):
         if block!="concurrency_limit":break
         time.sleep(.25*2**attempt)
-        block,wait=reserve(key,role,budget,run,model=MODEL,output_cap=MAX_OUT,refs=list(aliases.values()))
+        block,wait=reserve(key,role,budget,run,quota=quota,model=MODEL,output_cap=MAX_OUT,refs=list(aliases.values()))
     if block:return dict(status=block,retry_seconds=wait)
     receipt=dict(role=role,model=NAME,request_id=key,input_tokens=None,output_tokens=None,estimated_usd=None)
     result=dict(status='transport_error',receipt=receipt)
