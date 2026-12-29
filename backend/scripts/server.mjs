@@ -7,7 +7,7 @@ import http from 'node:http'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {Readable} from 'node:stream'
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto'
-import {openDB} from './sqlite.mjs'
+import {openDB,hostedDatabase} from './sqlite.mjs'
 import {serve,fedView} from '../dist/server/index.js'
 const preview=process.argv.includes('--preview')
 const port=Number(preview?(process.argv.includes('--port')?process.argv[process.argv.indexOf('--port')+1]:3000):process.env.PORT||8787)
@@ -22,11 +22,12 @@ if(catalyst&&(process.env.USERS_FILE||process.env.FEDEX_ENABLED!=='false'||proce
     !/^https:\/\/[a-z0-9-]+\.development\.catalystappsail\.in$/.test(origin)))throw Error('Invalid Catalyst development configuration')
 if(preview||process.env.DDOPS_JURY)throw Error('Use verified accounts. Preview and shared sign-in are retired.')
 if(prod&&process.env.USERS_FILE)throw Error('Legacy local credentials cannot run in production.')
+const appRoot=fileURLToPath(new URL('..',import.meta.url)).replace(/[\\/]$/,'')
 const dbPath=process.env.DB_FILE||'data/ddops.db'
 mkdirSync('data',{recursive:true})
 
-const DB=openDB(preview?'data/preview2.db':dbPath,monitor)
-const bridge=monitor&&!process.env.DDOPS_STORE&&!process.env.DB_FILE&&process.cwd()===fileURLToPath(new URL('..',import.meta.url)).replace(/[\\/]$/,'')?(await import('./bridge.mjs')).createBridge(DB,monitor.run):null
+const DB=catalyst?hostedDatabase(process.env,appRoot,monitor):openDB(preview?'data/preview2.db':dbPath,monitor)
+const bridge=monitor&&!process.env.DDOPS_STORE&&(catalyst||!process.env.DB_FILE)&&process.cwd()===appRoot?(await import('./bridge.mjs')).createBridge(DB,monitor.run):null
 const observer=monitor?(await import('./observer.mjs')).observer(monitor.run,DB,async()=>{
  if(!runtime.FX?.enabled||runtime.FEDEX_SCOPE!=='local')return null
  const stmt=(sql,...a)=>DB.prepare(sql).bind(...a)

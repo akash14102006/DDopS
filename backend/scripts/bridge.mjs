@@ -37,7 +37,7 @@ export function createBridge(DB,run,companion=localClient){
  let enterprise,pluginRead
  let health={},child,stopped=false,busy=false,journeys=[],lastRead,gapUntil=0,worker,discovery,lastTool,modelReceipt
  function boot(){
-  if(stopped||!existsSync(python))return
+  if(stopped||process.env.DDOPS_CATALYST==='1'||!existsSync(python))return
   const env={...process.env,DDOPS_AUTH_DB:root+'../data/ddops.db',GRAPH_HOME:root+'../data/graph3d',GRAPH_SCOPE:'ddops-local-signals-v1',DDOPS_MCP_SERVER:root+'../observer/mcp.cjs',DDOPS_BRIDGE:'1',DDOPS_PARENT_WATCH:'1',DDOPS_MODEL:'embedded-qwen',DDOPS_DEEP:'0',LANGSMITH_TRACING:'false',LANGCHAIN_TRACING_V2:'false',HF_HUB_OFFLINE:'1'}
   for(const k of Object.keys(env))if(/^(?:FEDEX_|SMTP_|GOOGLE_|POSTHOG_|DDOPS_MFA_|AI_|LANGSMITH_API|LANGCHAIN_API)/.test(k))delete env[k]
   child=spawn(python,['server.py'],{env,cwd:root,stdio:['pipe','ignore','inherit'],windowsHide:true})
