@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = "server evidence graph graph_reader groq_client llm_store observatory catalyst_worker".split()
+SOURCES = "server evidence graph graph_reader groq_client llm_store observatory worker_state catalyst_worker".split()
 SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----(?=$|[\sA-Za-z0-9+/\\])|(?:gsk_|GOCSPX-|xsmtpsib-)[A-Za-z0-9_-]{16,}")
 
 

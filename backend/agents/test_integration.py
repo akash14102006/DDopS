@@ -82,17 +82,50 @@ class Gates(unittest.TestCase):
         from langgraph.checkpoint.sqlite import SqliteSaver
         import sqlite3
         server.saver.conn.close()
-        server.saver=SqliteSaver(sqlite3.connect(Path(tmp.name)/'checkpoints.db',check_same_thread=False))
+        from worker_state import acquire, snapshot
+        from llm_store import migrate
+        original = server.base
+        migrate(original)
+        restored = Path(self.enterContext(tempfile.TemporaryDirectory())) / "private"
+        identity = snapshot(original, restored)
+        env = {"DDOPS_HOME": str(restored), "DDOPS_WORKER_STORE_ID": identity}
+        app = Path(__file__).resolve().parent
+        with self.assertRaises(ValueError):
+            acquire({}, app)
+        with self.assertRaises(ValueError):
+            acquire(env, restored.parent)
+        with self.assertRaises(ValueError):
+            acquire(dict(env, DDOPS_WORKER_STORE_ID=uuid.uuid4().hex), app)
+        with self.assertRaises(FileExistsError):
+            snapshot(original, restored)
+        server.base, lock = acquire(env, app)
+        self.addCleanup(setattr, server, "base", original)
+        self.addCleanup(lock.close)
+        with self.assertRaises(sqlite3.OperationalError):
+            acquire(env, app)
+        server.saver=SqliteSaver(sqlite3.connect(server.base/'checkpoints.db',check_same_thread=False))
         server.graph=server.build(server.saver,server.emit)
         with TestClient(server.app,headers=headers) as c:
             decision=dict(reviewer='reviewer',choice='reject',reason='Isolated test')
             path='/runs/'+run
             self.assertEqual(c.get(path).json()['state'],'awaiting_review')
+            self.assertEqual(c.get(path+'/history').json(),hist)
+            self.assertEqual(c.post('/host',json=payload).status_code,202)
+            self.assertEqual(len(c.get('/runs').json()),1)
             self.assertEqual(c.post(path+'/review',json=decision).status_code,202)
             self.assertEqual(c.post(path+'/review',json=decision).status_code,409)
             c.get(path+'/stream')
             self.assertFalse(c.get(path).json()['output']['review']['executed'])
         server.saver.conn.close()
+        lock.close()
+        with sqlite3.connect(original/'runs.db') as db:
+            self.assertEqual(db.execute("SELECT state FROM runs WHERE id=?", (run,)).fetchone()[0], 'awaiting_review')
+        db.close()
+        (restored/'checkpoints.db').unlink()
+        with self.assertRaises(ValueError):
+            acquire(env, app)
+        self.assertFalse((restored/'checkpoints.db').exists())
+
     def test_packet(self):
         tr=uuid.uuid4().hex
         logs=[Event(**item('log',level='INFO',event='read',group='storage')).row() for _ in range(50)]

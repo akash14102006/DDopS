@@ -5,7 +5,7 @@ try {
     $homeDir = 'data/catalyst'
     $out = Join-Path $homeDir ('agent-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force "$out/state" | Out-Null
-    foreach ($file in 'server','evidence','graph','graph_reader','groq_client','llm_store','observatory','catalyst_worker') {
+    foreach ($file in 'server','evidence','graph','graph_reader','groq_client','llm_store','observatory','worker_state','catalyst_worker') {
         Copy-Item -LiteralPath "agents/$file.py" -Destination "$out/$file.py"
     }
     # pip on Windows writes Windows console launchers even when selecting Linux wheels.

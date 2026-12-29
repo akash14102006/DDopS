@@ -7,7 +7,10 @@ root = Path(__file__).resolve().parent
 sys.path.insert(0, str(root / "vendor"))
 if not os.environ.get("X_ZOHO_CATALYST_LISTEN_PORT"):
     raise RuntimeError("AppSail only")
-os.environ.update(DDOPS_HOME=str(root / "state"), DDOPS_BRIDGE="1",
+from worker_state import acquire
+
+store, writer_lock = acquire(os.environ, root)
+os.environ.update(DDOPS_HOME=str(store), DDOPS_BRIDGE="1",
                   DDOPS_SERVICE="ddops-website", DDOPS_DEEP="0",
                   DDOPS_MODEL="", FEDEX_ENABLED="false")
 if len(os.environ.get("DDOPS_SERVICE_KEY","")) < 40:
