@@ -2,7 +2,7 @@ import {argon2,randomBytes,createCipheriv,createDecipheriv,timingSafeEqual} from
 import {promisify} from 'node:util'
 import {TOTP,Secret} from 'otpauth'
 import * as oidc from 'openid-client'
-import {readFileSync} from 'node:fs'
+import {readFile} from 'node:fs/promises'
 
 export function check(ok,message='Access denied',status=403){
  if(!ok)throw Object.assign(Error(message),{status})
@@ -19,7 +19,7 @@ export async function password(text,prior){
   const normalized=message.toLowerCase().trim()
   const weak=/^(password|letmein|qwerty|welcome|123456|ddops|iloveyou|admin|changeme|correct horse battery staple)[\W\d_]*$/.test(normalized)||/^(.{1,8})\1+$/.test(normalized)
   const list=process.env.DDOPS_BLOCKLIST
-  check([...message].length>=15&&!weak&&(!list||!readFileSync(list,'utf8').toLowerCase().split(/\r?\n/).includes(normalized)),'Use at least 15 characters and avoid common passwords.',422)
+  check([...message].length>=15&&!weak&&(!list||!(await readFile(list,'utf8')).toLowerCase().split(/\r?\n/).includes(normalized)),'Use at least 15 characters and avoid common passwords.',422)
  }
  check(active<2,'Password service busy. Retry shortly.',429)
  active++
