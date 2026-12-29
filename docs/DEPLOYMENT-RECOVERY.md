@@ -136,3 +136,27 @@ The fresh guarded worker candidate is 22,095,228 bytes, SHA-256 `921de439b11f683
 The commands in [Reproduction and tests](#reproduction-and-tests) passed with 51 Node, 21 Python and 10 graph tests. Chrome with an isolated TLS inbox, local HTTP → OpenTelemetry → SQLite → MCP, and `npm run test:worker` passed. From **backend/agents**, `python blind.py` passed 18 isolated evaluation cases. Isolated tests never count as hosted incidents or inbox delivery.
 
 The Python test reopened a snapshot, checked event history, rejected a second writer, resumed a real LangGraph checkpoint, refused duplicate work and a duplicate decision, and preserved the original pending state. Node reopened a backup twice. A locally launched AppSail web bundle refused to create a blank identity database without a pin. These checks do not establish safe hosted storage or successful deployment.
+
+## Cloud evidence archive · 29 December 2026 UTC
+
+Catalyst Development worker logs place the two history resets next to shutdown and startup on the same release.
+
+| Shutdown UTC | Startup UTC | Observation |
+| --- | --- | --- |
+| 19:13:49 | 19:16:33 | The next worker history read returned zero records. |
+| 19:33:59 | 19:34:05 | The second saved pair disappeared from live history. |
+
+The application kept SQLite files inside the instance. Replacement loses that state. At 20:14 UTC the authenticated worker still returned an empty list, health 200, queue empty and FedEx disabled. Web readiness and policy returned 200. Provider snapshots would be needed to locate the three original investigations. No automatic reconstruction is safe.
+
+The private operator used an authenticated India CLI session to write and read the Development Data Store table `DDopsRecovery` with unique `SnapshotKey` and `Payload`. Four **later** investigations with 128 events were retrieved successfully even while live history was empty. Repeating the first save created zero duplicates. The archive contains review evidence only. A saved pending review conveys no authority to approve or resume it.
+
+* On the protected Windows profile, from the repository root, use `./backend/scripts/cloud-history.ps1 -Mode capture` to preserve available settled worker history. Use `-Mode verify -Archive <protected-file>` to compare a saved source with cloud records. Use `-Mode restore` to authenticate the archive and create a fresh operator-only DPAPI file. Never print the decrypted records or overwrite the live database.
+* Preserve the operator profile and recovery key. Loss of the key prevents decryption. Establish separate protected key recovery and approve archive retention before general rollout. No key belongs in source, logs or deployment archives.
+* The optional hosted sync needs `DDOPS_HISTORY_ENABLED=1`, the verified Development project in `DDOPS_HISTORY_PROJECT` and the same protected 32-byte key in Base64 in `DDOPS_HISTORY_KEY`. Leave it disabled until a durable web database, verified project context and restricted table access are available. It uses eligible authenticated reads, bounded retries and a verified receipt. It cannot guarantee capture before a cold start.
+* A provider-approved durable primary store for identities, the web index and worker checkpoints is still required. Test recovery under replacement before releasing. Do not switch the live worker to this archive as a database.
+
+## Provider and access checks
+
+Catalyst and Brevo account MCP actions were unavailable in this session. The authorized console and CLI provided the deployment and history checks. Brevo showed active blocking and a Zoho-owned address near deployment time. Shared ownership and timing cannot establish exclusive egress. The web policy still reported `ip_blocked`. Keep the IP restrictions in place until the actual dedicated source is confirmed. The existing support submission has no verified scanner clearance. No duplicate ticket or deployment was sent.
+
+The owner confirmed one verified personal Viewer. The private designation is stored outside Git. This account uses Google sign-in and lacks an enrolled DDopS authenticator. The first grant requires a durable pinned identity database, password, MFA, fresh factor and audited approval. Keep the personal account isolated. Never promote another account or bypass the grant checks.
