@@ -196,7 +196,7 @@ function plain(r){
 
 function resultPanel(r){
  const running=pending(r)
- return `<div class="askBubble">${esc(r.question)}</div><div class="answerHead">${cube}<b>DDopS Action</b><span role="status">${esc(streamLost?'Connection interrupted':formatPhase(r.state))}</span><span id="modelActivity"></span></div>
+ return `<div class="askBubble">${esc(r.question)}</div><div class="answerHead">${cube}<b>DDopS Action</b><span role="status">${esc(streamLost?'Connection interrupted':r.state==='archived'?'Archived report · Read only':formatPhase(r.state))}</span><span id="modelActivity"></span></div>
  ${r.extensions?'<p class="reviewReceipt">'+esc(reviewReceipt(r))+'</p>':''}${progressUI(r)}<div class="humanText">${running?'':plain(r).map(line=>'<p>'+esc(line)+'</p>').join('')}</div>
  ${r.batch&&uploadIndexes.has(r.id)?'<details><summary>Files reviewed</summary>'+uploadIndexes.get(r.id).map((path,i)=>'<p>File '+(i+1)+' · '+esc(path)+'</p>').join('')+'</details>':''}
  ${r.batch?.edges?.length?'<details><summary>Project connections</summary>'+r.batch.edges.map(([a,b])=>'<p>'+esc(uploadIndexes.get(r.id)?.[a-1]||'File '+a)+' → '+esc(uploadIndexes.get(r.id)?.[b-1]||'File '+b)+'</p>').join('')+'</details>':''}

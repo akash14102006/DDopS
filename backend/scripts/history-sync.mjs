@@ -30,23 +30,42 @@ export function appStore(req,project,key){
  },key,'in:Development:'+project+':'+table)
 }
 
+// A receipt locates evidence. Only a live authenticated local grant authorizes reads.
+export function archivedReport(db,connect){
+ return async(req,principal,run,active)=>{
+  if(!principal?.account||principal.scope!=='local'||!['admin','reviewer','jury'].includes(principal.role)||!active())return null
+  const receipt=()=>db.prepare(`SELECT h.receipt,h.state FROM history_archive h
+   JOIN ai_runs a ON a.id=h.run AND a.state=h.state
+   WHERE a.id=? AND h.verified IS NOT NULL
+     AND (a.actor=? OR a.actor='system' OR ?='admin')
+     AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor IN (?,a.actor) AND l.removed=1)`)
+   .bind(run,principal.actor,principal.role,principal.actor).first()
+  const entry=receipt()
+  if(!entry?.receipt||!settled(entry.state))return null
+  const snapshot=await connect(req).read(entry.receipt)
+  if(!snapshot||snapshot.row.id!==run||snapshot.row.state!==entry.state||
+     !active()||receipt()?.receipt!==entry.receipt)return null
+  // Never return a digest, voting capability, credentials or executable checkpoint.
+  return {state:'archived',archivedState:entry.state,output:snapshot.detail.output,events:snapshot.history}
+ }
+}
+
 export function historySync(db,connect,worker=client){
  const sql=(q,...p)=>db.prepare(q).bind(...p)
  let busy=false,next=0
- return async function sync(req,principal){
+ return async function sync(req,principal,selected=null){
   const now=Date.now()
-  if(busy||now<next||principal?.scope!=='local'||!principal.account||
+  if((!selected&&(busy||now<next))||principal?.scope!=='local'||!principal.account||
      !['admin','reviewer','jury'].includes(principal.role))return
-  busy=true
-  next=now+5000
+  if(!selected){busy=true;next=now+5000}
   try{
    const candidate=db.transaction(()=>{
     const r=sql(`SELECT a.id,a.state FROM ai_runs a
       LEFT JOIN history_archive h ON h.run=a.id AND h.state=a.state
       WHERE a.state NOT IN ('running','queued','submitting','interrupted')
-        AND h.verified IS NULL AND COALESCE(h.due,0)<=? AND COALESCE(h.attempts,0)<6
+        AND (? IS NULL OR a.id=?) AND h.verified IS NULL AND COALESCE(h.due,0)<=? AND COALESCE(h.attempts,0)<6
         AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor=a.actor AND l.removed=1)
-      ORDER BY a.created DESC,a.id LIMIT 1`,now).first()
+      ORDER BY a.created DESC,a.id LIMIT 1`,selected,selected,now).first()
     if(!r)return
     sql(`INSERT INTO history_archive(run,state,attempted,attempts,due) VALUES(?,?,?,1,?)
      ON CONFLICT(run,state) DO UPDATE SET attempts=attempts+1,attempted=excluded.attempted,due=excluded.due`,
@@ -70,12 +89,13 @@ export function historySync(db,connect,worker=client){
     sql('UPDATE history_archive SET due=? + (30000 << attempts) WHERE run=? AND state=?',Date.now(),id,state).run()
     console.warn('Cloud history pending verification')
    }
-  }finally{busy=false}
+  }finally{if(!selected)busy=false}
  }
 }
 
 export function hostedHistory(db,env){
  const key=Buffer.from(env.DDOPS_HISTORY_KEY||'','base64')
  if(key.length!==32||!/^\d{10,24}$/.test(env.DDOPS_HISTORY_PROJECT||''))refuse()
- return historySync(db,req=>appStore(req,env.DDOPS_HISTORY_PROJECT,key))
+ const connect=req=>appStore(req,env.DDOPS_HISTORY_PROJECT,key)
+ return {sync:historySync(db,connect),read:archivedReport(db,connect)}
 }

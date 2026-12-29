@@ -77,3 +77,27 @@ test('A scoped worker sync records a verification receipt and never runs for a v
  await sync()({},principal)
  assert.equal(db.prepare('SELECT attempts FROM history_archive WHERE verified IS NOT NULL').bind().first().attempts,1)
 })
+
+import {archivedReport} from '../scripts/history-sync.mjs'
+test('Recovered evidence survives a cold reader and never carries an approval grant',async t=>{
+ const db=openDB()
+ t.after(()=>db.close())
+ const {archive,record,key,store}=fixture()
+ const id=record.row.id,owner={actor:'owner',account:true,role:'reviewer',scope:'local'}
+ db.prepare("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,?,?,'',1,1,'awaiting_review')").bind(id,owner.actor,id).run()
+ const worker={detail:async()=>record.detail,history:async()=>record.history}
+ await historySync(db,()=>archive,worker)({},owner,id)
+ let accesses=0
+ const read=archivedReport(db,()=>{accesses++;return cloudHistory(store,key,'a')})
+ for(const edit of [{role:'viewer'},{account:false},{actor:'another'},{scope:'org-other'}])
+  assert.equal(await read({},{...owner,...edit},id,()=>true),null)
+ assert.equal(accesses,0)
+ const copy=await read({},owner,id,()=>true)
+ assert.equal(copy.state,'archived')
+ assert.deepEqual(copy.output,record.detail.output)
+ assert.equal(copy.digest,undefined)
+ let valid=true
+ assert.equal(await read({},owner,id,()=>{const before=valid;valid=false;return before}),null)
+ db.prepare("INSERT INTO chat_library(actor,run,removed) VALUES(?,?,1)").bind(owner.actor,id).run()
+ assert.equal(await read({},owner,id,()=>true),null)
+})

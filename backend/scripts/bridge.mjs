@@ -446,7 +446,17 @@ export function createBridge(DB,run,companion=localClient){
     write('INSERT INTO chat_library(actor,run,'+field+') VALUES(?,?,?) ON CONFLICT(actor,run) DO UPDATE SET '+field+'=excluded.'+field,actor,id,v)
     return reply({saved:true})
    }
-   if(method==='GET'&&!action)return reply({...await detail(row),title:saved?.title})
+   if(method==='GET'&&!action){
+    const report=await detail(row)
+    if(report.state==='unavailable'&&env.ARCHIVE_READ){
+     const copy=await env.ARCHIVE_READ(id).catch(()=>null)
+     if(copy)Object.assign(report,copy,{digest:null})
+    }else if(env.ARCHIVE_SAVE&&report.output?.report){
+     await env.ARCHIVE_SAVE(id).catch(()=>console.warn('Report archive pending'))
+    }
+    if(env.ARCHIVE_READ&&!env.ACTIVE_SESSION())deny(403,'Session ended')
+    return reply({...report,title:saved?.title})
+   }
    if(method==='GET'&&action==='events'){
     const after=Number(request.headers.get('last-event-id')||0)
     if(!Number.isSafeInteger(after)||after<0)deny(422,'Invalid event cursor')
