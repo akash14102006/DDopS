@@ -74,6 +74,10 @@ test('Consent withdrawal purges pending events, reset revokes sessions, deletion
  await call('me',null,401)
  await call('login',{...user,password},401)
  assert.equal(db.prepare('SELECT count(*) n FROM privacy').bind().first().n,1)
+ for(let i=0;i<4;i++)await app.box.work()
+ app.maintain()
+ const erased=db.prepare('SELECT email,state,password,google FROM accounts').bind().first()
+ assert.deepEqual({...erased},{email:null,state:'closed',password:null,google:null})
 })
 test('Expired links, cross-tenant access and request floods are denied',async t=>{
  const {call,user,db,receive,app}=harness(t)

@@ -66,6 +66,15 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
  function maintain(){
   const now=Date.now()
   tx(()=>{
+   if(env.DDOPS_LEGAL_HOLD!=='1'){
+    const closed=all("SELECT id,scope FROM accounts WHERE state='closing' AND scope LIKE 'org-%' AND NOT EXISTS (SELECT 1 FROM jobs WHERE actor=accounts.id AND kind='deletion' AND state IN ('queued','running','retry')) LIMIT 40")
+    for(const a of closed){
+     run("UPDATE accounts SET state='closed',email=NULL,name=NULL,google=NULL,subject=NULL WHERE id=?",a.id)
+     run("UPDATE privacy SET note='',updated=?,status=CASE WHEN kind='deletion' THEN 'profile erased · vendor review pending' ELSE status END WHERE actor=?",now,a.id)
+     run("UPDATE jobs SET ref=NULL,state='cancelled' WHERE actor=? AND ref IS NOT NULL",a.id)
+     audit(a,'profile_erased')
+    }
+   }
    run('DELETE FROM runtime_evaluations WHERE at<?',now-30*day)
    for(const t of ['account_sessions','account_links','oidc_states','team_invites'])run('DELETE FROM '+t+' WHERE expires<?',now)
    run('DELETE FROM admission_events WHERE t<?',now-day)
@@ -151,7 +160,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
      return respond({ok:true,terms:accepted(u.id)})
     }
     check(box.mail,'Email service is not configured.',503)
-    if(op==='signup')terms()
+    if(op==='signup'){terms();check(typeof b.password==='string','Choose a password.',422)}
     const pass=op==='signup'?await password(b.password):null
     tx(()=>{
      let u=one('SELECT * FROM accounts WHERE email=?',email)
@@ -171,6 +180,7 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
      check(pending,'Expired or already used link.',410)
      check(await password(b.password,pending.password),'Use the original signup password.',401)
     }
+    if(op!=='verify')check(one('SELECT 1 FROM account_links WHERE proof=? AND purpose=? AND expires>?',proof,op,Date.now()),'Expired or already used link.',410)
     const pass=op==='reset'?await password(b.password):null
     tx(()=>{
      const link=one('DELETE FROM account_links WHERE proof=? AND purpose=? AND expires>? RETURNING *',proof,op,Date.now())
@@ -198,6 +208,8 @@ export function accounts(DB,origin,cookie,env=process.env,transport){
     })
     return respond({message:'Confirmed. Sign in to continue.'})
    }
+   check(a,'Sign in again.',401)
+   a=current(hash)
    check(a,'Sign in again.',401)
    if(op==='terms'){terms();tx(()=>{if(!accepted(a.id))choice(a.id,'terms',true)});return respond({ok:true})}
    check(accepted(a.id),'Accept current terms.',409)

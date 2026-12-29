@@ -16,3 +16,7 @@ The initial suite found a sign-in file dependency in investigation.test.mjs. Aft
 VERIFIED_LOCAL · 37 Node, 10 graph and 18 Python tests. Restored a test backup, recovered an expired outbox lease, separated tenants, denied revoked worker access and verified concurrent quota reservations. Windows checkpoint cleanup passed after closing the saver in tearDownModule. The updated npm production dependency audit reported zero known findings in backend.
 VERIFIED_LOCAL · Website readiness, worker and Prometheus up. 20 local checks in groups of five passed, p50 88 ms and p95 335 ms. This is a smoke test. No saturation estimate.
 PARTIAL · Offline blind detector and packet test passed 18/18, including nine healthy controls. Mean detector plus retrieval time 2.12 ms. No model inference or root-cause accuracy claim. Graphify code-only scan reported 636 nodes and 1,447 edges with no LLM spend. The legacy verifier JSON yielded zero nodes.
+
+## Account closure
+
+VERIFIED_LOCAL · Re-ran 37 Node tests and isolated Chrome with TLS mail capture. Unaffiliated profiles close after the notification job settles. Legal hold blocks erasure. Shared accounts and external copies still need review.

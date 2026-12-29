@@ -68,6 +68,8 @@ export function outbox({one,all,run,tx,origin,env,transport}){
      if(!response.ok)throw Object.assign(Error(),{retry:response.status===429||response.status>=500,seconds:Number(response.headers.get('Retry-After'))})
      run('UPDATE product_events SET accepted=? WHERE id=?',Date.now(),j.id)
     }else{
+     if(j.kind==='invite'&&!one("SELECT 1 FROM team_invites WHERE email=? AND issuer=? AND scope=? AND expires>?",j.ref,j.actor,j.scope,Date.now()))return finish('cancelled')
+     if(j.kind==='reset'&&(!a.password||a.email!==j.ref)||j.kind==='verify'&&a.state!=='pending')return finish('cancelled')
      if(!mail||!mailTitles[j.kind])return finish('dead','mail unavailable')
      let text='If you did not request this, contact your workspace administrator.'
      if(['verify','reset','email'].includes(j.kind)){
