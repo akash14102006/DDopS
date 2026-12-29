@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {randomBytes} from 'node:crypto'
+import {createHash,randomBytes} from 'node:crypto'
 import {mkdtempSync,cpSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
@@ -19,7 +19,9 @@ test('isolated readiness failure → SQLite evidence → LangGraph → one advis
  const port=listener.address().port,origin='http://127.0.0.1:'+port
  listener.close()
  writeFileSync(join(cwd,'stop.cjs'),"process.stdin.resume();process.stdin.once('end',()=>process.emit('SIGTERM'))")
- const child=spawn(process.execPath,['-r','./stop.cjs','-r',resolve('scripts/preload.cjs'),resolve('scripts/server.mjs')],{cwd,env:{PATH:process.env.PATH,PORT:String(port),DDOPS_STORE:store,FEDEX_ENABLED:'false'}})
+ const token=randomBytes(32).toString('hex')
+ writeFileSync(join(cwd,'users.json'),JSON.stringify([{actor:'local-admin',scope:'local',role:'admin',tokenHash:createHash('sha256').update(token).digest('hex')}]))
+ const child=spawn(process.execPath,['-r','./stop.cjs','-r',resolve('scripts/preload.cjs'),resolve('scripts/server.mjs')],{cwd,env:{PATH:process.env.PATH,PORT:String(port),DDOPS_STORE:store,USERS_FILE:'users.json',FEDEX_ENABLED:'false'}})
  let log='',db
  child.stdout.on('data',d=>log+=d)
  child.stderr.on('data',d=>log+=d)
@@ -36,7 +38,7 @@ test('isolated readiness failure → SQLite evidence → LangGraph → one advis
  const startDeadline=Date.now()+30000
  while(Date.now()<startDeadline&&child.exitCode===null&&!log.includes('listening'))await wait(100)
  assert.match(log,/listening/)
- const token=readFileSync(join(cwd,'data/sign-in.txt'),'utf8').trim().split('#login=')[1]
+
  const login=await fetch(origin+'/api/session',{method:'POST',headers:{Origin:origin,Authorization:'Bearer '+token}})
  assert.equal(login.status,204)
  const Cookie=login.headers.get('set-cookie').split(';')[0]

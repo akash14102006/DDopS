@@ -96,7 +96,7 @@ async function api(request,env,local){
  if(path==='/mcp'||path.startsWith('/api/ops/'))return operations(context)
  if(path==='/api/me'&&method==='GET'){
   const key=await one('SELECT created FROM keys WHERE scope=?',scope)
-  return json({role,actor,guest:!!identity.guest,actions:roles[role],stages,rules,collector:key?.created||null,local:!!local})
+  return json({role,actor,account:!!identity.account,guest:!!identity.guest,actions:roles[role],stages,rules,collector:key?.created||null,local:!!local&&scope==='local'})
  }
  if(path==='/api/key'&&method==='POST'){
   allow('manage')
@@ -201,8 +201,8 @@ async function serve(req,env,local){
  }
  res.headers.set('X-Request-Id',trace)
  res.headers.set('X-Content-Type-Options','nosniff')
- res.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
+ res.headers.set('Referrer-Policy','no-referrer')
  res.headers.set('Cache-Control','no-store, no-transform')
- res.headers.set('Content-Security-Policy',"default-src 'self'; object-src 'none'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'")
+ res.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'")
  return res
 }

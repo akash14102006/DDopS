@@ -37,14 +37,8 @@ export function juryLogin(credentials=verifier,allowStream=false){
    const data=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    const invited=allowStream&&typeof data?.invitation==='string'
    const password=invited?data.invitation:typeof data?.password==='string'?data.password:''
-   // Public evaluation pass. Never grant access to the private jury actor.
-   if(allowStream&&!invited&&credentials.publicJury===true&&data?.login==='jury'&&password==='Trace2027'){
-    attempts.pop()
-    while(visits.length&&visits[0]<=now-60000)visits.shift()
-    if(visits.length>=30)return {status:429,retry:60}
-    visits.push(now)
-    return {status:204,user:{actor:'guest-'+randomUUID(),role:'jury',scope:'local',guest:true}}
-   }
+   // Legacy invitation verifier, detached from the application.
+   if(credentials.publicJury)return {status:401}
    const key=await derive(password,credentials.salt,64,allowStream?{...settings,N:16384,p:8}:settings)
    if(invited&&(!credentials.invite||!(credentials.until>Date.now())))return {status:401}
    if(!timingSafeEqual(key,Buffer.from(invited?credentials.invite:credentials.hash,'hex'))||data?.login!=='jury')return {status:401}

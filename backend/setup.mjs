@@ -45,9 +45,9 @@ run(py,'scripts/assets.py')
 npm('run','build','--prefix','graph')
 npm('run','build')
 if(!installOnly){
- process.env.DDOPS_JURY='1'
+ delete process.env.DDOPS_JURY
  process.env.FEDEX_ENABLED='false'
  process.env.HOST='127.0.0.1'
- console.log('Open http://127.0.0.1:'+(process.env.PORT||8787)+' and sign in with the jury credentials.')
+ console.log('Open http://127.0.0.1:'+(process.env.PORT||8787)+' and use your verified account.')
  await import('./scripts/server.mjs')
 }

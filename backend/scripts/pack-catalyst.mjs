@@ -45,22 +45,5 @@ if(!/^[A-Za-z0-9_-]{54}$/.test(serviceKey))throw Error('Missing worker credentia
 mkdirSync(out+'/agents/.runtime',{mode:0o700})
 writeFileSync(out+'/agents/.runtime/backend.key',serviceKey,{mode:0o600})
 if(existsSync(base+'/gateway.key'))copyFileSync(base+'/gateway.key',out+'/agents/.runtime/gateway.key')
-const passFile=base+'/jury.txt'
-if(!existsSync(passFile))writeFileSync(passFile,randomBytes(24).toString('base64url')+'\n',{mode:0o600,flag:'wx'})
-const secret=readFileSync(passFile,'utf8').trim()
-if(secret.length<28)throw Error('Invalid cloud credential')
-const salt=randomBytes(24).toString('hex')
-const hash=scryptSync(secret,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
-// Preserve an existing invitation and its original expiry on routine updates.
-const existing=base+'/jury-invite.txt'
-const previous=existsSync(existing)?readFileSync(existing,'utf8').trim():''
-const priorExpiry=previous?Math.floor(statSync(existing).mtimeMs)+30*86400000:0
-const reuse=process.argv.includes('--keep-invite')&&previous.startsWith(origin+'/#jury=')&&/^[\w-]{43}$/.test(previous.slice(origin.length+7))&&priorExpiry>Date.now()
-const ticket=reuse?previous.slice(origin.length+7):randomBytes(32).toString('base64url')
-
-const invite=scryptSync(ticket,salt,64,{N:16384,r:8,p:8,maxmem:256*1024*1024}).toString('hex')
-const until=reuse?priorExpiry:Date.now()+30*86400000
-writeFileSync(out+'/cloud-verifier.json',JSON.stringify({salt,hash,invite,until,publicJury:true}))
-writeFileSync(base+'/invite-'+out.split(/[\\/]/).pop()+'.txt',origin+'/#jury='+ticket+'\n',{mode:0o600})
-writeFileSync(out+'/scripts/jury-verifier.json','{}')
+await build({entryPoints:['scripts/accounts.mjs'],platform:'node',bundle:true,format:'esm',target:'node24',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url)"},outfile:out+'/scripts/accounts.mjs'})
 console.log(out)

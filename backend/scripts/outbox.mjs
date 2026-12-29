@@ -7,7 +7,7 @@ const catalog=new Set(['signup_completed','login_success','email_verified','rese
 const minute=60000
 export function outbox({one,all,run,tx,origin,env,transport}){
  const mail=transport||(env.SMTP_HOST&&env.SMTP_USER&&env.SMTP_PASSWORD&&env.SMTP_FROM&&env.DDOPS_MAIL_APPROVED==='1'?
-  nodemailer.createTransport({host:env.SMTP_HOST,port:Number(env.SMTP_PORT||465),secure:Number(env.SMTP_PORT||465)===465,requireTLS:true,
+  nodemailer.createTransport({host:env.SMTP_HOST,port:Number(env.SMTP_PORT||465),secure:env.SMTP_TLS==='implicit'||Number(env.SMTP_PORT||465)===465,requireTLS:true,
    auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000,
    disableFileAccess:true,disableUrlAccess:true,tls:{minVersion:'TLSv1.2'}}):null)
  const analytics=env.DDOPS_ANALYTICS_APPROVED==='1'&&['https://us.i.posthog.com','https://eu.i.posthog.com'].includes(env.POSTHOG_HOST)&&!!env.POSTHOG_PROJECT_TOKEN

@@ -9,16 +9,7 @@ if (!preview && !production) {
 const local = !preview && !production && process.env.NODE_ENV !== 'production' &&
   (!process.env.HOST || process.env.HOST === '127.0.0.1')
 const fs=require('node:fs')
-const jury=process.env.DDOPS_JURY==='1'
-if(jury&&!fs.existsSync('data/.jury')){
-  if(!local||process.env.USERS_FILE||process.env.DB_FILE||process.env.DDOPS_HOME||process.env.DDOPS_STORE||
-     ['data/ddops.db','observer/.local','agents/.runtime','data/graph3d'].some(f=>fs.existsSync(f))){
-    throw Error('Use a fresh checkout for jury mode.')
-  }
-  fs.mkdirSync('data',{recursive:true})
-  fs.writeFileSync('data/.jury','Local jury workspace',{flag:'wx',mode:0o600})
-}
-if(!jury&&!preview&&fs.existsSync('data/.jury'))throw Error('Keep operator and jury workspaces in separate checkouts.')
+if(process.env.DDOPS_JURY)throw Error('Shared passwords are disabled.')
 let monitor
 const catalyst = production && process.env.DDOPS_CATALYST==='1' && process.env.X_ZOHO_CATALYST_LISTEN_PORT &&
   process.env.FEDEX_ENABLED==='false' && !process.env.USERS_FILE && !preview

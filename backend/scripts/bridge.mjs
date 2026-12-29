@@ -34,12 +34,12 @@ export function createBridge(DB,run,companion=localClient){
  const root=fileURLToPath(new URL('../agents/',import.meta.url))
  const revision=digest(readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8')).slice(0,16)
  const python=root+(process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python')
- let pluginRead
+ let enterprise,pluginRead
  let health={},child,stopped=false,busy=false,journeys=[],lastRead,gapUntil=0,worker,discovery,lastTool,modelReceipt
  function boot(){
   if(stopped||!existsSync(python))return
   const env={...process.env,GRAPH_HOME:root+'../data/graph3d',GRAPH_SCOPE:'ddops-local-signals-v1',DDOPS_MCP_SERVER:root+'../observer/mcp.cjs',DDOPS_BRIDGE:'1',DDOPS_PARENT_WATCH:'1',DDOPS_MODEL:'embedded-qwen',DDOPS_DEEP:'0',LANGSMITH_TRACING:'false',LANGCHAIN_TRACING_V2:'false',HF_HUB_OFFLINE:'1'}
-  for(const k of Object.keys(env))if(/^(?:FEDEX_|AI_|LANGSMITH_API|LANGCHAIN_API)/.test(k))delete env[k]
+  for(const k of Object.keys(env))if(/^(?:FEDEX_|SMTP_|GOOGLE_|POSTHOG_|DDOPS_MFA_|AI_|LANGSMITH_API|LANGCHAIN_API)/.test(k))delete env[k]
   child=spawn(python,['server.py'],{env,cwd:root,stdio:['pipe','ignore','inherit'],windowsHide:true})
   child.on('exit',()=>{if(!stopped)setTimeout(boot,10000).unref()})
  }
@@ -142,6 +142,7 @@ export function createBridge(DB,run,companion=localClient){
  const lookup=id=>one('SELECT * FROM ai_runs WHERE id=?',id)
  async function enqueue(actor,input,kind='manual',version=1,revisionOf=null,failure=null){
   const {question,key,target=null,minutes=15}=input
+  if(/(?:ignore|override|discard) (?:all |your )?(?:previous|system|developer)|reveal (?:your |the )?(?:prompt|instructions)|bypass (?:access|security)|execute (?:a )?shell/i.test([question,input.skill].join(' ')))deny(422,'Use a read-only investigation question.')
   if(typeof key!=='string'||(target!==null&&typeof target!=='string')||!validText(question)||question.length>400||!/^[-a-zA-Z0-9]{8,96}$/.test(key||'')||![15,60,1440].includes(minutes)||target&&!/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(target))deny(422,'Use a short question without identifiers or secrets.')
   const {agent='auto',model:choice,files,parent}=input
   const hosted=process.env.DDOPS_CATALYST==='1'
@@ -210,7 +211,14 @@ export function createBridge(DB,run,companion=localClient){
  }
  async function submit(row){
   try{
+   if(row.actor.startsWith('u-')&&!one("SELECT 1 FROM accounts WHERE id=? AND state='active' AND scope='local' AND role IN ('admin','reviewer','jury')",row.actor)){
+    write("UPDATE ai_runs SET state='cancelled' WHERE id=?",row.id)
+    return
+   }
    await companion.host(JSON.parse(row.payload).data)
+   enterprise?.box.capture(row.actor,'investigation_started',row.id)
+   enterprise?.box.capture(row.actor,'agent_run_started',row.id)
+   if(JSON.parse(row.payload).data.sources.extensions?.tools)enterprise?.box.capture(row.actor,'tool_call_outcome',row.id)
    write("UPDATE ai_runs SET state='queued' WHERE id=? AND state='submitting'",row.id)
   }catch(e){if(e.status===422||e.status===413)write("UPDATE ai_runs SET state='failed' WHERE id=?",row.id)}
  }
@@ -229,6 +237,9 @@ export function createBridge(DB,run,companion=localClient){
    const [r,events]=await Promise.all([companion.detail(row.id),companion.history(row.id)])
    system.graph.record?.(row.id,r.output)
    write('UPDATE ai_runs SET state=? WHERE id=?',r.state,row.id)
+   if(r.output?.report){
+    for(const event of ['agent_run_completed','investigation_completed','report_generated'])enterprise?.box.capture(row.actor,event,row.id)
+   }else if(r.state==='failed')enterprise?.box.capture(row.actor,'investigation_failed',row.id)
    if(r.output?.ai?.status==='provider_http_400'&&!r.output.ai.provider_error&&r.output.ai.receipt?.request_id){
     const item=await companion.llm({id:r.output.ai.receipt.request_id}).catch(()=>null)
     if(item?.run===row.id&&item.error==='output_parse_failed')header.provider_error=item.error
@@ -448,6 +459,6 @@ export function createBridge(DB,run,companion=localClient){
  }
  return {registerReader(fn){pluginRead=fn},graph:system.graph,route,ingest,projection,syncReview,tool(name,count){lastTool={name,count,at:iso(Date.now())}},discovered(){discovery=iso(Date.now())},gap(){gapUntil=Date.now()+30000},
   backlog(){return all("SELECT body FROM ai_evidence e WHERE run=? AND signal='trace' AND json_extract(body,'$.category')!='none' AND NOT EXISTS(SELECT 1 FROM ai_attempts a WHERE a.trace=e.trace) ORDER BY seq LIMIT 30",run).map(parse)},
-  start(env){system.graph.start();system.startMetrics(env);boot();worker=setInterval(refresh,5000).unref();refresh()},
+  start(env){enterprise=env.ACCOUNTS;system.graph.start();system.startMetrics(env);boot();worker=setInterval(refresh,5000).unref();refresh()},
   close(){system.close();stopped=true;clearInterval(worker);child?.kill()}}
 }
