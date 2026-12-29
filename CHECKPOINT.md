@@ -32,3 +32,7 @@ VERIFIED_LOCAL · From backend/agents, .venv/Scripts/python.exe check_local.py r
 ## Access and navigation
 
 VERIFIED_LOCAL · 38 Node tests passed. The isolated mobile browser reached the verified user's personal page automatically. A separate 390 px Chrome pass confirmed the email configuration warning and navigation from Privacy & terms back to sign-in on port 8787.
+
+## Ownership transfer
+
+VERIFIED_LOCAL · node --test tests/transfer.test.mjs passed against an in-memory database. Cross-workspace and invalid-factor attempts were rejected, both affected sessions were removed and the unrelated session survived. The local CLI was not applied to an existing account.
