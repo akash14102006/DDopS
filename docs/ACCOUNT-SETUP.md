@@ -37,7 +37,11 @@ node -e "const f=require('node:fs'),p='.env'; if(f.existsSync(p)&&/^\s*DDOPS_MFA
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview) select your project. Configure branding, audience and test users. Use only OpenID and email.
 2. [Create a Web application client](https://console.cloud.google.com/auth/clients/create). Register the exact redirect URI `http://127.0.0.1:8787/api/account/callback`. Match the actual port and IP. For an approved deployment use its exact HTTPS origin.
 3. Save `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the server. Restart. Choose Google with a verified test address distinct from password accounts. Check sign-in, cancel and sign-out.
-4. Accounts use the [OpenID subject](https://developers.google.com/identity/openid-connect/openid-connect). A matching email never merges accounts. The current first-admin flow requires a password account.
+4. Accounts use the [OpenID subject](https://developers.google.com/identity/openid-connect/openid-connect). A matching email never merges accounts. The first grant requires a password and an enrolled DDopS authenticator.
+
+### Adding a password to a verified Google account
+
+After the new web build is deployed with durable storage and mail delivery verified, sign in with Google. From **Settings → Security**, use **Email password setup link**. Open the one-time link in the signed-in browser within five minutes of sign-in. Only an eligible personal Viewer can start this flow. Adding a password revokes previous sessions. Sign in with the new password, set up the authenticator and save the recovery codes offline. After enrollment use password and MFA. This does not grant administration. Never send a link, secret, password or MFA code in chat.
 
 ### Google settings for the Zoho development app
 

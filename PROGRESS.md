@@ -1,0 +1,36 @@
+# DDopS overnight recovery
+
+30 December 2026 · India Standard Time · Stop at 08:00
+
+## 02:23 · Initial run
+
+**In progress.** One thread owns this run. Before starting another run, check the last entry and active work. Skip overlapping work. Use the latest checkpoint and this log to resume. No production deployments, restarts, paid resources or FedEx calls.
+
+### Evidence carried forward
+
+* **Database** · Two additional reviews preserved. Catalyst now holds six encrypted reports with 192 events. All six postdate the first loss. Two concurrent clients and a new process independently verified the shared index. Primary web and worker databases are still instance-local. The original three remain unlocated.
+* **Zoho** · Brevo transactional logs confirm delivery of the existing support request. No clearance or ticket number was visible. The guarded worker archive passed integrity checks with nine matching source files, 67 distributions and 16 Linux libraries. No redeploy.
+* **Brevo** · One blocked Zoho-owned address. No verified project-specific outbound IP. The allowlist is unchanged. Hosted policy reported blocked SMTP.
+* **Identity** · The approved owner remains a Viewer. A verified Google-only personal Viewer can add a password through a fresh sign-in and one-time email link in the new local build. The private MFA ceremony and admin grant remain pending. Concurrent local web processes shared revocation and preserved it on restart.
+* **Tests** · 61 Node, 10 graph, 21 Python, 18 isolated evaluation cases, Chrome with a TLS test inbox, worker and observer checks passed locally. Browser tests covered all nine Settings routes. The disabled sync response was expected.
+
+### 02:24 · Connector verification
+
+Brevo MCP account and sender reads succeeded. The expected sender is active. No SMTP allowlist action appeared in the catalog. DDopS MCP tracking health returned zero alerts and API issues, with tracking unconfigured. Zoho MCP feature discovery returned USER_NOT_LOGGED_IN. Use the authenticated India CLI for provider reads when available. No secrets or report contents belong in this log.
+
+### 02:25 · Hosted recheck
+
+* The authenticated India CLI returned the existing successful deployments. Worker health, history, web readiness and policy all returned HTTP 200. Queue 0, FedEx disabled. Live history returned zero again. A separate read of the cloud index still verified six reports and 192 events.
+* Google and MFA are configured. The mail policy now reports ready. No allowlist change was made by this run. Await an authorized separate test inbox before testing external verification and reset. Never send a reset to the owner as a probe.
+
+### 02:26 · Recovery comparison
+
+Added read-only `./backend/scripts/cloud-history.ps1 -Mode inspect`. It authenticated the latest protected baseline against the cloud index and checked the worker. Six matched, six indexed, 192 events, zero visible, zero pending capture. Eight archive tests passed. A held file lock prevented a concurrent archive writer. The worker endpoint returns a window of up to 100 rows. A missing row alone never proves deletion.
+
+For later runs, inspect first. If pendingCapture is positive and the project and store match, preserve settled records with `-Mode capture`, verify, then use `-Mode restore` to write a fresh protected copy. Leave every old copy intact. If verification fails, preserve the old baseline and diagnose before writing. Do not restore archive contents into live grants or resume pending approvals.
+
+### 02:27 · Tests and handoff
+
+**Initial implementation complete.** 62 Node tests passed after the archive comparison change. The live worker and web service remain unchanged. No deployment, grant, SMTP permission change or external test email. The GitHub CI result for this push will be recorded separately.
+
+Next run should inspect for newly settled reviews, check whether the approved test inbox or provider response is available, and work on durable storage and authenticated telemetry where independent progress is possible. Do not replay the completed checks without a state change or a new test target. Keep the 08:00 IST cutoff.
