@@ -78,7 +78,25 @@ async function accountPage(mode='login',token='',googleError=false){
    }
    if(data.logout||op==='terms')return leave()
    if(op==='login')return data.terms?(location.pathname!=='/'?location.reload():leave()):accountPage('terms')
-   if(data.message){await accountPage('login');$('#accountStatus').textContent=data.message;return}
+   if(data.message){
+    await accountPage('login')
+    const notice=$('#loginNotice')||$('#accountStatus')
+    notice.setAttribute('role','status')
+    const hints=[data.message]
+    if(op==='forgot'){
+     if(policy.google)hints.push('Only used Google? Continue with Google, then open Settings → Security to add a DDopS password.')
+     if(policy.mail)hints.push('Still signing up? Choose Resend verification.')
+    }
+    notice.textContent=hints.join(' ')
+    if(data.reference){
+     const ref=document.createElement('small')
+     ref.textContent='Support reference · '+data.reference
+     notice.append(ref)
+    }
+    notice.hidden=false
+    notice.focus()
+    return
+   }
    await accountPage('account')
   }catch(e){
    const notice=$('#loginNotice')
@@ -93,6 +111,7 @@ async function accountPage(mode='login',token='',googleError=false){
     if(policy.google)hints.push('Registered with Google? Use Continue with Google.')
     if(policy.mail)hints.push('New here? Create an account, then confirm your verification link.')
    }
+   notice.setAttribute('role','alert')
    notice.textContent=hints.join(' ')
    if(e.reference){
     const ref=document.createElement('small')

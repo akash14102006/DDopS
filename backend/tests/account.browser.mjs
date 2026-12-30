@@ -67,6 +67,7 @@ try{
   const r=await result
   console.log(k,r.status())
   assert.ok(r.ok())
+  return r
  }
  const openLink=async k=>{
   for(let i=0;i<50;i++){
@@ -180,8 +181,22 @@ try{
  console.log('PASS isolated Viewer denied shared APIs before and after reload')
  await submit('profile',{name:'Settings Reviewer'})
  await viewerSettings(p,root,submit)
- await p.click('[data-acct="forgot"]')
- await submit('forgot',{email})
+ const resetHelp=async address=>{
+  await p.click('[data-acct="forgot"]')
+  const response=await submit('forgot',{email:address})
+  assert.equal(response.status(),202)
+  const id=response.headers()['x-request-id']
+  assert.match(id,/^[a-f0-9-]{36}$/)
+  const status=p.locator('#loginNotice[role=status]')
+  await status.waitFor()
+  const text=await status.innerText()
+  assert.ok(text.includes(id)&&!text.includes(address)&&text.includes('Resend verification'))
+  assert.equal(await status.evaluate(el=>el.scrollWidth<=el.clientWidth),true)
+  return text.replace(id,'[reference]')
+ }
+ const unknownHelp=await resetHelp('missing@example.invalid')
+ assert.equal(await resetHelp(email),unknownHelp)
+ console.log('Same reset guidance and a unique support reference for both outcomes')
  await openLink('reset')
  const next=randomBytes(20).toString('hex')
  await submit('reset',{password:next})

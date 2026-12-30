@@ -67,6 +67,10 @@ async function api(path,body,signal){
   }
   throw err
  }
+ if(response.status===202&&['account/forgot','account/resend','account/signup'].includes(path)){
+  const id=response.headers.get('X-Request-ID')
+  if(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id||''))obj.reference=id
+ }
  return obj
 }
 const ops=(name,o)=>api('ops/'+name,o)
