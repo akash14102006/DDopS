@@ -85,13 +85,26 @@ export function historySync(db,connect,worker=client){
    try{
     if(!settled(state))refuse()
     const archive=connect(req)
-    const detail=await worker.detail(id)
-    if(detail.id!==id||detail.state!==state)refuse()
+    let detail,history,result
+    try{
+     detail=await worker.detail(id)
+     if(detail.id!==id||detail.state!==state)refuse()
+     if(!ownsLease())return
+     history=await worker.history(id)
+    }catch(error){
+     // A recycled worker can lose a run after the cloud commit but before the local receipt.
+     if(error?.status!==404)throw error
+     history=[]
+    }
+    // Older workers return an empty event list if the run disappears between reads.
     if(!ownsLease())return
-    const history=await worker.history(id)
-    const row={id,created:detail.created,state,kind:detail.kind}
-    if(!ownsLease())return
-    const result=await archive.publish({row,detail,history})
+    if(Array.isArray(history)&&history.length===0){
+     result=await archive.indexedRecord(id,state)
+     if(!result)refuse()
+    }else{
+     const row={id,created:detail.created,state,kind:detail.kind}
+     result=await archive.publish({row,detail,history})
+    }
     db.transaction(()=>{
      if(ownsLease())sql('UPDATE history_archive SET receipt=?,verified=? WHERE run=? AND state=?',result.id,Date.now(),id,state).run()
     })

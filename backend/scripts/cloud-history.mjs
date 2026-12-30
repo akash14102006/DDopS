@@ -61,6 +61,7 @@ export function cloudHistory(storage,key,scope){
  }
  async function save(record,slot){
   const json=Buffer.from(JSON.stringify(validateRecord(record)))
+  if(!record.history.length)fail()
   if(json.length>maxBytes)fail()
   const id=address(json)
   const prior=await read(id)
@@ -97,12 +98,15 @@ export function cloudHistory(storage,key,scope){
   if(!/^[a-f0-9]{32}$/.test(run)||!settled(state))fail()
   return 'i1'+createHmac('sha256',mac).update('lookup-v1:'+run+':'+state).digest('hex')
  }
- async function find(run,state){
+ async function indexedRecord(run,state){
   const id=await storage.get(lookup(run,state))
   if(id===null)return null
   const evidence=await read(id)
   if(evidence?.row.id!==run||evidence.row.state!==state)fail()
-  return evidence
+  return {id,evidence}
+ }
+ async function find(run,state){
+  return (await indexedRecord(run,state))?.evidence??null
  }
  async function publish(record){
   const {id,state}=validateRecord(record).row
@@ -131,5 +135,5 @@ export function cloudHistory(storage,key,scope){
   }
   return records
  }
- return {save,read,restore,publish,find}
+ return {save,read,restore,publish,find,indexedRecord}
 }

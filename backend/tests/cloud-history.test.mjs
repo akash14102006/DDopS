@@ -234,3 +234,55 @@ test('A late cloud acknowledgement cannot replace a receipt owned by the next at
  await sync({},{actor:'member',role:'jury',scope:'local',account:true},id,()=>true)
  assert.equal(sql('SELECT receipt FROM history_archive WHERE run=?',id).first().receipt,next)
 })
+
+test('A cold sync recovers a lost acknowledgement after the worker loses the run',async t=>{
+ const db=openDB()
+ t.after(()=>db.close())
+ const {record,archive,store,key,rows}=fixture()
+ const {id}=record.row
+ const owner={actor:'owner',scope:'local',role:'reviewer',account:true}
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ sql("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,?,?,'',1,1,'awaiting_review')",id,owner.actor,id).run()
+ const worker={detail:async()=>record.detail,history:async()=>record.history}
+ const lost={async publish(value){await archive.publish(value);throw Error('Acknowledgement lost')}}
+ await historySync(db,()=>lost,worker)({},owner,id,()=>true)
+ const receipt=()=>sql('SELECT receipt,verified FROM history_archive WHERE run=?',id).first()
+ assert.equal(receipt().verified,null)
+ const before=[...rows],expected=before.find(([k])=>k.startsWith('r1'))[0]
+ let reads=0,valid=true,writes=0
+ const cold=cloudHistory({...store,
+  async insert(){writes++;throw Error('Unexpected write')},
+  async get(k){reads++;return store.get(k)}
+ },key,'a')
+ const retry=async(status,active=()=>true)=>{
+  sql('UPDATE history_archive SET due=0 WHERE run=?',id).run()
+  const gone=async()=>{throw Object.assign(Error('Worker error'),{status})}
+  const source=status===200?{detail:worker.detail,history:async()=>[]}: {detail:gone}
+  await historySync(db,()=>cold,source)({},owner,id,active)
+ }
+ await retry(403)
+ assert.equal(reads,0)
+ assert.equal(receipt().verified,null)
+ await retry(404,()=>{if(reads)valid=false;return valid})
+ assert.equal(receipt().verified,null)
+ await retry(200)
+ assert.equal(receipt().receipt,expected)
+ sql('UPDATE history_archive SET receipt=NULL,verified=NULL WHERE run=?',id).run()
+ await retry(404)
+ assert.equal(receipt().receipt,expected)
+ assert.ok(receipt().verified)
+ assert.equal(writes,0)
+ assert.deepEqual([...rows],before)
+ const read=archivedReport(db,()=>cold)
+ assert.equal((await read({},owner,id,()=>true)).state,'archived')
+ assert.equal(await read({},{...owner,role:'viewer'},id,()=>true),null)
+})
+
+test('An empty event response cannot reserve an incomplete version',async()=>{
+ const {archive,record,rows}=fixture()
+ record.row.state=record.detail.state='complete'
+ await assert.rejects(archive.publish({...record,history:[]}))
+ assert.equal(rows.size,0)
+ await archive.publish(record)
+ assert.deepEqual(await archive.find(record.row.id,'complete'),record)
+})
