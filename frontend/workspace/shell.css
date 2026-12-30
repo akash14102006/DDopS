@@ -35,7 +35,7 @@
 
 #street-area{height:clamp(300px,58vh,760px);border-radius:14px;isolation:isolate}#live-panel code{overflow-wrap:anywhere}#live-panel summary{cursor:pointer}
 
-#private-result{align-self:stretch;text-align:left;scroll-margin-top:18px;overflow-wrap:anywhere}
+#private-result{align-self:stretch;text-align:left;scroll-margin-top:84px;overflow-wrap:anywhere}
 #private-result:not(:empty){margin:0 0 24px}
 .run-answer{color:#231e42;font-size:15px;line-height:1.6;text-align:left;overflow-wrap:anywhere}
 .run-answer>strong{display:block;font-size:19px;line-height:1.4}
@@ -61,3 +61,21 @@
 .actionHome .logArea label{display:flex;align-items:center;gap:9px;margin-bottom:6px;text-align:left;font-size:13px}
 .actionHome .logArea input[type=checkbox]{width:auto;flex:none}
 @media(max-width:600px){.run-step{grid-template-columns:1fr auto}.run-step time{grid-column:1/-1}.composeTools:has(#dictate){flex-wrap:wrap}.run-answer{font-size:14px}}
+
+#private-result ddops-motion,#street-open ddops-motion,.ws-list h2 ddops-motion{width:44px;height:44px;vertical-align:middle;margin-right:8px}
+.actionApp #main{outline:1px solid #9396a4;outline-offset:-1px}
+.actionApp .signalViewport,.actionApp .lmChart,#street-area{border:1.5px solid #808391}
+.run-answer{margin:16px 0 24px;padding:clamp(14px,3vw,28px);border:1px solid #999;line-height:1.65}
+.run-answer u,.run-answer th{text-underline-offset:4px;text-decoration-thickness:1px}
+.run-answer table{margin:22px 0 14px;border:1px solid #888;background:transparent;border-collapse:collapse}
+.run-answer table :is(td,th){padding:14px 18px;background:transparent;color:inherit;border:1px solid #999;white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.run-answer table tr,.run-answer table tr:hover{background:transparent!important}
+.run-answer th{font-weight:700;text-decoration:underline;font-style:italic}
+.run-answer td:before,.run-answer li:before{content:"❖";margin-right:9px;color:currentColor;font-style:normal}
+.run-answer ul{list-style:none;padding:0}
+.run-answer li{margin:12px 0}
+.run-answer>small{display:block;margin-bottom:18px}
+.run-steps{padding:16px 20px;background:transparent;border-color:#a1a1ad}
+.run-step{padding:13px 0}
+@media(max-width:600px){.run-answer table :is(th,td){padding:10px 8px;font-size:13px}.run-answer{padding:12px}.run-steps{padding:12px}}
+@media print{@page{margin:18mm}body:after{content:"";position:fixed;inset:0;border:1px solid currentColor;pointer-events:none}.run-answer tr{break-inside:avoid}}

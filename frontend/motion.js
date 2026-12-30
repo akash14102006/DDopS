@@ -15,7 +15,7 @@ import player from 'lottie-web/build/player/lottie_light'
     cache.set(name,value);
     return value;
   }
-  const files = new Set(['tracking','investigate','connections','importing','saved','sign-in','code-review','thinking','verified']);
+  const files = new Set(['case-search','street-map','report-saved','tracking','investigate','connections','importing','saved','sign-in','code-review','thinking','verified']);
   const images = new Set(['courier','handoff']);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const css = `

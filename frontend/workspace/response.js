@@ -11,13 +11,21 @@ const clean=s=>esc(s.replace(/^(?:[-*•]|\d+[.)])\s*/,'').replaceAll('**','').r
 export function answer(r){
  const events=r.evidence||[],receipt=events.find(e=>e.action==='groq')
  const lines=r.answer.trim().split(/\n+/).filter(s=>s.trim())
- const rows=[['Model',r.model],['Tokens',r.tokens??'Unknown']]
- if(receipt)rows.push(['Groq','HTTP '+receipt.result+' · '+receipt.ms+' ms'])
+ const rows=[],points=[]
+ const finding=lines.shift()||''
+ for(const line of lines){
+  const match=/^(?:[-*•]\s*)?(Evidence|Cause|Likely cause|Next step|Verify|Validation|Impact):\s*(.+)$/i.exec(line.replaceAll('**','').trim())
+  if(match)rows.push([match[1],match[2]])
+  else points.push(line)
+ }
  const observations=events.filter(e=>e.action.startsWith('observed_'))
- if(observations.length)rows.push(['Requests analyzed',observations.length+' · '+observations.filter(e=>Number(e.result)>=400).length+' HTTP errors'])
- return '<article class="run-answer"><strong>'+clean(lines.shift()||'')+'</strong><ul>'+lines.slice(0,5).map(line=>'<li>'+clean(line)+'</li>').join('')+'</ul>'+
- (lines.length>5?'<details><summary>Full answer</summary><p>'+lines.slice(5).map(clean).join('<br>')+'</p></details>':'')+
- '<table aria-label="Investigation summary"><tbody>'+rows.map(([k,v])=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(String(v))+'</td></tr>').join('')+'</tbody></table>'+activity(events)+'</article>'
+ if(!rows.length)rows.push(['Model',r.model],['Tokens',r.tokens??'Unknown'])
+ if(observations.length)rows.push(['Requests',observations.length+' analyzed · '+observations.filter(e=>Number(e.result)>=400).length+' HTTP errors'])
+ const table='<table aria-label="Investigation summary"><tbody>'+rows.map(([k,v])=>'<tr><th scope="row">'+esc(k)+'</th><td>'+clean(String(v))+'</td></tr>').join('')+'</tbody></table>'
+ const bullets=points.length?'<ul>'+points.slice(0,4).map(line=>'<li>'+clean(line)+'</li>').join('')+'</ul>':''
+ return '<article class="run-answer"><strong><u>'+clean(finding)+'</u></strong>'+bullets+
+ (points.length>4?'<details><summary>More detail</summary><p>'+points.slice(4).map(clean).join('<br>')+'</p></details>':'')+
+ table+'<small><em>'+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens'+(receipt?' · HTTP '+esc(receipt.result)+' · '+esc(receipt.ms)+' ms':'')+'</em></small>'+activity(events)+'</article>'
 }
 export async function streamAsk(body,update){
  const response=await fetch('/api/account/personal-ask',{method:'POST',headers:{'X-DDOps':'console','Content-Type':'application/json'},body:JSON.stringify({...body,stream:true})})

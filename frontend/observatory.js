@@ -132,7 +132,7 @@ function lmChart(title,unit,series,cap,wide=false){
  const max=4*Math.ceil(Math.max(1,...lines.filter(l=>!l.off).flatMap(l=>l.values.filter(v=>v!=null)),...refs.map(r=>r[1]))/4)
  const width=wide&&innerWidth>710?1000:520,w=width-92,x=i=>60+(len===1?w/2:i*w/(len-1)),y=v=>162-136*v/max
  const stamp=i=>lmTime(base+i*stride*d.bins).slice(d.bins===86400?5:stride>=4?5:11,d.bins===86400?10:16)
- let svg=''
+ let svg='<rect x="60" y="26" width="'+w+'" height="136" fill="none" stroke="currentColor" stroke-width="1.4"/>'
  for(let i=0;i<5;i++){
   const v=max*i/4
   svg+='<path d="M60 '+y(v)+'h'+w+'" stroke="var(--stroke)"/><text x="50" y="'+(y(v)+4)+'" text-anchor="end">'+lmN(v)+'</text>'

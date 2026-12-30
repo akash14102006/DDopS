@@ -10,7 +10,7 @@ const contract=JSON.parse(await readFile('contracts/fedex.json','utf8'))
 if(contract.endpoint!=='https://apis.fedex.com/track/v1/trackingnumbers')throw Error('Unexpected carrier endpoint')
 // Keep the app's single-file deployment. Only the reviewed illustration files are public.
 const art={}
-for(const name of ['sign-in','verified','importing','saved','investigate','code-review','thinking','tracking','connections','handoff','courier']){
+for(const name of ['case-search','street-map','report-saved','sign-in','verified','importing','saved','investigate','code-review','thinking','tracking','connections','handoff','courier']){
  const image=['handoff','courier'].includes(name)
  const path='/ddops-motion/assets/'+name+(image?'.webp':'.json')
  const raw=await readFile('../frontend/public'+path)

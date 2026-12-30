@@ -26,7 +26,7 @@ export function watchSignals(root,request,esc){
 }
 
 export function streetView(root,L){
- root.innerHTML='<div class="ws-list"><h2>Device location</h2><p>OpenStreetMap receives tile requests for the visible area. Location stays in this tab. No carrier feed is connected.</p><button class="primary" id="street-open">Open street map</button> <button id="gps" hidden>Track this device</button><p role="status"></p><div id="street-area" hidden></div></div>'
+ root.innerHTML='<div class="ws-list"><h2><ddops-motion name="street-map" aria-hidden="true"></ddops-motion> Device location</h2><p>OpenStreetMap receives tile requests for the visible area. Location stays in this tab. No carrier feed is connected.</p><button class="primary" id="street-open">Open street map</button> <button id="gps" hidden>Track this device</button><p role="status"></p><div id="street-area" hidden></div></div>'
  const open=root.querySelector('#street-open'),gps=root.querySelector('#gps'),area=root.querySelector('#street-area'),status=root.querySelector('[role=status]')
  let map,watch,point,accuracy,disposed=false
  function stop(){

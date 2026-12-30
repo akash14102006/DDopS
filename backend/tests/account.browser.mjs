@@ -206,6 +206,7 @@ try{
   assert.ok(await p.evaluate(()=>document.querySelector('#private-result').getBoundingClientRect().top<document.querySelector('#actionForm').getBoundingClientRect().top))
   assert.ok(receipt.tokens>0&&receipt.answer.length)
   assert.ok(['sql','recent_logs','recent_metrics','recent_traces','groq','review'].every(name=>receipt.evidence.some(e=>e.action===name)))
+  await p.screenshot({path:'data/settings-shots/structured-result.png',fullPage:true})
   await p.click('#private-result a')
   await p.locator('[data-a^="personalExport:"]').waitFor()
   await p.reload()

@@ -182,7 +182,7 @@ async function personalSubmit(question){
 
  stopVoice?.();requesting=true;send.disabled=true
  const steps=[]
- target.textContent='Submitting investigation…';target.scrollIntoView({block:'start'})
+ target.innerHTML=scene('case-search')+' Submitting investigation…';target.scrollIntoView({block:'start'})
  try{
   const account=$('#with-account').checked
   const evidence=(await Promise.all(selectedFiles.map(file=>file.text()))).join('\n')
@@ -190,11 +190,11 @@ async function personalSubmit(question){
   const r=await streamAsk({live,selectedTrace:live?selectedSignal:undefined,expectedAccount:privateContext.profile.accountId,question:question.trim()||'Investigate this excerpt',agent:focusAgent,evidence,skill:reviewSkill?.text,tools:reviewPlugin?.tools,account},event=>{
    if(event.action==='mcp_recent_logs'||event.action==='groq')steps.splice(0,steps.length,...steps.filter(e=>e.result!=='running'))
    steps.push(event)
-   if(view===5&&$('#private-result'))$('#private-result').innerHTML=renderSteps(steps,true)
+   if(view===5&&$('#private-result'))$('#private-result').innerHTML=scene('case-search')+renderSteps(steps,true)
   })
   selectedSignal=null
   privateCache=null;privateLoad=null
-  lastAnswer=personalAnswer(r)+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
+  lastAnswer=personalAnswer(r)+scene('report-saved')+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
   draft='';clearReview()
   if(view!==5){if([11,12,13,14,17,20].includes(view))await personalNavigate();return}
   target=$('#private-result');if(!target)return
