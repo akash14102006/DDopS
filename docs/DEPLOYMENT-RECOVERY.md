@@ -235,7 +235,24 @@ Please confirm receipt and status of the AppSail Development review submitted on
 
 The manual [staging workflow](../.github/workflows/staging.yml) uses a temporary GitHub-hosted Linux runner. HTTP listeners bind to loopback. Only a main-branch run at the reviewed commit receives a matching development profile from the restricted environment. Supply it only for the duration of one approved rehearsal, then remove it. Never use a production profile. GitHub's [environment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and [encrypted secret API](https://docs.github.com/en/rest/actions/secrets) are separate from Catalyst settings.
 
-The runner creates a new isolated Viewer with an invalid external recipient domain. The real signup queue delivers to an in-process TLS receiver. It checks the same signed-in session on a second web server and a replacement process, then checks revocation. The worker takes a real denied request from the observer and resumes the review after process replacement. The test rejects action and retains its development records. No live credentials or customer evidence belong in this workflow. A pass establishes remote database compatibility only. The existing AppSail services and Brevo require independent verification.
+The runner creates a new isolated Viewer with an invalid external recipient domain. The real signup queue delivers to an in-process TLS receiver. It checks the same signed-in session on a second web server and a replacement process, then checks revocation. The worker takes a real denied request from the observer and resumes the review after process replacement. The test rejects action and retains its development records. Never supply production database credentials or customer evidence. The existing AppSail services and Brevo require independent verification.
+
+#### Optional model verification
+
+Default to evidence only. For a separately approved single run, bind the development profile to the reviewed SHA, set its inference flag and supply REHEARSAL_GROQ as a temporary encrypted environment secret. No provider key goes to the web server or the replacement worker. The initial worker caps requests at two per minute, five hours and day. Use only the runner's own denied request. Remove both temporary secrets on completion or failure and verify the environment is empty. A rerun with inference requires fresh authorization.
+
+[Hosted run 52755386231](https://github.com/akash14102006/DDopS/actions/runs/52755386231) passed on 598f543. The account support reference and telemetry trace use different headers. Match X-Trace-ID to MCP, then match the HTTP span to request.finished and the PostgreSQL child by span ID.
+
+| Check | Observed |
+| --- | --- |
+| Identity | Verification via private TLS receiver, Viewer restrictions, workspace request, duplicate refusal, withdrawal and logout across processes |
+| Request | HTTP 401, trace 3885d1b6364e22059127297ba503f5ac, 4xx counter increased from 2 to 3 |
+| Groq diagnosis | HTTP 200, 648 input and 137 output tokens, 402 ms |
+| Groq judge | HTTP 200, 483 input and 81 output tokens, 238 ms |
+| Recovery | One report after duplicate submission. Replacement resumed review, recorded rejection and refused a second decision. No SQLite fallback. |
+| Reconciliation | Two distinct provider IDs matched persisted usage after refresh. Estimated USD 0.00027075 at configured rates. Billing unknown. Zero remaining staging secrets. |
+
+The public India builds still use instance-local state. Preserve any surviving records before replacing either service. Leave the separate Singapore production database empty pending explicit approval. The signed-in public Viewer saw the older account page. Verify authenticator enrollment on durable storage before applying any administrator grant.
 
 | Decision point | Required evidence | Stop or rollback action |
 | --- | --- | --- |
