@@ -125,6 +125,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       if(!accepted(a.id))choice(a.id,'terms',true)
       issue(a,hash,res)
      })
+     if(env.DDOPS_CATALYST==='1')console.info(JSON.stringify({event:'login.success',method:'google',request:id,workspace:a.scope.startsWith('org-')?'personal':'shared'}))
      return res.writeHead(303,{Location:'/'}).end()
     }
     check(a,'Sign in again.',401)
@@ -189,6 +190,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       loginFailure=null
       issue(live,hash,res)
      })
+     if(env.DDOPS_CATALYST==='1')console.info(JSON.stringify({event:'login.success',method:'password',request:id,workspace:u.scope.startsWith('org-')?'personal':'shared'}))
      return respond({ok:true,terms:accepted(u.id)})
     }
     check(box.mail,'Email service is not configured.',503)
