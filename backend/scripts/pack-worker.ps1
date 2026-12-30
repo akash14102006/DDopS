@@ -1,5 +1,10 @@
 # The AppSail service key is supplied by the deployment environment.
+param([string]$WheelCache)
 $ErrorActionPreference = 'Stop'
+if ($WheelCache) {
+    $WheelCache = (Resolve-Path -LiteralPath $WheelCache).Path
+    if (-not (Test-Path -LiteralPath $WheelCache -PathType Container)) { throw 'Expected a locked wheel directory' }
+}
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     $homeDir = 'data/catalyst'
@@ -15,8 +20,13 @@ try {
     $wheels = "$staging-wheels"
     $target = @('--only-binary=:all:', '--platform', 'manylinux2014_x86_64', '--platform', 'manylinux_2_28_x86_64',
         '--python-version', '3.12', '--no-deps', '--require-hashes', '-r', 'scripts/catalyst-linux.txt')
-    & $python -I -m pip --isolated download --no-cache-dir --index-url https://pypi.org/simple -d $wheels @target
-    if ($LASTEXITCODE) { throw 'Locked wheel download failed' }
+    if ($WheelCache) {
+        # Both pip and worker_release.py verify the pinned hashes, including on offline rebuilds.
+        $wheels = $WheelCache
+    } else {
+        & $python -I -m pip --isolated download --no-cache-dir --index-url https://pypi.org/simple -d $wheels @target
+        if ($LASTEXITCODE) { throw 'Locked wheel download failed' }
+    }
     & $python -I -m pip --isolated install --no-index --find-links $wheels --target $staging --no-compile @target
     if ($LASTEXITCODE) { throw 'Failed to prepare Linux dependencies' }
     New-Item -ItemType Directory -Path "$out/vendor" | Out-Null
