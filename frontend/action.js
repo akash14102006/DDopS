@@ -13,8 +13,8 @@ const readable=q=>q.replace(/\s*\(E\d+\)/g,'').trim()
 const fmtAgent=n=>rolesUI[n]?.[0]||({file:'Files',planner:'Coordinator',diagnosis:'Diagnosis',reporter:'Report',human:'Review',correlation:'Connections',specialist:'Specialist',workflow:'Coordinator',heartbeat:'Updates'}[n]||n)
 const moreAgents=()=>Object.entries(rolesUI).slice(1)
 function actionShell(){
- const shortcuts=[[5,'MessageSquare'],[3,'Bell'],[11,'GitFork'],[1,'Package'],[2,'MapPin']]
- const links=[...((me.role==='admin')?[[12,'LLM observability','ChartNoAxesColumn']]:[]),[3,'Alerts','Bell'],[11,'Knowledge graph','GitFork'],[0,'Delivery overview','ChartNoAxesColumn'],[1,'Deliveries','Package'],[2,'Tracking map','MapPin'],[4,'Tasks','ListChecks']]
+ const shortcuts=me.personalWorkspace?[[5,'MessageSquare'],[13,'FolderOpen'],[11,'GitFork'],[12,'ChartNoAxesColumn']]:[[5,'MessageSquare'],[3,'Bell'],[11,'GitFork'],[1,'Package'],[2,'MapPin']]
+ const links=me.personalWorkspace?[[12,'LLM observability','ChartNoAxesColumn'],[11,'Knowledge graph','GitFork'],[9,'Website telemetry','Activity']]:[...((me.role==='admin')?[[12,'LLM observability','ChartNoAxesColumn']]:[]),[3,'Alerts','Bell'],[11,'Knowledge graph','GitFork'],[0,'Delivery overview','ChartNoAxesColumn'],[1,'Deliveries','Package'],[2,'Tracking map','MapPin'],[4,'Tasks','ListChecks']]
  const go=(i,label,ic)=>btn('nav:'+i,label,ic,view===i?'chosen':'')
  const recent=desk.runs.filter(r=>r.kind==='manual'&&r.actor===me.actor&&!r.archived).slice(0,12)
  $('#rail').innerHTML=`<div class="dock"><button data-a="nav:5" class="brand" aria-label="DDopS AI">${cube}DDopS<br>AI</button>${shortcuts.map(([i,ic])=>btn('nav:'+i,'',ic,view===i?'chosen':'',nav[i][0])).join('')}<div class="spacer"></div>${ib('nav:8','Settings','Settings')}${ib('account','UserRound','Account')}</div>
@@ -25,7 +25,8 @@ function actionShell(){
  <div class="trayBase">${go(8,'Settings','Settings')}${go(7,'Connections','Plug')}</div></aside>`
  $('#bar').innerHTML=`${ib('fold','PanelLeft','Navigation')}<strong class="barName">${icon(view===5?'MessageSquare':nav[view][1],21)}${esc(nav[view][0])}</strong><span class="spacer"></span><span id="connection" class="connection" aria-live="polite"></span>${view===5?btn('history','History','History')+btn('usage','Usage','Layers'):ib('refresh','RefreshCw','Refresh data')+btn('nav:5','Ask an agent','MessageSquare','primary')}`
  enhanceShell({me,view,desk,icon,btn,kind:skillType})
- connected()
+ if(me.personalWorkspace)$('#connection').remove()
+ else connected()
 }
 
 
@@ -67,7 +68,7 @@ function reviewMenu(type){
  const menu=$('.attachMenu')
  if(!menu.hidden&&menu.dataset.page===type){menu.hidden=true;return}
  menu.dataset.page=type
- menu.innerHTML=type==='files'?btn('pickFiles','Add files','Paperclip')+btn('pickFolder','Review folder','FolderOpen')+'<small>Code, logs or text · 3.5 MB total</small>':
+ menu.innerHTML=type==='files'?btn('pickFiles','Add files','Paperclip')+btn('pickFolder','Review folder','FolderOpen')+'<small>Code, logs or text · '+(me.personalWorkspace?'2,400 bytes total':'3.5 MB total')+'</small>':
  type==='skills'?reviewSkills.map((s,i)=>btn('useSkill:'+i,s.split('\n')[0].slice(2),'BookOpen')).join('')+btn('pickSkill','Upload skill (.md)','Upload')+'<small>Short Markdown instructions for this run</small>':
  reviewPlugins.map((p,i)=>btn('usePlugin:'+i,p.name,'Plug')).join('')+btn('pickPlugin','Upload plugin (.json)','Upload')+'<small>Read-only MCP · logs, traces, metrics</small>'
  menu.hidden=false
@@ -243,6 +244,7 @@ async function openChat(id){
 }
 async function submitAction(question,target=null,minutes=15){
  if(requesting)return
+ if(me.personalWorkspace)return personalSubmit(question)
  const chosen=selectedFiles.slice(),skill=reviewSkill?.text,plugin=reviewPlugin
  if(!catalog(desk.sources).some(([id])=>id===modelChoice))return notify('Worker unavailable. Check Connections and retry.')
  if(skill&&modelChoice==='evidence')return notify('Choose a language model to use a skill.')
@@ -267,6 +269,7 @@ async function submitAction(question,target=null,minutes=15){
 function addSelection(files){
  const allowed=Array.from(files).filter(f=>/\.(ts|tsx|js|jsx|mjs|cjs|py|java|cs|go|rb|php|rs|json|ndjson|jsonl|txt|log|csv|md|sql|yaml|yml|xml|html|css|scss|vue|properties)$/i.test(f.name)&&!/(?:^|\/)(?:\.|node_modules\/|dist\/|build\/|coverage\/|target\/)|credential|private[-_]?key|secrets?\.|passwords?\.|(?:package-lock|yarn.lock|pnpm-lock)/i.test(f.webkitRelativePath||f.name))
  const all=[...selectedFiles,...allowed]
+ if(me.personalWorkspace&&all.reduce((n,f)=>n+f.size,0)>2400)return notify('Attach up to 2,400 bytes of redacted text.')
  if(all.length>300||all.some(f=>f.size>750000)||all.reduce((a,f)=>a+f.size,0)>3500000)return notify('Select up to 300 files, 750 KB each and 3.5 MB total.')
  selectedFiles=all
  $('#fileChips').innerHTML=fileChips()
@@ -284,8 +287,8 @@ document.addEventListener('change',e=>{
  const el=e.target
  if(['skillInput','pluginInput'].includes(el.id)){importReview(el.files[0],el.id==='skillInput').catch(error);el.value=''}
  if(['files','folder'].includes(el.id)){addSelection(el.files);el.value=''}
- if(el.id==='focusAgent'){focusAgent=el.value;draw()}
- if(el.id==='modelChoice'){modelChoice=el.value;draw()}
+ if(el.id==='focusAgent'){focusAgent=el.value;if(!me.personalWorkspace)draw()}
+ if(el.id==='modelChoice'){modelChoice=el.value;if(!me.personalWorkspace)draw()}
 })
 document.addEventListener('dragover',e=>{if(e.target.closest('#actionForm,.triageDrop'))e.preventDefault()})
 document.addEventListener('drop',e=>{

@@ -447,7 +447,9 @@ function editLib(x){
  btn('savelib:'+type+':'+(x?.id||''),'Save entry','Check','primary'))
 }
 async function act(a){
- const [key,...rest]=a.split(':'),v=rest.join(':'),p=d.parcels.find(x=>x.reference===v)
+ const [key,...rest]=a.split(':'),v=rest.join(':')
+ if(me?.personalWorkspace&&key!=='exitWorkspace')return personalClick(key,v)
+ const p=d.parcels.find(x=>x.reference===v)
  if(key==='exitWorkspace'){
   const response=await fetch('/api/logout',{method:'POST'})
   if(!response.ok)throw Error('Sign out failed. Retry.')

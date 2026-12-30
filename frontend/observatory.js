@@ -276,6 +276,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#l
 // A live tail is separate from each investigation's immutable evidence.
 const websiteFeed={items:[],paused:false,errors:false,search:'',expanded:null}
 function logArea(r){
+ if(me.personalWorkspace)return personalLog()
  const open=websiteFeed.expanded??(!r||r.agent==='log')
  return '<section class="logArea"><details id="logFeed" '+(open?'open':'')+'><summary>'+icon('Activity',17)+'Website logs <small id="feedState" role="status">Connecting…</small></summary>'+
  '<div class="logTools"><input id="logSearch" type="search" aria-label="Filter website logs" placeholder="Filter by operation, status or trace" value="'+esc(websiteFeed.search)+'"><label><input id="logErrors" type="checkbox" '+(websiteFeed.errors?'checked':'')+'>Errors only</label><button type="button" id="logToggle"></button></div>'+

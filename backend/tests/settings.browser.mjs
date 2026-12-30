@@ -88,8 +88,9 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password,wi
  await openLink('verify')
  await submit('verify',{password})
  await submit('login',{email,password})
- await p.locator('#private-agent textarea').waitFor()
- await p.click('.personal-tools a[href="/settings/security"]')
+ await p.locator('.ws-stats').waitFor()
+ await p.click('.ws-user summary')
+ await p.click('.ws-user a[href="/settings/security"]')
  await p.click('[data-acct=mfa]')
   const pixels=await p.locator('#enrollment canvas').evaluate(c=>({
    width:c.width,data:Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)

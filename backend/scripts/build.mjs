@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 const src=file=>readFile('../frontend/'+file,'utf8')
 for(const folder of ['dist/server'])await mkdir(folder,{recursive:true})
-const client=(await build({stdin:{contents:await src('login.js')+'\n'+await src('workbench.js')+'\n'+await src('app.js')+'\n'+await src('action.js')+'\n'+await src('observatory.js'),resolveDir:process.cwd()+'/../frontend'},nodePaths:[process.cwd()+'/node_modules'],bundle:true,write:false,minify:true,platform:'browser',target:'es2022'})).outputFiles[0].text
+const client=(await build({stdin:{contents:await src('login.js')+'\n'+await src('workbench.js')+'\n'+await src('app.js')+'\n'+await src('action.js')+'\n'+await src('observatory.js')+'\n'+await src('workspace/personal.js'),resolveDir:process.cwd()+'/../frontend'},nodePaths:[process.cwd()+'/node_modules'],bundle:true,write:false,minify:true,platform:'browser',target:'es2022'})).outputFiles[0].text
 const font=await readFile('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','base64')
 const css="@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,"+font+") format('woff2')}\n"+await readFile('node_modules/leaflet/dist/leaflet.css','utf8')+'\n'+await src('style.css')+'\n'+await src('action.css')+'\n'+await src('observatory.css')+'\n'+await src('settings/settings.css')+'\n'+await src('workspace/shell.css')
 const contract=JSON.parse(await readFile('contracts/fedex.json','utf8'))

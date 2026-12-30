@@ -2,6 +2,7 @@ export const hostedModel='groq/openai/gpt-oss-20b'
 
 // Only a worker health response can establish inference capabilities.
 export function catalog(sources){
+ if(sources?.personal)return sources.ready?[[hostedModel,'Groq · 20B']]:[]
  const worker=sources?.companion
  if(!worker||worker.status==='unavailable'||!worker.groq)return []
  const choices=new Map()
