@@ -11,10 +11,12 @@ export function watchSignals(root,request,esc){
    const rows=data.recent_traces
    const open=list.querySelector('details[open]')?.dataset.trace
    status.textContent='Updated '+new Date().toLocaleTimeString()
-   list.innerHTML=rows.map(row=>{
+   const failures=rows.filter(r=>Number(r.result)>=400)
+   const metrics=rows.length?'<div class="signal-metrics"><span>'+rows.length+' traces</span><span>'+failures.length+' errors</span><span>'+Math.max(...rows.map(r=>r.ms))+' ms peak</span></div>':''
+   list.innerHTML=metrics+rows.map(row=>{
     const log=data.recent_logs.find(e=>e.trace===row.trace&&e.span===row.span)
     const metric=data.recent_metrics.find(e=>e.trace===row.trace)
-    return '<details class="ws-list" data-trace="'+esc(row.trace)+'" '+(open===row.trace?'open':'')+'><summary>'+esc(new Date(row.at).toLocaleTimeString())+' · '+esc(row.action)+' · HTTP '+esc(row.result)+' · '+esc(metric?.ms??'N/A')+' ms</summary><p>'+esc(log?.level)+' · '+esc(log?.event)+'</p><p>Trace <code>'+esc(row.trace)+'</code></p><p>Span <code>'+esc(row.span)+'</code></p></details>'
+    return '<details class="ws-list" data-trace="'+esc(row.trace)+'" '+(open===row.trace?'open':'')+'><summary>'+esc(new Date(row.at).toLocaleTimeString())+' · '+esc(row.action)+' · HTTP '+esc(row.result)+' · '+esc(metric?.ms??'N/A')+' ms</summary><p>'+esc(log?.level)+' · '+esc(log?.event)+'</p><p>Trace <code>'+esc(row.trace)+'</code></p><p>Span <code>'+esc(row.span)+'</code></p><button data-a="signalReview:'+esc(row.trace)+'">Investigate trace</button></details>'
    }).join('')||'<p>No matching requests yet. Refresh the dashboard to capture a new request.</p>'
   }catch{if(!stopped)status.textContent='Updates interrupted · Retrying'}
   finally{if(!stopped)timer=setTimeout(refresh,6000)}

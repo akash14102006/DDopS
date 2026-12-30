@@ -199,7 +199,11 @@ try{
   await p.click('#actionForm .send')
   const response=await pending
   assert.equal(response.status(),200)
-  const receipt=await response.json()
+  const packets=(await response.text()).trim().split('\n').map(line=>JSON.parse(line))
+  assert.ok(packets.some(p=>p.event?.action==='inference'))
+  const receipt=packets.at(-1).report
+  await p.locator('#private-result table').waitFor()
+  assert.ok(await p.evaluate(()=>document.querySelector('#private-result').getBoundingClientRect().top<document.querySelector('#actionForm').getBoundingClientRect().top))
   assert.ok(receipt.tokens>0&&receipt.answer.length)
   assert.ok(['sql','recent_logs','recent_metrics','recent_traces','groq','review'].every(name=>receipt.evidence.some(e=>e.action===name)))
   await p.click('#private-result a')

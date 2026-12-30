@@ -34,3 +34,30 @@
 @media(min-width:1001px) and (max-width:1260px){.private-settings .st-shell{grid-template-columns:200px minmax(0,1fr)}.private-settings .st-wrap{padding:18px}}
 
 #street-area{height:clamp(300px,58vh,760px);border-radius:14px;isolation:isolate}#live-panel code{overflow-wrap:anywhere}#live-panel summary{cursor:pointer}
+
+#private-result{align-self:stretch;text-align:left;scroll-margin-top:18px;overflow-wrap:anywhere}
+#private-result:not(:empty){margin:0 0 24px}
+.run-answer{color:#231e42;font-size:15px;line-height:1.6;text-align:left;overflow-wrap:anywhere}
+.run-answer>strong{display:block;font-size:19px;line-height:1.4}
+.run-answer ul{padding-left:20px;margin:12px 0 18px}
+.run-answer li{margin:6px 0}
+.run-answer li::marker{color:#7625db}
+.run-answer table{width:100%;min-width:0;border-collapse:collapse;font-size:14px}
+.run-answer th,.run-answer td{background:transparent;border-bottom:1px solid #e6e5ef;padding:9px;text-align:left;white-space:normal}
+.run-answer th{width:35%;font-weight:600;color:#56506e}
+.run-steps{margin:16px 0;padding:12px 16px;border:1px solid #e2dff2;border-radius:14px;background:#fbfaff;text-align:left}
+.run-steps summary,.signal-list summary{cursor:pointer;font-weight:600;color:#5326a8}
+.run-step{display:grid;grid-template-columns:105px 1fr auto;gap:12px;align-items:center;padding:9px 0;font-size:14px;border-bottom:1px solid #ece9f6}
+.run-step time,.run-step small{font-size:12px;color:#625b7a}
+.run-step:last-child{border:0}
+#dictate{border:1px solid #dcd6ee;border-radius:12px;width:40px;height:40px;display:grid;place-items:center;color:#6421ce;background:white}
+#dictate[aria-pressed=true]{color:white;background:#b62949}
+#voice-status:empty{display:none}
+#chat-signals,#dashboard-signals{text-align:left;margin-top:18px}
+.signal-metrics{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.signal-metrics span{border-radius:8px;background:#f2efff;padding:7px 11px;font-size:13px;color:#482794}
+.signal-list{max-height:340px;overflow:auto}
+.signal-list code{overflow-wrap:anywhere}
+.actionHome .logArea label{display:flex;align-items:center;gap:9px;margin-bottom:6px;text-align:left;font-size:13px}
+.actionHome .logArea input[type=checkbox]{width:auto;flex:none}
+@media(max-width:600px){.run-step{grid-template-columns:1fr auto}.run-step time{grid-column:1/-1}.composeTools:has(#dictate){flex-wrap:wrap}.run-answer{font-size:14px}}

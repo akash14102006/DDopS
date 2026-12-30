@@ -1,3 +1,5 @@
+import {answer as personalAnswer,activity as renderSteps,voice,streamAsk} from './workspace/response.js'
+let stopVoice,selectedSignal
 // Compiled with app.js and action.js. Keep the shared data plane out of personal sessions.
 import {paths as personalPaths} from './workspace/routes.mjs'
 import {watchSignals,streetView} from './workspace/live.js'
@@ -122,7 +124,14 @@ function renderPersonal(h){
   main.innerHTML=actionPage()
   $('#workerStatus').textContent='Groq is unavailable. Check Connections.'
   $('.reviewPrivacy').textContent='Only attach authorized, redacted text. Groq receives the question, skill, excerpts and selected private MCP results.'
-  $('#actionForm').insertAdjacentHTML('afterend','<div id="private-result" aria-live="polite"></div>')
+  $('#actionForm').insertAdjacentHTML('beforebegin','<div id="private-result" aria-live="polite"></div>')
+  const form=$('#actionForm')
+  form.querySelector('.send').insertAdjacentHTML('beforebegin','<button type="button" id="dictate" aria-label="Dictate question">'+icon('Mic',19)+'</button>')
+  form.insertAdjacentHTML('afterbegin','<small role="status" id="voice-status"></small>')
+  stopVoice=voice($('#dictate'),$('#query'),$('#voice-status'))
+  const disconnect=watchSignals($('#chat-signals'),()=>accountAPI('personal-signals',{expectedAccount:privateContext.profile.accountId}),esc)
+  disposePanel=()=>{stopVoice();disconnect()}
+  if(selectedSignal)$('#query').placeholder='Ask about trace '+selectedSignal.slice(0,10)
   $('#private-result').innerHTML=requesting?'Investigation in progress…':lastAnswer
   return
  }
@@ -133,7 +142,7 @@ function renderPersonal(h){
   return
  }
  if(location.pathname==='/run-history'){
-  main.innerHTML='<section class="ws-page"><h1>Run history</h1>'+(personalRows.map(r=>'<details class="ws-list"><summary>'+esc(r.title)+' · '+esc(r.model)+'</summary>'+timeline(r.evidence.map(e=>[e.action,exact(e.at)+' · '+e.result]))+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a></details>').join('')||empty)+'</section>'
+  main.innerHTML='<section class="ws-page"><h1>Run history</h1>'+(personalRows.map(r=>'<details class="ws-list"><summary>'+esc(r.title)+' · '+esc(r.model)+'</summary>'+renderSteps(r.evidence,true)+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a></details>').join('')||empty)+'</section>'
   return
  }
  if(view===11){main.innerHTML='<section class="signalViewport"><iframe src="/personal-graph/" title="Interactive 3D knowledge graph" allow="fullscreen"></iframe></section>';return}
@@ -157,36 +166,50 @@ function renderPersonal(h){
   return
  }
  main.innerHTML=workspacePage(view,{desk,me,roles:rolesUI,phase:formatPhase,nav,icon,actions:btn})
-}
-function personalAnswer(r){
- return '<div class="answer" style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.answer)+'</div><p>'+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens</p>'+timeline((r.evidence||[]).map(e=>[e.action,exact(e.at)+' · '+e.result]))
+ if(view===20){
+  main.querySelector('.ws-page').insertAdjacentHTML('beforeend','<section class="ws-list" id="dashboard-signals"></section><section id="dashboard-map"></section>')
+  const cancel=watchSignals($('#dashboard-signals'),()=>accountAPI('personal-signals',{expectedAccount:privateContext.profile.accountId}),esc)
+  const stop=streetView($('#dashboard-map'),L)
+  disposePanel=()=>{cancel();stop()}
+ }
 }
 function personalLog(){
- return '<section class="logArea"><details open><summary>'+icon('Activity',17)+'Investigation activity</summary>'+
- personalRows.flatMap(r=>r.evidence.map(e=>'<a class="ws-item" href="/reports?run='+r.id+'">'+esc(exact(e.at))+' · '+esc(e.action)+' · '+esc(e.result)+(e.trace?' · '+esc(e.trace):'')+'</a>')).slice(0,30).join('')+
- (!personalRows.length?'<p>No personal investigations yet.</p>':'')+'</details><label><input type="checkbox" id="with-account"> Include my five latest account events</label></section>'
+ return '<section class="logArea"><label><input type="checkbox" id="with-live" checked> Include private request telemetry in Groq analysis</label><label><input type="checkbox" id="with-account"> Include my five latest account events</label><div id="chat-signals"></div></section>'
 }
 async function personalSubmit(question){
  let target=$('#private-result'),send=$('#actionForm .send')
  if(!question.trim()&&!selectedFiles.length)return $('#query').focus()
 
- requesting=true;send.disabled=true
- target.textContent='Submitting investigation…'
+ stopVoice?.();requesting=true;send.disabled=true
+ const steps=[]
+ target.textContent='Submitting investigation…';target.scrollIntoView({block:'start'})
  try{
   const account=$('#with-account').checked
   const evidence=(await Promise.all(selectedFiles.map(file=>file.text()))).join('\n')
-  const r=await accountAPI('personal-ask',{expectedAccount:privateContext.profile.accountId,question:question.trim()||'Investigate this excerpt',agent:focusAgent,evidence,skill:reviewSkill?.text,tools:reviewPlugin?.tools,account})
+  const live=$('#with-live').checked
+  const r=await streamAsk({live,selectedTrace:live?selectedSignal:undefined,expectedAccount:privateContext.profile.accountId,question:question.trim()||'Investigate this excerpt',agent:focusAgent,evidence,skill:reviewSkill?.text,tools:reviewPlugin?.tools,account},event=>{
+   if(event.action==='mcp_recent_logs'||event.action==='groq')steps.splice(0,steps.length,...steps.filter(e=>e.result!=='running'))
+   steps.push(event)
+   if(view===5&&$('#private-result'))$('#private-result').innerHTML=renderSteps(steps,true)
+  })
+  selectedSignal=null
   privateCache=null;privateLoad=null
   lastAnswer=personalAnswer(r)+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
   draft='';clearReview()
   if(view!==5){if([11,12,13,14,17,20].includes(view))await personalNavigate();return}
   target=$('#private-result');if(!target)return
   target.innerHTML=lastAnswer;$('#query').value='';updateReview()
-  target.scrollIntoView({block:'nearest'})
+  target.scrollIntoView({block:'start'})
  }catch(e){lastAnswer=esc(e.message);if(view===5&&$('#private-result'))$('#private-result').textContent=e.message}
  finally{requesting=false;send.disabled=false;if(view===5&&$('#actionForm .send'))$('#actionForm .send').disabled=!desk.sources.ready}
 }
 function personalClick(key,v){
+ if(key==='signalReview'){
+  if(requesting)return
+  selectedSignal=v
+  draft='Explain this request, identify any failure and give a safe validation step.'
+  return personalNavigate('/chat')
+ }
  if(key==='privateTheme'){
   const mode=surfaceTheme()==='light'?'dark':'light'
   localStorage.setItem('ddops-surface',mode)
@@ -204,7 +227,7 @@ function personalClick(key,v){
  if(key==='nav')return +v===8?personalNavigate('/settings/profile'):privatePages.includes(+v)&&go(+v)
  if(key==='account')return personalNavigate('/settings/profile')
  if(key==='expandAgents'){const toggle=$('[data-a=expandAgents]');menuOpen=!menuOpen;toggle.setAttribute('aria-expanded',String(menuOpen));$('.branches').hidden=!menuOpen;return}
- if(key==='fresh'){if(requesting)return notify('Investigation in progress.');draft='';clearReview();lastAnswer='';focusAgent='auto';return go(5)}
+ if(key==='fresh'){if(requesting)return notify('Investigation in progress.');draft='';selectedSignal=null;clearReview();lastAnswer='';focusAgent='auto';return go(5)}
  if(key==='history')return personalNavigate('/run-history')
  if(key==='usage')return go(12)
  if(key==='refresh')return personalNavigate(null,true)
