@@ -589,7 +589,10 @@ async function start(){
  if(denied){history.replaceState(null,'','/');return accountPage('login','',denied[1]||true)}
  if(['#account','#legal'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
- if(me.personalWorkspace||location.pathname.startsWith('/settings'))return accountPage('account')
+ const destination=sessionStorage.getItem('ddops-return')
+ sessionStorage.removeItem('ddops-return')
+ if(location.pathname==='/'&&destination&&/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(destination))return location.replace(destination)
+ if(me.personalWorkspace||location.pathname.startsWith('/settings')||location.pathname.startsWith('/admin/'))return accountPage('account')
  if(me.role==='jury')return juryWorkspace({api,icon,esc})
  if(privateDesk())view=5
  const signedAt=Number(sessionStorage.getItem('ddops-verified'))

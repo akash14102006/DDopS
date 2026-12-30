@@ -121,3 +121,10 @@ body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purp
 .jury-review button{border:1px solid var(--st-line);border-radius:8px;background:white;padding:8px 12px;color:var(--st-purple)}
 .jury-review .jr-results{background:white;padding:6px 20px;border:1px solid var(--st-line);border-radius:12px;margin-top:16px}
 .jury-review article:last-child{border:0}
+
+.access-panel{display:flex;gap:20px;align-items:flex-start;background:linear-gradient(120deg,#fff 50%,#f4f0ff);border:1px solid #ded8f1;border-radius:18px;padding:clamp(18px,4vw,36px)}
+.access-panel h2{font-size:22px;letter-spacing:-.5px;margin:8px 0}.access-panel p{max-width:51ch;color:var(--st-soft)}.access-panel small{font-weight:650;color:var(--st-purple)}
+.access-icon{color:#6b42d4;flex:none;background:#eee9ff;padding:13px;border-radius:16px;display:grid}
+.access-links,.access-buttons{display:flex;gap:12px 20px;margin-top:20px;align-items:center;flex-wrap:wrap}
+.access-links a{display:flex;gap:8px;align-items:center}.team-request{padding:12px 0;border-bottom:1px solid var(--st-line)}.team-request form{margin:12px 0}
+@media(max-width:620px){.access-panel{display:block}.access-icon{width:max-content;margin-bottom:12px}.access-panel h2{font-size:19px}}

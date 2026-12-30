@@ -20,6 +20,8 @@ function authenticatorCode(email,seed){
 }
 
 const prompts={
+ 'decline-access':['Decline access?','This person can request access again after 24 hours.','Decline'],
+ 'cancel-access':['Withdraw your request?','Your account will remain private.','Withdraw'],
  delete:['Request account deletion?','You will lose access on all devices. This starts a deletion review.','Request deletion'],
  'logout-all':['Sign out everywhere?','Your current session and all other sessions will end.','Sign out everywhere'],
  remove:['Remove this teammate?','Their access to this workspace will end immediately.','Remove teammate'],
@@ -27,6 +29,7 @@ const prompts={
  invalidate:['Clear playbook rankings?','Rankings will be recalculated when needed.','Clear rankings']
 }
 const messages={
+ 'request-access':'Request submitted.', 'approve-access':'Invitation queued.', 'cancel-access':'Request withdrawn.', 'decline-access':'Request declined.',
  'setup-link':'Check your inbox for the setup link. Open it in this browser.',
  profile:'Profile saved.',notifications:'Sign-in alerts updated.',consent:'Sharing preference saved.',
  'change-email':'Check your new address for a confirmation link.',invite:'Invitation queued.',

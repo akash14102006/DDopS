@@ -68,9 +68,12 @@ async function accountPage(mode='login',token='',googleError=false){
   try{
    if(op==='logout'){await fetch('/api/logout',{method:'POST'});return leave()}
    const data=await accountAPI(op,b)
-   if(data.location)return location.assign(data.location)
+   if(data.location){
+    if(location.pathname!=='/')sessionStorage.setItem('ddops-return',location.pathname)
+    return location.assign(data.location)
+   }
    if(data.logout||op==='terms')return leave()
-   if(op==='login')return data.terms?(location.pathname.startsWith('/settings')?location.reload():leave()):accountPage('terms')
+   if(op==='login')return data.terms?(location.pathname!=='/'?location.reload():leave()):accountPage('terms')
    if(data.message){await accountPage('login');$('#accountStatus').textContent=data.message;return}
    await accountPage('account')
   }catch(e){

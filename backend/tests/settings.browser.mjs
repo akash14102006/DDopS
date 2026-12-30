@@ -5,6 +5,15 @@ import {openDB} from '../scripts/sqlite.mjs'
 import {provision} from '../scripts/bootstrap-admin.mjs'
 import {join} from 'node:path'
 
+async function routeScreens(p,name){
+ for(const width of [1366,390,320]){
+  await p.setViewportSize({width,height:820})
+  await p.evaluate(()=>document.fonts.ready)
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' at '+width)
+  if(width!==320)await p.screenshot({path:'data/settings-shots/'+name+'-'+width+'.png',animations:'disabled',fullPage:true,mask:[p.locator('#st-user strong,.recent,[type=email],#st-body .team-request strong')]})
+ }
+ await p.setViewportSize({width:1366,height:840})
+}
 async function capture(p,root,slug,restricted=false){
  await p.goto(root+'/settings/'+slug)
  await p.locator('[data-settings-ready="'+slug+'"]').waitFor()
@@ -79,8 +88,8 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await openLink('verify')
  await submit('verify',{password})
  await submit('login',{email,password})
- await p.locator('[data-account=profile]').waitFor()
- await p.goto(root+'/settings/security')
+ await p.locator('[data-acct=request-access]').waitFor()
+ await p.click('.access-links a[href="/settings/security"]')
  await p.click('[data-acct=mfa]')
   const pixels=await p.locator('#enrollment canvas').evaluate(c=>({
    width:c.width,data:Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)
@@ -136,7 +145,11 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  assert.match(details,/· trace ·/)
  console.log('PASS browser trace, matching log and website counter',trace.trace_id)
  await capture(p,root,'administration')
- await p.click('#accountOps summary')
+ for(const name of ['users','roles','workspaces','audit','teams']){
+  await p.goto(root+'/admin/'+name)
+  await p.locator('[data-settings-ready="'+name+'"] .st-block').first().waitFor()
+  await routeScreens(p,'admin-'+name)
+ }
  await p.locator('[data-account=invite]').waitFor()
  console.log('PASS isolated MFA, verified administrator and access controls')
  await p.setViewportSize({width:1366,height:840})
@@ -151,6 +164,8 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await openLink('verify')
  await submit('verify',{password})
  await submit('login',{email:judge,password})
+ await p.locator('[data-account=join]').waitFor()
+ await routeScreens(p,'workspace-access')
  await submit('join')
  await submit('login',{email:judge,password})
  await p.locator('.jury-review').waitFor()
