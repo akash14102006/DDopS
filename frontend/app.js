@@ -584,7 +584,9 @@ async function locked(){
 async function start(){
  const link=/^#(reset|verify|email|setup)=([\w-]{43})$/.exec(location.hash)
  if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
- if(['#account','#legal','#google-error'].includes(location.hash))return accountPage(location.hash.slice(1))
+ const denied=/^#google-error(?:=([a-f0-9-]{36}))?$/.exec(location.hash)
+ if(denied){history.replaceState(null,'','/');return accountPage('login','',denied[1]||true)}
+ if(['#account','#legal'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
  if(me.personalWorkspace||location.pathname.startsWith('/settings'))return accountPage('account')
  if(privateDesk())view=5

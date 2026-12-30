@@ -92,7 +92,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
  const generic={message:'If eligible, check your inbox. Links expire after 15 minutes.'}
  async function handle(req,res,url,hash){
   const op=url.pathname.slice('/api/account/'.length),id=randomUUID()
-  let a=current(hash),loginFailure
+  let a=current(hash),loginFailure,googleFailure
   const respond=(data,status=200)=>res.writeHead(status,{'Content-Type':'application/json','X-Request-ID':id}).end(JSON.stringify(data))
   try{
    check(!url.search||op==='callback')
@@ -100,19 +100,28 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     if(op==='policy')return respond({...policies,contact:env.DDOPS_CONTACT||null,mail:box.mail,mailState:box.mailState,google:!!oidc,analytics:box.analytics,mfa:!!otp,
      versions:all('SELECT document FROM legal_versions WHERE hash<>?',policies.hash).map(x=>JSON.parse(x.document))})
     if(op==='callback'){
+     googleFailure='provider_unavailable'
      check(oidc)
+     googleFailure='state_mismatch'
      const state=req.headers.cookie?.split('; ').find(x=>x.startsWith('oidc='))?.slice(5)
-     check(state&&url.searchParams.get('state')===state)
+     check(state&&url.searchParams.getAll('state').length===1&&url.searchParams.get('state')===state)
+     googleFailure='expired_or_used'
      const row=one('DELETE FROM oidc_states WHERE state=? AND expires>? RETURNING *',digest(state),Date.now())
      check(row&&row.terms===policies.hash)
+     googleFailure=url.searchParams.has('error')?'provider_denied':'provider_validation'
      const user=await oidc.finish(url,row,state)
+     googleFailure='account_lookup'
      tx(()=>{
       a=one('SELECT * FROM accounts WHERE google=?',user.sub)
       if(!a){
+       googleFailure='existing_email'
        check(!one('SELECT 1 FROM accounts WHERE email=?',user.email),'Sign in with the existing account first.',409)
+       googleFailure='registration'
        a=create(user.email,null,user.sub,false)
       }
+      googleFailure=a.mfa||a.role==='admin'?'password_factor_required':'identity_mismatch'
       check(a.state==='active'&&!a.mfa&&a.role!=='admin'&&a.email===user.email)
+      googleFailure='session_creation'
       if(!accepted(a.id))choice(a.id,'terms',true)
       issue(a,hash,res)
      })
@@ -357,7 +366,10 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     console.warn(JSON.stringify({event:'password_login_denied',request:id,reason:loginFailure}))
    }
    if(status===429)res.setHeader('Retry-After',e.wait||5)
-   if(op==='callback')return res.writeHead(303,{Location:'/#google-error'}).end()
+   if(op==='callback'){
+    if(env.DDOPS_CATALYST==='1')console.warn(JSON.stringify({event:'google_login_denied',request:id,reason:googleFailure||'invalid_request'}))
+    return res.writeHead(303,{Location:'/#google-error='+id}).end()
+   }
    return respond({error:status===503?'Service unavailable. Check configuration.':e.message},status)
   }
  }

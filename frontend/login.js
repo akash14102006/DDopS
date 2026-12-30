@@ -3,7 +3,7 @@ const accountAPI=(op,data)=>api('account/'+op,data)
 const acctButton=(op,label)=>'<button type="button" data-acct="'+op+'">'+esc(label)+'</button>'
 const acctField=(label,name,type='text',auto='off',optional=false)=>'<label>'+label+'<input name="'+name+'" type="'+type+'" autocomplete="'+auto+'" '+(optional?'':'required')+'></label>'
 const acctForm=(op,body,label)=>'<form data-account="'+op+'">'+body+'<button type="submit" class="primary">'+label+'</button></form>'
-async function accountPage(mode='login',token=''){
+async function accountPage(mode='login',token='',googleError=false){
  const policy=await accountAPI('policy')
  document.body.classList.add('juryGate')
  const root=$('#main')
@@ -51,7 +51,17 @@ async function accountPage(mode='login',token=''){
  }
  root.innerHTML=html+'<div id="accountStatus" role="status"></div>'
  const status=$('#accountStatus')
- if(mode==='google-error')status.textContent='Google sign-in failed. Check your account and try again.'
+ if(googleError){
+  const notice=$('#loginNotice')||status
+  notice.hidden=false
+  notice.textContent='Google sign-in didn’t finish. Try again or use your existing password. If you enabled MFA, use your password and authenticator.'
+  if(typeof googleError==='string'){
+   const ref=document.createElement('small')
+   ref.textContent='Support reference · '+googleError
+   notice.append(ref)
+  }
+  notice.focus()
+ }
  if($('#findLaw'))$('#findLaw').oninput=e=>root.querySelectorAll('article').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
  async function perform(op,b,button){
   if(button)button.disabled=true

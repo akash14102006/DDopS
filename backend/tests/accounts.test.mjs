@@ -232,3 +232,23 @@ test('Sign-in diagnostics separate account failures without leaking identity to 
  const audit=db.prepare("SELECT request_id FROM security_events WHERE action='login' AND result='denied' ORDER BY seq").bind().all().results
  assert.deepEqual(logs,audit.map((r,i)=>({event:'password_login_denied',request:r.request_id,reason:logs[i].reason})))
 })
+
+test('Google callback rejects ambiguous or missing state and exposes only an audit reference',async t=>{
+ const {app,db}=await harness(t,{DDOPS_CATALYST:'1',GOOGLE_CLIENT_ID:'isolated',GOOGLE_CLIENT_SECRET:randomBytes(32).toString('hex')})
+ const warnings=t.mock.method(console,'warn',()=>{})
+ const state=randomBytes(32).toString('base64url')
+ const code=randomBytes(16).toString('hex')
+ for(const suffix of ['','?state='+state+'&state='+state,'?state='+state]){
+  const req={method:'GET',headers:{cookie:'oidc='+state}}
+  const res={writeHead(status,h){this.status=status;this.location=h.Location;return this},end(){}}
+  await app.handle(req,res,new URL('/api/account/callback'+suffix+(suffix?'&':'?')+'code='+code,origin),'')
+  assert.equal(res.status,303)
+  assert.match(res.location,/^\/#google-error=[a-f0-9-]{36}$/)
+  const id=res.location.split('=')[1]
+  const audit=db.prepare('SELECT action,result FROM security_events WHERE request_id=?').bind(id).first()
+  assert.deepEqual({...audit},{action:'callback',result:'denied'})
+  assert.deepEqual(JSON.parse(warnings.mock.calls.at(-1).arguments[0]),{event:'google_login_denied',request:id,
+   reason:suffix==='?state='+state?'expired_or_used':'state_mismatch'})
+ }
+ assert.equal(db.prepare('SELECT count(*) n FROM account_sessions').bind().first().n,0)
+})
