@@ -17,7 +17,7 @@ export function appStore(req,project,key){
  }
  return cloudHistory({
   async get(id){
-   if(!/^[ri]1[a-f0-9]{64}$/.test(id))refuse()
+   if(!/^[riv]1[a-f0-9]{64}$/.test(id))refuse()
    const rows=await query("SnapshotKey = '"+id+"'")
    if(rows.length>1)refuse()
    return rows.length?rows[0].Payload:null

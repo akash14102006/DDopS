@@ -50,16 +50,31 @@ export function cloudHistory(storage,key,scope){
   if(address(plain)!==id)fail()
   return validateRecord(JSON.parse(plain))
  }
- async function save(record){
+ // A unique, opaque claim fences conflicting writers without making an incomplete
+ // report visible. A retry with the same content can resume an interrupted publish.
+ async function reserve(slot,id){
+  try{await storage.insert([{SnapshotKey:slot,Payload:id}])}
+  catch{
+   // An existing unique claim or a lost acknowledgement both require readback.
+  }
+  if(await storage.get(slot)!==id)fail()
+ }
+ async function save(record,slot){
   const json=Buffer.from(JSON.stringify(validateRecord(record)))
   if(json.length>maxBytes)fail()
   const id=address(json)
-  if(await read(id))return {id,created:false}
+  const prior=await read(id)
+  if(prior){
+   if(!isDeepStrictEqual(prior,record))fail()
+   if(slot)await reserve(slot,id)
+   return {id,created:false}
+  }
   const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',enc,iv)
   cipher.setAAD(Buffer.from(id))
   const payload=Buffer.concat([cipher.update(gzipSync(json)),cipher.final()])
   let body=Buffer.concat([iv,cipher.getAuthTag(),payload]).toString('base64url')
   if(body.length>chunk*maxChunks)fail()
+  if(slot)await reserve(slot,id)
   if(body.length>chunk){
    const prefix='p1'+randomBytes(16).toString('hex')
    const pieces=Array.from({length:Math.ceil(body.length/chunk)},(_,i)=>({
@@ -90,17 +105,22 @@ export function cloudHistory(storage,key,scope){
   return evidence
  }
  async function publish(record){
-  const result=await save(record)
-  const {id,state}=record.row
+  const {id,state}=validateRecord(record).row
   const pointer=lookup(id,state)
   const existing=await storage.get(pointer)
-  if(existing!==null&&existing!==result.id)fail()
-  if(existing===null){
-   try{await storage.insert([{SnapshotKey:pointer,Payload:result.id}])}
-   catch{if(await storage.get(pointer)!==result.id)fail()}
+  if(existing!==null){
+   if(!isDeepStrictEqual(await read(existing),record))fail()
+   return {id:existing,created:false,indexed:false}
+  }
+  const result=await save(record,'v1'+pointer.slice(2))
+  let indexed=true
+  try{await storage.insert([{SnapshotKey:pointer,Payload:result.id}])}
+  catch{
+   if(await storage.get(pointer)!==result.id)fail()
+   indexed=false
   }
   if(!isDeepStrictEqual(await find(id,state),record))fail()
-  return {...result,indexed:existing===null}
+  return {...result,indexed}
  }
  async function restore(){
   const records=[]

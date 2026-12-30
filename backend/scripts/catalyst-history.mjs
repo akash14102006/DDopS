@@ -43,7 +43,7 @@ export async function connect(key){
  }
  const storage={
   async get(id){
-   if(!/^[ri]1[a-f0-9]{64}$/.test(id))refuse()
+   if(!/^[riv]1[a-f0-9]{64}$/.test(id))refuse()
    const rows=await query('SnapshotKey,Payload',"WHERE SnapshotKey = '"+id+"' LIMIT 2")
    if(!rows.length)return null
    if(rows.length!==1||rows[0].SnapshotKey!==id)refuse()

@@ -73,7 +73,7 @@ test('A scoped worker sync records a verification receipt and never runs for a v
  await run({},{...principal,scope:'org-test'})
  assert.equal(rows.size,0)
  await run({},principal)
- assert.equal(rows.size,2)
+ assert.equal(rows.size,3)
  await sync()({},principal)
  assert.equal(db.prepare('SELECT attempts FROM history_archive WHERE verified IS NOT NULL').bind().first().attempts,1)
 })
@@ -108,7 +108,7 @@ test('Independent publishers agree and reject ambiguous or misdirected pointers'
  const {archive,record,store,key,rows}=fixture()
  const other=cloudHistory(store,key,'a')
  await Promise.all([archive.publish(record),other.publish(record)])
- assert.equal(rows.size,2)
+ assert.equal(rows.size,3)
  const {row}=record
  assert.deepEqual(await other.find(row.id,row.state),record)
  const different=structuredClone(record)
@@ -140,4 +140,47 @@ test('Coverage distinguishes missing worker rows from missing backups without le
  await assert.rejects(inspectCoverage(archive,[{...record,history:[]}],[]))
  rows.clear()
  await assert.rejects(inspectCoverage(archive,[record],[]))
+})
+
+test('Competing versions cannot leave duplicate report rows behind a single cloud pointer',async()=>{
+ const {archive,key,store,record}=fixture()
+ const second=cloudHistory(store,key,'a')
+ const changed=structuredClone(record)
+ changed.detail.output.report='other report'
+ const results=await Promise.allSettled([archive.publish(record),second.publish(changed)])
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+ const saved=await archive.find(record.row.id,record.row.state)
+ assert.equal((await store.keys()).length,1)
+ assert.deepEqual(await second.restore(),[saved])
+ await assert.rejects(archive.publish(saved.detail.output.report==='other report'?record:changed))
+ assert.equal((await store.keys()).length,1)
+})
+
+test('An interruption before writing evidence can be retried only by the same report',async()=>{
+ const {archive,key,store,record}=fixture()
+ const blocked=cloudHistory({...store,insert:async rows=>{
+  if(rows.some(row=>row.SnapshotKey.startsWith('r1')))throw Error('write interrupted')
+  return store.insert(rows)
+ }},key,'a')
+ await assert.rejects(blocked.publish(record))
+ assert.equal(await archive.find(record.row.id,record.row.state),null)
+ const changed=structuredClone(record)
+ changed.detail.output.report='changed while offline'
+ await assert.rejects(archive.publish(changed))
+ await archive.publish(record)
+ assert.deepEqual(await archive.restore(),[record])
+})
+
+test('Existing indexed evidence can be verified without adding claims or rewriting rows',async()=>{
+ const {archive,record,rows,store,key}=fixture()
+ await archive.publish(record)
+ for(const k of rows.keys())if(k.startsWith('v1'))rows.delete(k)
+ const original=[...rows]
+ let attempts=0
+ const reader=cloudHistory({...store,async insert(){attempts++;throw Error('unexpected write')}},key,'a')
+ const result=await reader.publish(record)
+ assert.equal(result.indexed,false)
+ assert.equal(result.created,false)
+ assert.equal(attempts,0)
+ assert.deepEqual([...rows],original)
 })
