@@ -447,7 +447,7 @@ async function act(a){
  if(key==='observe')return observe()
  if(key==='investigate')return reviewErrors()
  if(key==='evidence'){
-  const {rows}=await (privateDesk()&&!desk.sources.hosted?ops('incidents/'+v):api('observer/trace/'+v))
+  const {rows}=await (view!==9&&privateDesk()&&!desk.sources.hosted?ops('incidents/'+v):api('observer/trace/'+v))
   return modal('Trace evidence','<code>'+esc(v)+'</code>'+btn('analyze:'+v,'Investigate trace','Activity','small')+(rows.length?propagation(rows.filter(x=>x.signal==='trace'))+evidenceRows(rows):'<p>No data</p>'))
  }
  if(key==='fedtoggle'){
