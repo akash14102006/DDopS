@@ -154,3 +154,9 @@ At 11:55 IST the GitHub connector confirmed both jobs on 0cb5574. No callable Ca
 The deployed client requires an existing password to show authenticator setup. Its Google-only account path lacks password enrollment. The owner confirmed neither control appeared. Current source already requires a fresh Google session and private email proof to add a first password.
 * 6108c21 limits invited judges to shared report times and states. Chrome completed the invite and join flow. 14 account and extension tests passed, including protected route denial. Viewer isolation is unchanged.
 * The confirmed designation ends in b9f2. No hosted authoritative record, duplicate check or private MFA enrollment could be verified. No role grant. Once the approved release is live, sign in again with Google, request password setup in Security, finish in the same browser within five minutes, sign in with that password and enroll an authenticator before the protected grant.
+
+## Stage 3 · Production storage · 30 December 2026 IST
+
+Created the approved empty ddops-production project in the free organization, PostgreSQL 17 on AWS Singapore. Verified TLS and zero application tables. No live data moved. No deployment configuration changed.
+* Catalyst returned zero visible worker rows twice. A separate protected restore matched all ten encrypted records and 320 events. None predates the loss. Preserve all copies. No earlier export or original three recovered.
+* Local PostgreSQL 17.12 passed isolated migration, replay, conflict rollback, two web connections, takeover, revocation, MFA, grant sealing, cold restore and pre-write rollback across 49 tables, then replacement worker resume. The local embedded binaries lack pg_dump and pg_restore. CI must exercise logical restore before release. Managed restore and live migration still need separate approval.
