@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import {openPostgres} from '../scripts/postgres.mjs'
+import {accounts} from '../scripts/accounts.mjs'
+import {randomBytes} from 'node:crypto'
+import {digest} from '../scripts/outbox.mjs'
+import {policies} from '../scripts/policies.mjs'
+import {Readable} from 'node:stream'
+
+const env=process.env
+assert.equal(env.NODE_ENV,'test')
+assert.equal(new URL(env.DDOPS_WEB_POSTGRES).hostname,'127.0.0.1')
+const a=openPostgres(env),b=openPostgres(env)
+const site=db=>accounts(db,'http://127.0.0.1:8787','sid',{})
+const actor='u-'+crypto.randomUUID()
+const scope='org-'+crypto.randomUUID()
+const sid=digest(randomBytes(32).toString('hex'))
+async function passwordLifecycle(){
+ const origin='http://127.0.0.1:8787',inbox=[]
+ const service=accounts(b,origin,'sid',{},{
+  async verify(){return true},
+  async sendMail(m){inbox.push(m);return {accepted:[m.to]}}
+ })
+ await service.box.verifyMail()
+ let hash=''
+ async function call(op,data,status=200){
+  const req=Object.assign(Readable.from(data?[Buffer.from(JSON.stringify(data))]:[]),{
+   headers:{origin,'content-type':'application/json','x-ddops':'console'},
+   socket:{remoteAddress:'loopback'},method:data?'POST':'GET'})
+  const res={setHeader(k,v){if(k==='Set-Cookie')hash=digest(v.split(';')[0].split('=')[1])},
+   writeHead(code){this.status=code;return this},end(body){return JSON.parse(body)}}
+  const result=await service.handle(req,res,new URL('/api/account/'+op,origin),hash)
+  assert.equal(res.status,status,op)
+  return result
+ }
+ async function link(){
+  await service.box.work()
+  return inbox.pop().text.split('=')[1].slice(0,43)
+ }
+ const user={email:crypto.randomUUID()+'@example.invalid',password:randomBytes(24).toString('hex'),terms:policies.hash}
+ await call('signup',user,202)
+ await call('login',user,401)
+ await call('verify',{token:await link(),password:user.password})
+ await call('login',user)
+ assert.equal((await call('me')).role,'viewer')
+ const previous=hash
+ await call('forgot',{email:user.email},202)
+ const reset={token:await link(),password:randomBytes(24).toString('hex')}
+ await call('reset',reset)
+ assert.equal(site(a).session(previous),undefined)
+ await call('reset',reset,410)
+ await call('login',user,401)
+ await call('login',{...user,password:reset.password})
+ await call('logout-all',{})
+ console.log('PostgreSQL signup, verification, reset, replay denial and logout passed')
+}
+
+let replacement
+try{
+ const write=(sql,...args)=>a.prepare(sql).bind(...args).run()
+ const first=site(a),other=site(b)
+ a.transaction(()=>{
+  write("INSERT INTO accounts(id,email,scope,role,state,created,verified,subject) VALUES(?,?,?,'viewer','active',?,?,?)",
+    actor,actor+'@example.invalid',scope,Date.now(),Date.now(),crypto.randomUUID())
+  write("INSERT INTO choices(actor,purpose,value,hash,at) VALUES(?,'terms',1,?,?)",actor,policies.hash,Date.now())
+  write('INSERT INTO account_sessions VALUES(?,?,?,?,?)',sid,actor,Date.now(),Date.now()+60000,1)
+ })
+ assert.equal(first.session(sid).user.actor,actor)
+ assert.equal(other.session(sid).user.role,'viewer')
+ const req=Object.assign(Readable.from([]),{headers:{},method:'GET'})
+ const res={writeHead(code){this.code=code;return this},end(){}}
+ await other.handle(req,res,new URL('http://127.0.0.1:8787/api/account/operations'),sid)
+ assert.equal(res.code,403)
+ await passwordLifecycle()
+ a.close()
+ replacement=openPostgres(env)
+ const restarted=site(replacement)
+ assert.equal(restarted.session(sid).user.scope,scope)
+ other.logout(sid)
+ assert.equal(restarted.session(sid),undefined)
+ assert.throws(()=>openPostgres({...env,DDOPS_WEB_STORE_ID:randomBytes(16).toString('hex')}))
+ assert.throws(()=>openPostgres({...env,DDOPS_WEB_POSTGRES:''}))
+ const unreachable=new URL(env.DDOPS_WEB_POSTGRES)
+ unreachable.port='1'
+ assert.throws(()=>openPostgres({...env,DDOPS_WEB_POSTGRES:unreachable.href}),/Database unavailable/)
+ console.log('Two web connections, replacement, Viewer denial, revocation and pin rejection passed')
+}finally{a.close();b.close();replacement?.close()}

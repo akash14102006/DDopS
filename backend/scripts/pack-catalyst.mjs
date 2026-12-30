@@ -19,6 +19,10 @@ for(const f of ['dist/server/index.js','agents/client.cjs','graph/model.cjs','gr
 for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')))copy('drizzle/'+f)
 for(const f of ['action-system','bridge','cloud-history','history-sync','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','policies','public-pages','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
 copy('scripts/preload.cjs')
+copy('scripts/postgres.mjs')
+await build({entryPoints:['scripts/postgres-io.mjs'],platform:'node',bundle:true,format:'esm',target:'node24',
+ banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url)"},
+ outfile:out+'/scripts/postgres-io.mjs'})
 for(const f of ['instrument','store','operations','website','connector','mcp','evidence'])copy('observer/'+f+'.cjs')
 // Bundle JS dependencies, preserving the filesystem layout for migrations, MCP and source references.
 for(const [dep,root] of [['zcatalyst-sdk-node','.'],['@langchain/langgraph','.'],['@babel/parser','.'],...Object.keys(JSON.parse(readFileSync('observer/package.json')).dependencies).filter(d=>d!=='@modelcontextprotocol/sdk').map(d=>[d,'observer'])]){

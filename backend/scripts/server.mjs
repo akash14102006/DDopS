@@ -26,7 +26,11 @@ const appRoot=fileURLToPath(new URL('..',import.meta.url)).replace(/[\\/]$/,'')
 const dbPath=process.env.DB_FILE||'data/ddops.db'
 mkdirSync('data',{recursive:true})
 
-const DB=catalyst?hostedDatabase(process.env,appRoot,monitor):openDB(preview?'data/preview2.db':dbPath,monitor)
+const pgMode=process.env.DDOPS_STORAGE==='postgres'
+if((process.env.DDOPS_STORAGE&&!pgMode)||(process.env.DDOPS_WEB_POSTGRES&&!pgMode)||
+   (pgMode&&process.env.DB_FILE))throw Error('Ambiguous database selection')
+const DB=pgMode?(await import('./postgres.mjs')).openPostgres(process.env,monitor):
+ catalyst?hostedDatabase(process.env,appRoot,monitor):openDB(preview?'data/preview2.db':dbPath,monitor)
 const archive=catalyst&&process.env.DDOPS_HISTORY_ENABLED==='1'?
  (await import('./history-sync.mjs')).hostedHistory(DB,process.env):null
 const bridge=monitor&&!process.env.DDOPS_STORE&&(catalyst||!process.env.DB_FILE)&&process.cwd()===appRoot?(await import('./bridge.mjs')).createBridge(DB,monitor.run):null
@@ -109,6 +113,12 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Frame-Options','DENY')
   if(prod)res.setHeader('Strict-Transport-Security','max-age=31536000')
   if(!trustedHost)return res.writeHead(403).end()
+  if(pgMode&&url.pathname==='/readyz'){
+   try{
+    const row=DB.prepare('SELECT version FROM installation WHERE pin=?').bind(process.env.DDOPS_WEB_STORE_ID).first()
+    if(row?.version!==1)return res.writeHead(503).end()
+   }catch{return res.writeHead(503).end()}
+  }
   if(req.method==='GET'||req.method==='HEAD'){
    const html=publicPage(url.pathname,process.env.DDOPS_CONTACT)
    if(html){

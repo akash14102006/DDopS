@@ -64,7 +64,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   run("UPDATE jobs SET state=CASE WHEN kind='analytics' AND attempt<4 THEN 'retry' ELSE 'dead' END,reason='lease expired',lease=NULL WHERE state='running' AND expires<?",now)
   const enabled=type=>Number((circuit.get(type)?.until||0)<=now)
   const j=one(`SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?
-   AND CASE WHEN kind='analytics' THEN ? ELSE ? END ORDER BY kind='analytics',due LIMIT 1`,
+   AND (CASE WHEN kind='analytics' THEN CAST(? AS INTEGER) ELSE CAST(? AS INTEGER) END)=1 ORDER BY kind='analytics',due LIMIT 1`,
    now,enabled('analytics'),available()?enabled('mail'):0)
   if(!j)return
   j.lease=secret()

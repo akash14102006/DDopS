@@ -29,6 +29,7 @@
     "openid-client": "6.9.1",
     "otpauth": "9.6.0",
     "papaparse": "^5.5.3",
+    "pg": "8.16.3",
     "topojson-client": "^3.1.0",
     "world-atlas": "2.0.2",
     "zcatalyst-sdk-node": "3.4.0",
