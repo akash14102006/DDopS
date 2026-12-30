@@ -14,7 +14,7 @@ The four [recorded runs](../samples/history.json) below were captured on 24 Dece
 | Diagnostic retrieval | Xenova/all-MiniLM-L6-v2 | Quantized ONNX, Transformers.js 3.8.1. Local similarity search over diagnostic labels. No chat completion. |
 | Optional Ollama | User-selected installed local model | No Ollama calls in the four submitted investigations. |
 
-The [asset manifest](../backend/scripts/assets.py) pins local files by SHA-256. Python uses LangGraph 1.3.6 and MCP 1.29.0. The Node observer uses MCP SDK 1.32.3. The graph projection runs on Neo4j Community 5.26.35.
+The [asset manifest](../backend/scripts/assets.py) pins local files by SHA-256. Python uses LangGraph 1.3.6 and MCP 1.30.0. The Node observer uses MCP SDK 1.32.3. The graph projection runs on Neo4j Community 5.26.35.
 
 ## Receipts by investigation
 
