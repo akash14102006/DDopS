@@ -108,40 +108,73 @@ async function main(){
  const session=(await a.call('/api/account/login',200,user)).headers.get('set-cookie').split(';')[0]
  stage='second web instance'
  const b=await website(18471)
+ stage='workspace request'
+ await a.call('/api/account/request-access',200,{},session)
+ await b.call('/api/account/request-access',409,{},session)
  async function viewer(instance){
   const r=await instance.call('/api/account/me',200,null,session)
   const profile=await r.json()
   check(profile.email===email&&profile.role==='viewer','identity')
+  check(profile.personalWorkspace&&profile.access?.state==='pending','access request')
   await instance.call('/api/account/operations',403,null,session)
+  await instance.call('/api/ops/investigations',403,null,session)
+  for(const path of ['/access','/settings/security','/dashboard']){
+   const response=await instance.call(path,200,null,session)
+   check(response.headers.get('content-type')?.startsWith('text/html'),'navigation')
+  }
  }
  await viewer(b)
  await stop(a.proc)
  stage='web replacement'
  const c=await website(18470)
  await viewer(c)
+ await c.call('/api/account/cancel-access',200,{},session)
+ check((await (await b.call('/api/account/me',200,null,session)).json()).access===null,'withdrawal')
+ pass('Workspace access persisted across replacement, duplicate refused and withdrawal visible on peer')
  await b.call('/api/logout',204,{},session)
- await c.call('/api/account/me',401,null,session)
+ const denied=await c.call('/api/account/me',401,null,session)
  pass('Verified signup, TLS mail capture, Viewer isolation, session reuse on B and replacement A, logout revocation')
  stage='request correlation'
- const id=(await c.call('/api/me',401)).headers.get('x-request-id')
- check(/^[a-f0-9]{32}$/.test(id),'missing request trace')
  process.env.DDOPS_STORE=store
- const {DatabaseSync}=await import('node:sqlite')
- const {decode}=createRequire(import.meta.url)('../observer/evidence.cjs')
- const signals=new DatabaseSync(resolve('observer',store,'evidence.sqlite'),{readOnly:true})
- const rows=await until(()=>{
-  const rows=signals.prepare('SELECT * FROM events WHERE trace_id=?').all(id).map(decode)
-  return rows.some(x=>x.signal==='trace'&&x.kind==='http')&&rows.some(x=>x.signal==='log')&&rows
- })
- signals.close()
- const span=rows.find(x=>x.signal==='trace'&&x.kind==='http')
- check(span.status===401&&rows.some(x=>x.signal==='log'&&x.span_id===span.span_id&&x.status===401),'correlation')
- check(rows.some(x=>x.operation==='postgres.statement'&&x.parent_id===span.span_id),'database child')
- pass('Real HTTP 401, correlated log and PostgreSQL span · '+id)
+ const {connect}=createRequire(import.meta.url)('../observer/connector.cjs')
+ const mcp=await connect()
+ let id,span,log,metric
+ try{
+  const evidence=async response=>{
+   const trace_id=response.headers.get('x-request-id')
+   check(/^[a-f0-9]{32}$/.test(trace_id),'missing request trace')
+   return until(async()=>{
+    const {rows}=await mcp.read('trace_evidence',{trace_id})
+    const http=rows.find(x=>x.signal==='trace'&&x.kind==='http'&&x.trace_id===trace_id)
+    return http&&rows.some(x=>x.signal==='log'&&x.span_id===http.span_id)&&{http,rows}
+   })
+  }
+  const previous=await evidence(denied)
+  const run=previous.http.run
+  const counter=async min=>until(async()=>{
+   const {rows}=await mcp.read('recent_metrics',{run,metric:'website.requests',limit:10})
+   return rows.find(x=>x.result==='4xx'&&x.total>=min&&x.observed_at>=previous.http.observed_at)
+  })
+  const before=await counter(1)
+  const next=await evidence(await c.call('/api/me',401))
+  span=next.http
+  id=span.trace_id
+  log=next.rows.find(x=>x.signal==='log'&&x.span_id===span.span_id&&x.status===401)
+  check(span.status===401&&span.run===run&&log?.event==='request.finished','correlation')
+  check(next.rows.some(x=>x.operation==='postgres.statement'&&x.parent_id===span.span_id),'database child')
+  metric=await counter(before.total+1)
+  check(metric.total===before.total+1,'metric delta')
+  pass('MCP · HTTP 401, log, PostgreSQL child span and 4xx count '+before.total+' to '+metric.total+' · '+id)
+ }finally{await mcp.close()}
  await stop(b.proc)
  await stop(c.proc)
- const record={id:String(span.id)}
- for(const key of ['signal','service','observed_at','trace_id','span_id','status','ms','group','method'])record[key]=span[key]
+ const records=[span,log,metric].map(event=>{
+  const record={id:String(event.id)}
+  for(const key of ['signal','service','observed_at','trace_id','span_id','status','ms','group','method','event','level','run','metric','result','total']){
+   if(event[key]!=null)record[key]=event[key]
+  }
+  return record
+ })
  stage='worker start'
  const workerEnv={...worker,DDOPS_HOME:root,DDOPS_BRIDGE:'1',DDOPS_AGENT_PORT:'18479',DDOPS_MODEL:''}
  const startWorker=async()=>{
@@ -159,7 +192,7 @@ async function main(){
  }
  const first=await startWorker()
  const path='/runs/'+id
- const investigation={id,kind:'auto',question:'Review the observed access denial',records:[record],sources:{},as_of:new Date().toISOString()}
+ const investigation={id,kind:'auto',question:'Review the observed access denial',records,sources:{},as_of:new Date().toISOString()}
  stage='investigation'
  for(let i=0;i<2;i++)check((await first.call('/host',investigation)).status===202,'submission')
  async function state(client,expected){
@@ -181,6 +214,9 @@ async function main(){
  await state(second,'reject')
  check((await second.call(path+'/review',decision)).status===409,'duplicate review')
  const history=await (await second.call(path+'/history')).json()
+ for(const node of ['log','metric','trace','diagnosis','judge','reporter']){
+  check(history.some(x=>x.node===node&&x.phase==='finished'),'agent history')
+ }
  check(history.filter(x=>x.node==='reporter'&&x.phase==='finished').length===1,'report count')
  await stop(second.child)
  for(const f of ['runs.db','groq.db','checkpoints.db','data/ddops.db'])check(!existsSync(join(root,f)),'fallback')
