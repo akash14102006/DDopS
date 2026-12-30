@@ -245,3 +245,10 @@ The private input limit is 2,400 bytes for excerpts and 480 bytes for skill inst
 * Browser assertions retained the same tray, header title and main nodes through 15 menu routes and Back/Forward with zero duplicate history reads. Cache stays in memory for 30 seconds. Explicit refresh and successful investigation invalidate the cache. Account mismatch rejects private requests.
 * Local browser with real Groq reported 936 tokens for the SQL investigation. Three MCP reads, report reload and graph population passed. 98 regression checks and 18 evaluations passed. MFA, jury restrictions and shared API denials passed.
 * Hosted Neon had two verified Google scopes, two unexpired sessions and zero personal reports or model reservations after deployment. Authenticated hosted navigation and report persistence remain unverified. No change to the Python worker, FedEx configuration or account ownership.
+
+## 30 December 2026 · Run history, monitoring and street map
+
+* AppSail Development 45026000000214158, code a2d122e. Verified 33 hosted route shells including /run-history, /monitoring and /tracking-map. Versioned JS matched SHA-256 6843eb0124bd1c1906ef52776947ac2182ab107adbd9c3476142143e09129441. Anonymous private signal lookup returned 401. Readiness returned 200.
+* Browser suite retained the same sidebar, header and main through 17 menus plus Back and Forward without additional history reads. Verified a real exported request in the private MCP panel locally. 98 regressions and 18 evaluations passed. Versioned asset assertions passed separately.
+* Monitoring polls every six seconds while visible. Current instance only, last 15 minutes, up to 12 private requests. Server selects owner and trace. Street tiles and GPS require separate user actions. The map follows this device only. No FedEx tracking or location history.
+* Hosted Neon now has a personal report joined to its verified owner and scope. Groq HTTP 200 with 155 input and 516 output tokens, recorded request trace, intake, diagnosis and review. No report body copied. Signed-in hosted clicks and actual device location still need browser confirmation.
