@@ -103,3 +103,10 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 **Test boundary.** 69 Node tests passed before the final local change. [CI at a2607ac](https://github.com/akash14102006/DDopS/actions/runs/52647512005) passed both jobs. Earlier checks included 10 graph tests, 21 Python tests, 18 evaluations, a browser with isolated SMTP, the worker and the OpenTelemetry to MCP path.
 
 **Next authorized session.** Review the pending receipt change, including empty worker event history, and run full regression before committing it. Keep the protected originals intact. No further overnight runs.
+
+## 30 December · Resumed recovery
+
+* **09:34 IST** · Preserved the interrupted patch. Reproduced the empty event race and repaired it in 6bf4ada. Six later reports and 192 events remain verified. The known original was absent from the local databases and no protected archive predates the loss.
+* **09:43 IST** · ce43e59 rejects mixed worker databases. e2a0983 restores an interrupted index from authenticated evidence. Both deployment IDs remained unchanged. Hosted verification resend and password recovery returned generic HTTP 202. Brevo returned no matching delivery event.
+* **09:57 IST** · d6443c7 and 922b2bc added server-only diagnostic reasons, public support references and browser regression coverage. The hosted password 401 has no confirmed connection to the reported Google attempt.
+* **09:59 IST** · Final serial suite passed all 73 Node tests. The local release remains held pending authoritative primary persistence, provider clearance and hosted authentication checks. See [checkpoint](CHECKPOINT.md#recovery-and-sign-in--30-december-2026-ist). No hosted deployment or grant.

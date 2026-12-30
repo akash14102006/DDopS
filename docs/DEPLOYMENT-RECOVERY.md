@@ -180,3 +180,22 @@ The operator command opens the source read-only and uses SQLite online backup so
 The writer reserves a unique opaque key for each run and state before creating new report rows. A reservation alone cannot be opened as evidence. If the write stops, retry the same content. A different payload for that version fails closed. Preserve the source and conflicting evidence for operator review. Never clear a reservation to force a retry. Existing verified records require no rewrite.
 
 The web sync checks account access, chat visibility and its lease before publishing and acknowledging the result. A cloud write already in flight can finish after revocation. A stale process cannot record success over a newer attempt. Authoritative access checks still apply on every report read. The operator CLI and web writer must use compatible release versions before enabling concurrent publication.
+
+## Recovery follow-up · 30 December 2026 IST
+
+If the worker returns 404 or disappears between detail and history reads, a retry checks the existing index. If only the publication claim remains, the writer can insert a missing index after verifying the encrypted report, its run and state, nonempty history and the current lease. Empty histories, mismatches and incomplete payloads cannot create evidence. A retry never recreates an account or grants review access. A missing primary web row still requires authoritative restoration.
+
+For a previously pinned worker backup, keep the original `store-id` beside all three database files. The offline copy tool verifies the source identities under writer locks before creating a new directory. Quarantine mixed sets. Preserve the original directory and obtain a consistent snapshot from the same installation.
+
+The revised offline worker ZIP is 22,095,404 bytes. SHA-256 is `2bfb587721532ea2a5b6f78c69fd4c14d968047ff48997cb551adda06fbd661e`. Local package verification checked the nine source files and dependencies from the 67 locked wheels. This candidate has no provider verdict.
+
+## Investigating a rejected sign-in
+
+On 30 December the hosted web service logged a stop at 06:09:46 and startup at 09:35:59 IST. The access log shows an anonymous account check at 09:38:22 and a password login returning 401 at 09:38:33. No signup or verification appeared between that startup and login. The previous build's error precedes the MFA check and session creation. It cannot identify the failed credential check. Never infer account loss solely from a restart.
+
+After the updated release, use the support reference from the sign-in page to find `password_login_denied` in restricted AppSail application logs. Match the request UUID to `security_events.request_id`. Only server logs include the check that failed. Keep account data and provider responses private.
+
+* **Account absent or changed** · Confirm the pinned database and deployment first. Reconcile backups and revocations before any restore. Do not recreate an owner or change a role to resolve a login issue.
+* **Google only** · Use Continue with Google with the original provider account. Set a DDopS password in Settings → Security after a fresh sign-in on the updated build. A matching email address alone never links accounts.
+* **Verification required** · Use the original signup password with the one-time verification link. A generic 202 response to resend or reset gives no delivery guarantee. Match the request to Brevo events.
+* **Password or factor rejected** · Use the password reset flow or a fresh authenticator or recovery code as appropriate. Keep every secret out of support correspondence.
