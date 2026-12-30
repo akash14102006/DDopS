@@ -43,6 +43,7 @@ async function accountPage(mode='login',token=''){
   const mailNotice=policy.mailState==='ip_blocked'?'Brevo blocked the server IP.':policy.mailState==='unconfigured'?'Email is not configured.':'Email is temporarily unavailable.'
   html='<div class="accessFrame"><section class="accessHero"><div class="juryBrand">'+cube+' DDopS AI</div><div class="accessArt" aria-hidden="true"><div class="accessOrbit"></div><div class="prism"><i></i><i></i><i></i><i></i><b></b></div></div><div class="accessStory"><h2>Trace the failure.<br><em>See the evidence.</em></h2></div></section>'+
    '<section class="juryCard"><h1>'+title+'</h1>'+
+   (mode==='login'?'<div id="loginNotice" role="alert" tabindex="-1" hidden></div>':'')+
    (primaryGoogle?googleForm+'<details class="passwordLogin"><summary>Sign in with an existing password</summary>'+form+'</details>':
     (!policy.mail&&['signup','resend','forgot'].includes(mode)?'<p>Email registration and reset are paused.</p>':form)+googleForm)+
    (!policy.mail&&mode==='login'?'<p class="mailStatus" role="status">'+(primaryGoogle?'Email registration and reset are paused.':mailNotice+' Registration and reset are paused.')+'</p>':'')+
@@ -62,7 +63,29 @@ async function accountPage(mode='login',token=''){
    if(op==='login')return data.terms?(location.pathname.startsWith('/settings')?location.reload():leave()):accountPage('terms')
    if(data.message){await accountPage('login');$('#accountStatus').textContent=data.message;return}
    await accountPage('account')
-  }catch(e){status.textContent=e.message}
+  }catch(e){
+   const notice=$('#loginNotice')
+   if(op!=='login'||!notice||e.status!==401){status.textContent=e.message;return}
+   const login=root.querySelector('[data-account="login"]')
+   const factor=/authenticator|reused code/i.test(e.message)
+   const hints=[e.message]
+   if(factor){
+    login.querySelector('details').open=true
+    login.elements.code.value=''
+   }else{
+    if(policy.google)hints.push('Registered with Google? Use Continue with Google.')
+    if(policy.mail)hints.push('New here? Create an account, then confirm your verification link.')
+   }
+   notice.textContent=hints.join(' ')
+   if(e.reference){
+    const ref=document.createElement('small')
+    ref.textContent='Support reference · '+e.reference
+    notice.append(ref)
+   }
+   notice.hidden=false
+   notice.focus()
+   if(factor)login.elements.code.focus()
+  }
   finally{if(button)button.disabled=false}
  }
  root.onsubmit=e=>{

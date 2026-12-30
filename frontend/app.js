@@ -54,7 +54,15 @@ async function api(path,body,signal){
   stream?.close();liveEvents?.close()
   if(!window.signInPending){window.signInPending=true;location.reload()}
  }
- if(!response.ok)throw Error(obj.error||'Please try again.')
+ if(!response.ok){
+  const err=Error(obj.error||'Please try again.')
+  if(path==='account/login'){
+   err.status=response.status
+   const id=response.headers.get('X-Request-ID')
+   if(/^[0-9a-f-]{36}$/.test(id||''))err.reference=id
+  }
+  throw err
+ }
  return obj
 }
 const ops=(name,o)=>api('ops/'+name,o)
