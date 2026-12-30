@@ -100,7 +100,11 @@ async function poll(){
  if(monitor)await monitor.worker('fedex.poll',task)
  else await task()
 }
-const server=http.createServer(async(req,res)=>{
+const server=http.createServer((req,res)=>{
+ const execute=()=>handleRequest(req,res)
+ return pgMode&&monitor?monitor.handle(req,execute):execute()
+})
+async function handleRequest(req,res){
  try{
   // AppSail terminates TLS and rewrites Host. Pin browser writes to the configured
   // HTTPS origin, never to a client-provided forwarded header.
@@ -215,7 +219,7 @@ const server=http.createServer(async(req,res)=>{
   if(response.body){const stream=Readable.fromWeb(response.body);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res)}
   else res.end()
  }catch{if(!res.headersSent)res.writeHead(500);res.end()}
-})
+}
 setInterval(()=>{for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k)},60000).unref()
 server.listen(port,host,()=>console.log('DDopS listening on '+host+' port '+port))
 async function shutdown(){

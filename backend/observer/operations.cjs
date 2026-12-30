@@ -3,7 +3,7 @@ const { AsyncLocalStorage } = require("node:async_hooks");
 const { trace, ROOT_CONTEXT, SpanKind, SpanStatusCode, SeverityNumber } = require("@opentelemetry/api");
 const contexts = new AsyncLocalStorage();
 const requests = new WeakMap();
-const operations = new Set(["sqlite.read", "sqlite.write", "sqlite.batch", "fedex.poll", "fedex.verify",
+const operations = new Set(["postgres.statement", "sqlite.read", "sqlite.write", "sqlite.batch", "fedex.poll", "fedex.verify",
   "fedex.oauth", "fedex.track", "model.request", "connector.request", "otlp.export", "agent.run"]);
 module.exports = (tracer, logger) => {
   function child(operation, kind) {

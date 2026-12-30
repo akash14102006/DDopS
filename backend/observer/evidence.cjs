@@ -7,7 +7,7 @@ const result = z.enum(["1xx","2xx","3xx","4xx","5xx","aborted","ok","error"]);
 const fields = {
   run, sql_code:z.number().int().min(0).max(65535).optional(), span_id:hex(16), kind:z.enum(["http","worker","database","external"]),
   operation:z.enum(["home","api","other","healthz","readyz","api.me","api.ops.overview","api.ops.settings",
-    "api.ops.sync","api.ops.fedex","api.session","sqlite.read","sqlite.write","sqlite.batch","fedex.poll",
+    "api.ops.sync","api.ops.fedex","api.session","postgres.statement","sqlite.read","sqlite.write","sqlite.batch","fedex.poll",
     "fedex.verify","fedex.oauth","fedex.track","agent.run","model.request","connector.request","otlp.export"]),
   category:z.enum(["none","server","request","access","rate_limit","database","operation","upstream_http","timeout","network","cancelled"]),
   status:z.number().int().min(0).max(599).optional(),result,
