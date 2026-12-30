@@ -127,3 +127,8 @@ Authenticated CLI confirmed India Development, unchanged web …0039 and worker 
 
 A failed Google callback previously hid Google retry, signup and recovery actions. Restored the regular login form and added an opaque audit reference. Repeated state parameters now fail closed. All ten account tests and Chrome passed, including the rejected callback, signup, verification, login, logout, password reset and re-login. No external OAuth exchange was simulated.
 * Prior owner-confirmed hosted Google sign-in stands. The earlier password rejection is still unattributed. No signed-in browser session or new hosted callback was supplied to verify the same identity across a fresh login.
+
+## Stage 4 · Brevo delivery · 30 December 2026 IST
+
+Hosted policy returned mail ready. Brevo MCP actions and authorized event API credentials were unavailable. The earlier 525 did not supply a verified dedicated IP. No trust change or reset on the owner account. No new private signup or inbox confirmation was available.
+* Fixed the missing retry after transient SMTP startup failure. Four mail health tests passed. Credential denial still has no automatic retry. The isolated TLS checks do not prove external delivery. Live verification and reset require the approved separate signup and actual delivery receipts.
