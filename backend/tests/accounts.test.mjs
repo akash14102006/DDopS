@@ -38,6 +38,25 @@ async function harness(t,env={}){
  }
  return {user,call,enroll,receive,app,db,key,sid:()=>sid}
 }
+test('Hosted reset references correlate private delivery outcomes without revealing eligibility',async t=>{
+ const {user,call,enroll,receive,db}=await harness(t,{DDOPS_CATALYST:'1'})
+ const log=t.mock.method(console,'info',()=>{})
+ const absent=await call('forgot',{email:'no-user@example.invalid'},202)
+ await enroll()
+ const sent=await call('forgot',{email:user.email},202)
+ const token=await receive()
+ const repeated=await call('forgot',{email:user.email},202)
+ assert.deepEqual(sent,absent)
+ assert.deepEqual(repeated,absent)
+ const rows=log.mock.calls.map(c=>JSON.parse(c.arguments[0])).filter(x=>x.kind==='reset')
+ assert.deepEqual(rows.map(x=>x.state),['account_absent','queued','accepted','cooldown'])
+ assert.match(rows[1].request,/^[0-9a-f-]{36}$/)
+ assert.match(rows[1].job,/^[0-9a-f]{24}$/)
+ assert.equal(rows[2].job,rows[1].job)
+ const job=db.prepare("SELECT id FROM jobs WHERE kind='reset'").bind().first()
+ for(const secret of ['@',token,user.password,job.id])assert.ok(!JSON.stringify(rows).includes(secret))
+})
+
 test('Terms, origin, verification, replay, MFA, recovery and logout',async t=>{
  const {call,user,enroll,app,sid}=await harness(t)
  await call('signup',user,403,'https://example.invalid')

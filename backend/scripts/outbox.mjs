@@ -52,7 +52,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
    run('DELETE FROM account_links WHERE actor=? AND purpose=?',a.id,kind)
    run("UPDATE jobs SET state='cancelled',ref=NULL WHERE actor=? AND kind=? AND state IN ('queued','retry')",a.id,kind)
   }
-  add(a,kind,to)
+  return add(a,kind,to)
  }
  function capture(actor,event,key=randomUUID()){
   if(!analytics||!catalog.has(event))return
@@ -85,7 +85,14 @@ export function outbox({one,all,run,tx,origin,env,transport}){
    const j=tx(claim)
    if(!j)return
    const type=j.kind==='analytics'?'analytics':'mail'
-   const finish=(state,reason=null,due=0)=>run("UPDATE jobs SET state=?,reason=?,due=?,finished=?,lease=NULL,ref=CASE WHEN ?='retry' THEN ref ELSE NULL END WHERE id=? AND lease=?",state,reason,due,Date.now(),state,j.id,j.lease)
+   const finish=(state,reason=null,due=0,code=null)=>{
+    const changed=run("UPDATE jobs SET state=?,reason=?,due=?,finished=?,lease=NULL,ref=CASE WHEN ?='retry' THEN ref ELSE NULL END WHERE id=? AND lease=?",state,reason,due,Date.now(),state,j.id,j.lease)
+    if(changed&&env.DDOPS_CATALYST==='1'&&['verify','reset','setup'].includes(j.kind)){
+     // SMTP acceptance is not delivery. Never record the message, recipient, link or provider text.
+     console.info(JSON.stringify({event:'account_mail_attempt',job:digest(j.id).slice(0,24),kind:j.kind,state,
+      attempt:j.attempt+1,smtp:Number.isInteger(code)&&code>=400&&code<=599?code:null}))
+    }
+   }
    const a=one('SELECT * FROM accounts WHERE id=? AND scope=?',j.actor,j.scope)
    if(!a||Date.now()-j.created>3600000||(['closing','closed'].includes(a.state)&&j.kind!=='deletion'))return finish('cancelled')
    try{
@@ -123,7 +130,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
     const transient=type==='analytics'?e.retry!==false:e.responseCode>=400&&e.responseCode<500||['EDNS','ECONNECTION'].includes(e.code)
     const failures=(circuit.get(type)?.failures||0)+1
     circuit.set(type,{failures,until:failures>=3?Date.now()+minute:0})
-    finish(transient&&j.attempt<3?'retry':'dead',transient?'transient':'delivery unconfirmed',Date.now()+Math.max((e.seconds||0)*1000,2000*2**j.attempt+Math.random()*1000))
+    finish(transient&&j.attempt<3?'retry':'dead',transient?'transient':'delivery unconfirmed',Date.now()+Math.max((e.seconds||0)*1000,2000*2**j.attempt+Math.random()*1000),e.responseCode)
    }
   }finally{working=false}
  }

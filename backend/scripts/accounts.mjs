@@ -194,14 +194,22 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     check(box.mail,'Email service is not configured.',503)
     if(op==='signup'){terms();check(typeof b.password==='string','Choose a password.',422)}
     const pass=op==='signup'?await password(b.password):null
-    tx(()=>{
+    const kind=op==='forgot'?'reset':'verify'
+    const outcome=tx(()=>{
      let u=one('SELECT * FROM accounts WHERE email=?',email)
      if(pass&&!u)u=create(email,pass,null,b.analytics===true&&box.analytics)
-     if(!u)return
-     const kind=op==='forgot'?'reset':'verify'
-     if(one('SELECT 1 FROM jobs WHERE actor=? AND kind=? AND created>?',u.id,kind,Date.now()-minute))return
-     if(kind==='verify'?u.state==='pending':u.state==='active'&&u.password)box.send(u,kind)
+     if(!u)return {state:'account_absent'}
+     if(one('SELECT 1 FROM jobs WHERE actor=? AND kind=? AND created>?',u.id,kind,Date.now()-minute))return {state:'cooldown'}
+     if(kind==='verify'&&u.state!=='pending')return {state:'not_pending'}
+     if(kind==='reset'){
+      if(u.state!=='active'||!u.verified)return {state:'not_verified'}
+      if(!u.password)return {state:'no_password'}
+     }
+     const job=box.send(u,kind)
+     return job?{state:'queued',job:digest(job).slice(0,24)}:{state:'already_running'}
     })
+    // Keep account eligibility out of responses and telemetry shared with investigators.
+    if(env.DDOPS_CATALYST==='1')console.info(JSON.stringify({event:'account_mail_request',request:id,kind,...outcome}))
     return respond(generic,202)
    }
    if(['verify','reset','email'].includes(op)){
