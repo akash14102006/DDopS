@@ -8,14 +8,14 @@ export async function personalDashboard(ctx){
  const {cube,icon,api}=ctx
  document.body.classList.remove('juryGate')
  document.body.classList.add('settingsView')
- document.title='My workspace · DDopS AI'
- history.replaceState(null,'','/dashboard')
+ document.title='Workspace access · DDopS AI'
+ history.replaceState(null,'','/access')
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  window.addEventListener('pagehide',()=>root.replaceChildren(),{once:true})
  root.innerHTML='<div class="st-shell personal-home">'+
   '<header><div class="st-brand">'+cube+' DDopS AI</div><nav aria-label="Workspace">'+
   '<a href="/settings/profile">'+icon('Settings',17)+' Settings</a>'+button('logout','Sign out')+'</nav></header>'+
-  '<div class="personal-body"><div class="personal-title"><div><small>PERSONAL WORKSPACE</small><h1>Dashboard</h1></div>'+
+  '<div class="personal-body"><div class="personal-title"><div><small>PERSONAL WORKSPACE</small><h1>Workspace access</h1></div>'+
   '<div id="st-user"></div></div><div id="st-status" role="status"></div><div id="personal-content"></div></div>'+
   '<dialog id="st-dialog" aria-labelledby="st-question"></dialog></div>'
  const body=root.querySelector('#personal-content')

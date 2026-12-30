@@ -231,3 +231,11 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Passed 92 Node, 10 graph, 24 Python and 18 blind checks. GitHub run 52774825872 passed security, agents and workspace.
 * Catalyst recorded two HTTP 202 reset responses at 18:47:33 and 18:50:41 IST. No signup or verification route in the queried window. No Brevo event for the alias. Neither account eligibility nor SMTP rejection can be inferred for those requests.
 * No hosted replacement or migration. Preserve the authoritative account store before release. Provider approval and hosted delivery verification remain open. FedEx stays disabled.
+
+## Workspace routing and recovery · 30 December 2026
+
+* Development web deployment 45026000000210039 serves app.js SHA-256 b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58. It routes personalWorkspace directly to Account & privacy. No source revision was attested. Worker deployment 45026000000216006 remains separate. Neither deployment has a PostgreSQL binding.
+* Personal accounts now open /access, reviewers /investigations, administrators /dashboard and jury the restricted dashboard. Existing accounts have one scope (0005_identity.sql). No multi-membership selector or role escalation. Browser verified request, withdrawal, invitation, reset login, MFA and jury isolation on loopback only.
+* Local checks passed 92 Node, 10 graph, 24 Python and 18 evaluations. Packaged browser run matched trace 30d15352d0102b0d2a490ccafbefdc3a, log and counter. LangGraph persisted a report awaiting review. No hosted inference asserted.
+* Neon development web and worker both passed write, restart and cleanup. Read-only Catalyst inspection matched 14 encrypted reports, 448 events, 14 index entries. Live /runs returned zero. No known original or pre-loss record found. Do not overwrite the service or infer deletion.
+* Hosted SMTP ready, sender active, no alias event. No migration, deployment, owner grant, mail resend, FedEx activation or transfer of live data.

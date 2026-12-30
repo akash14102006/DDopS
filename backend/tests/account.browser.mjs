@@ -136,8 +136,8 @@ try{
  await openLink('verify')
  await submit('verify',{password})
  await submit('login',{email,password})
- await p.waitForURL('**/dashboard')
- await p.locator('.personal-home').waitFor()
+ await p.waitForURL('**/access')
+ await p.getByRole('heading',{name:'Workspace access',exact:true}).waitFor()
  assert.equal(await p.locator('.st-side,[data-acct=delete],.ws-page').count(),0)
  for(const width of [320,390,1366]){
   await p.setViewportSize({width,height:840})
@@ -146,7 +146,7 @@ try{
   await p.screenshot({path:'data/settings-shots/request-access-'+width+'.png',fullPage:true,mask:[p.locator('#st-user strong')]})
  }
  await p.goto(root+'/investigations')
- await p.waitForURL('**/dashboard')
+ await p.waitForURL('**/access')
  await p.locator('.personal-home [data-acct=request-access]').waitFor()
  await p.click('[data-acct=request-access]')
  await p.getByText('Waiting for an administrator').waitFor()
@@ -201,7 +201,7 @@ try{
  const next=randomBytes(20).toString('hex')
  await submit('reset',{password:next})
  await submit('login',{email,password:next})
- await p.waitForURL('**/dashboard')
+ await p.waitForURL('**/access')
  await p.goto(root+'/settings/danger-zone')
  await p.click('[data-acct=delete]')
  await form('delete').waitFor()
