@@ -76,3 +76,30 @@ b71f651 restricts background archival to authorized records and checks the sessi
 ### 06:08 · Run closed
 
 All 69 Node tests passed. No live changes or external messages. Next run should check for newly recoverable records or a provider response and cover any remaining recovery gaps. In particular, verify whether a completed cloud publication can be reconciled to its original authorized web row after a lost acknowledgement and worker recycle. Avoid rerunning unchanged suites unless a new fix requires them.
+
+## 06:34 · Recovery run
+
+**In progress.** Previous run closed, clean tree and no concurrent recovery process. [GitHub CI 52647512005](https://github.com/akash14102006/DDopS/actions/runs/52647512005) passed both jobs. Checking recovery after a lost cloud acknowledgement.
+
+### 06:35 · Last development milestone
+
+Catalyst CLI verified six of six indexed reports and 192 events against the encrypted baseline. Worker history was empty. No new capture or known original appeared. Brevo MCP returned the expected sender. Zoho MCP still returned USER_NOT_LOGGED_IN.
+
+Reproduced a lost acknowledgement in isolation. When a worker returned 404 after cloud publication, the web receipt remained empty. The local change verifies the shared index and rechecks the web lease before recording a receipt. All 14 archive tests passed, including denial, revocation and read-only recovery. No live write. The execution environment stopped responding during review and resumed after the cutoff. The three changed source and test files remain uncommitted. The full suite has not run on those edits.
+
+## Morning report · 30 December 2026 · Run closed
+
+Report finalized at 09:30 IST after the interruption. Development ended before 08:00 IST. No deployment, worker restart, permission change or FedEx activation.
+
+| Area | Verified | Remaining |
+| --- | --- | --- |
+| Recovery | Six later reports and 192 events match the encrypted backup. The latest worker window contained no runs. | The original three are still missing. Locate an older authoritative copy. Shared storage for accounts and worker checkpoints is still required. |
+| Zoho | Hosted health checks returned HTTP 200. Authenticated CLI inspection worked. Brevo recorded support mail delivery. | No scanner clearance or ticket reference verified. Zoho MCP still needs authentication. Keep the existing worker running. |
+| Email | Brevo sender active and hosted mail policy ready. | Trusted project egress and a separate authorized test inbox remain unconfirmed. External verification and reset delivery are untested. |
+| Account | Google password setup tested locally. Viewer isolation and revocation preserved. | Owner remains a Viewer pending durable identity storage and private MFA enrollment. |
+
+**Committed work.** 85ebe7e, 8019d51 and df39b6e cover read-only recovery, shared indexing and backup comparison. 9f283c5 and 8e3447b protect migrations and backups. 43bbd1d adds verified password setup. 9c7fec9 and b71f651 guard competing writes and stale receipts.
+
+**Test boundary.** 69 Node tests passed before the final local change. [CI at a2607ac](https://github.com/akash14102006/DDopS/actions/runs/52647512005) passed both jobs. Earlier checks included 10 graph tests, 21 Python tests, 18 evaluations, a browser with isolated SMTP, the worker and the OpenTelemetry to MCP path.
+
+**Next authorized session.** Review the pending receipt change, including empty worker event history, and run full regression before committing it. Keep the protected originals intact. No further overnight runs.
