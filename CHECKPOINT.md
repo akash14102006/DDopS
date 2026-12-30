@@ -308,3 +308,6 @@ The private input limit is 2,400 bytes for excerpts and 480 bytes for skill inst
 * Live MCP request evidence is included by default with a visible opt-out. The dashboard map is device-only. No location is inferred for a software incident.
 * Isolated real Groq run used 481 tokens. Stream stages, answer placement, table, report reload, graph, isolation and MFA passed. 98 tests and 18 evaluations passed before final SQL instruction and spacing changes. Route suite and SQL prompt selection passed after those adjustments.
 * Hosted Neon still contained only the prior report. A signed-in investigation on this build, provider streaming timing and physical microphone input remain unverified.
+
+### 2026-12-30 — Personal evidence and LLM usage
+61700f4 and c474337 shipped to existing AppSail Development deployment 45026000000222016. Hosted 33/33 shells and client SHA256 c7fde78d2b69e55d78cd55da09167b387334e9eee090e1ebaf3bd3a70327e38e matched. GitHub 52811777479 passed all three jobs. Local 98 tests and 18 evaluations passed before final spacing and resize changes. Final isolated browser run passed 390/1366 light and dark, real Groq 616 tokens, report reload, trace/log/counter and role isolation. Hosted signed-in flow remains unverified. No worker or FedEx configuration changes.
