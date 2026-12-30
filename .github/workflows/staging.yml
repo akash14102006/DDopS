@@ -36,4 +36,5 @@ jobs:
       - name: Verify account, trace and checkpoint across processes
         env:
           REHEARSAL_PROFILE: ${{ secrets.REHEARSAL_PROFILE }}
+          REHEARSAL_GROQ: ${{ secrets.REHEARSAL_GROQ }}
         run: node postgres/stage.mjs

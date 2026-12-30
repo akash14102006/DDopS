@@ -24,8 +24,8 @@ function pass(label){
  if(process.env.GITHUB_STEP_SUMMARY)
   writeFileSync(process.env.GITHUB_STEP_SUMMARY,'* '+label+'\n',{flag:'a'})
 }
-async function until(fn){
- for(let n=0;n<90;n++){
+async function until(fn,attempts=90){
+ for(let n=0;n<attempts;n++){
   const result=await fn()
   if(result)return result
   await wait(500)
@@ -51,6 +51,11 @@ async function main(){
   process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch','scope')
  const cfg=JSON.parse(process.env.REHEARSAL_PROFILE)
  delete process.env.REHEARSAL_PROFILE
+ const groq=process.env.REHEARSAL_GROQ
+ delete process.env.REHEARSAL_GROQ
+ const inference=cfg.inference===true
+ check(inference===Boolean(groq),'provider scope')
+ if(inference)check(process.env.GITHUB_RUN_ATTEMPT==='1'&&/^gsk_[a-zA-Z0-9_-]{32,100}$/.test(groq),'provider scope')
  check(cfg.project==='gentle-dream-86297940'&&cfg.revision===process.env.GITHUB_SHA,'target')
  function role(name){
   const p='DDOPS_'+name.toUpperCase()
@@ -177,12 +182,13 @@ async function main(){
  })
  stage='worker start'
  const workerEnv={...worker,DDOPS_HOME:root,DDOPS_BRIDGE:'1',DDOPS_AGENT_PORT:'18479',DDOPS_MODEL:''}
- const startWorker=async()=>{
-  const child=start('python',[resolve('agents/server.py')],workerEnv)
+ const startWorker=async(key)=>{
+  const env=key?{...workerEnv,GROQ_API_KEY:key,DDOPS_KEY_ALIAS:'Staging',DDOPS_RPM:'2',DDOPS_RPD:'2',DDOPS_RP5H:'2'}:workerEnv
+  const child=start('python',[resolve('agents/server.py')],env)
   const call=async(path,data)=>{
    const key=readFileSync(join(root,'backend.key'),'utf8').trim()
    return fetch('http://127.0.0.1:18479'+path,{headers:{authorization:'Bearer '+key,'content-type':'application/json'},
-    method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000)})
+    method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(45000)})
   }
   await until(async()=>{
    check(child.exitCode===null,'worker exited')
@@ -190,9 +196,10 @@ async function main(){
   })
   return {child,call}
  }
- const first=await startWorker()
+ const first=await startWorker(groq)
  const path='/runs/'+id
- const investigation={id,kind:'auto',question:'Review the observed access denial',records,sources:{},as_of:new Date().toISOString()}
+ const sources=inference?{model:'groq/openai/gpt-oss-20b'}:{}
+ const investigation={id,kind:'auto',question:'Review the observed access denial',records,sources,as_of:new Date().toISOString()}
  stage='investigation'
  for(let i=0;i<2;i++)check((await first.call('/host',investigation)).status===202,'submission')
  async function state(client,expected){
@@ -202,13 +209,40 @@ async function main(){
    const run=await r.json()
    check(run.state!=='failed','execution')
    return run.state===expected
-  })
+  },inference?270:120)
  }
  await state(first,'awaiting_review')
  await stop(first.child)
  stage='checkpoint resume'
  const second=await startWorker()
  await state(second,'awaiting_review')
+ if(inference){
+  stage='provider receipt reconciliation'
+  const {output}=await (await second.call(path)).json()
+  const ledger=async()=>{
+   const response=await second.call('/llm',{run:id})
+   check(response.ok,'ledger')
+   return response.json()
+  }
+  const {summary,logs}=await ledger()
+  check(summary.n===2&&summary.ok===2&&summary.bad===0&&logs.length===2,'provider count')
+  check(new Set(logs.map(row=>row.provider)).size===2,'provider ids')
+  for(const [role,item] of [['diagnosis',output.ai],['judge',output.judge]]){
+   const r=item?.receipt
+   const row=logs.find(entry=>entry.role===role)
+   check(row&&item.status==='responded'&&row.http===200&&row.status==='responded'&&row.provider&&
+    row.provider===r?.provider_id&&row.id===r.request_id&&row.run===id&&row.model==='openai/gpt-oss-20b'&&
+    Number.isInteger(row.prompt)&&Number.isInteger(row.completion)&&row.prompt===r.input_tokens&&
+    row.completion===r.output_tokens&&row.total===row.prompt+row.completion&&
+    Number.isFinite(row.latency)&&row.latency===r.elapsed_ms&&Number.isFinite(row.usd)&&
+    row.usd===r.estimated_usd&&/^[0-9a-f]{32}$/.test(row.trace)&&item.data.refs.length>0,'provider receipt')
+   pass('Groq '+role+' · HTTP 200 · '+row.prompt+' input · '+row.completion+' output · '+row.latency+' ms')
+  }
+  const again=await ledger()
+  check(again.summary.n===2&&again.summary.total===summary.total&&
+   summary.total===logs[0].total+logs[1].total&&output.report?.judge_state==='responded','usage')
+  pass('Two provider receipts matched the saved report, traces and usage after replacement and refresh')
+ }
  const decision={reviewer:'staging-check',choice:'reject',reason:'No changes in a staging rehearsal'}
  check((await second.call(path+'/review',decision)).status===202,'review')
  await state(second,'reject')
@@ -223,7 +257,7 @@ async function main(){
  pass('LangGraph review resumed on replacement worker, one report, duplicate review denied, no application SQLite fallback')
 }
 try{await main()}catch(e){
- const reason=/^(response [0-9]{3}|startup|Deadline|correlation|database child|missing request trace|worker exited|execution|submission|review|report count|identity|profile|target|Database unavailable|Database statement refused)$/.test(e.message)?' '+e.message:''
+ const reason=/^(access request|navigation|withdrawal|metric delta|provider receipt|provider count|provider ids|agent history|usage|ledger|response [0-9]{3}|startup|Deadline|correlation|database child|missing request trace|worker exited|execution|submission|review|report count|identity|profile|target|Database unavailable|Database statement refused)$/.test(e.message)?' '+e.message:''
  console.error('Rehearsal stopped at '+stage+reason)
  process.exitCode=1
 }finally{
