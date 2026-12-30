@@ -41,10 +41,12 @@ test('Workspace start page and deep links respect the authenticated role',()=>{
  }
 })
 test('Every workspace path serves the public login shell',async()=>{
- for(const path of [...paths,'plugins','access','investigations/'+'c'.repeat(32),...['users','teams','roles','audit','workspaces'].map(s=>'admin/'+s)]){
+ for(const path of [...paths,'run-history','plugins','access','investigations/'+'c'.repeat(32),...['users','teams','roles','audit','workspaces'].map(s=>'admin/'+s)]){
   const response=await serve(new Request('https://localhost/'+path),{},null)
   assert.equal(response.status,200,path)
   assert.match(response.headers.get('Content-Type'),/text\/html/)
-  assert.match(await response.text(),/src="\/app.js"/)
+  const html=await response.text()
+  assert.ok(html.includes('src="/app.js?v='+response.headers.get('X-DDopS-Client-SHA256')+'"'))
+  assert.ok(!html.includes('Opening your delivery workspace'))
  }
 })
