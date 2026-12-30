@@ -73,18 +73,28 @@ async function main(){
     !['--apply','--dry-run'].includes(process.argv[2]||'--dry-run'))throw Error()
  try{process.loadEnvFile('.env')}catch(e){if(e.code!=='ENOENT')throw e}
  const env=process.env,environment=runtime(env),operator=userInfo().username
- const path=realpathSync(env.DB_FILE||'data/ddops.db')
  const file=resolve(homedir(),'.ddops','bootstrap-approval.json')
  const stat=statSync(file)
  if(process.platform!=='win32'&&((stat.mode&0o077)||stat.uid!==process.getuid()))throw Error()
  const approval=JSON.parse(readFileSync(file,'utf8'))
- if(approval.database!==path||!statSync(path).isFile())throw Error()
- if(environment==='catalyst-in-development'&&(!env.DDOPS_WEB_STORE_ID||approval.store!==env.DDOPS_WEB_STORE_ID))throw Error()
  const apply=process.argv[2]==='--apply'
- const raw=new DatabaseSync(path,{readOnly:!apply})
- const db=wrapDB(raw,null,!apply)
- try{
+ let db
+ if(env.DDOPS_STORAGE==='postgres'){
+  if(env.DB_FILE||environment!=='local'||approval.store!==env.DDOPS_WEB_STORE_ID)throw Error()
+  const target=new URL(env.DDOPS_BOOTSTRAP_POSTGRES)
+  if(approval.database!=='postgresql://'+target.host+target.pathname)throw Error()
+  const {openPostgres}=await import('./postgres.mjs')
+  db=openPostgres(env,null,true)
+ }else{
+  if(env.DDOPS_STORAGE||env.DDOPS_BOOTSTRAP_POSTGRES||env.DDOPS_WEB_POSTGRES)throw Error()
+  const path=realpathSync(env.DB_FILE||'data/ddops.db')
+  if(approval.database!==path||!statSync(path).isFile())throw Error()
+  if(environment==='catalyst-in-development'&&(!env.DDOPS_WEB_STORE_ID||approval.store!==env.DDOPS_WEB_STORE_ID))throw Error()
+  const raw=new DatabaseSync(path,{readOnly:!apply})
   raw.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON')
+  db=wrapDB(raw,null,!apply)
+ }
+ try{
   const options={operator,environment,key:env.DDOPS_MFA_KEY}
   const result=provision(db,approval,{...options,preview:record=>console.log(JSON.stringify(record))})
   if(!apply)return result

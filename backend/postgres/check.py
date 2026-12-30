@@ -69,19 +69,26 @@ def check(url):
             clients[name] = 'postgresql://'+role+':'+password+'@'+url.split('@')[1]
     for _ in range(2):
         initialize(url,*pins,local=True)
+    password=secrets.token_hex(24)
+    with psycopg.connect(url,autocommit=True) as db:
+        db.execute(psycopg.sql.SQL("CREATE ROLE ddops_web_bootstrap LOGIN PASSWORD {}").format(
+            psycopg.sql.Literal(password)))
+        db.execute((BASE/'postgres/operator.sql').read_text())
+    operator='postgresql://ddops_web_bootstrap:'+password+'@'+url.split('@')[1]
     for name, other in [('worker','web'),('web','worker')]:
         with psycopg.connect(clients[name]) as db:
             assert not db.execute("SELECT has_schema_privilege(%s,'usage')",('ddops_'+other,)).fetchone()[0]
     print("Migration replay and role isolation passed", flush=True)
     import_check(url,pins)
     env={'PATH':os.environ['PATH'],'NODE_ENV':'test','DDOPS_WEB_POSTGRES':clients['web'],
-         'DDOPS_WEB_STORE_ID':pins[0]}
+         'DDOPS_WEB_STORE_ID':pins[0],'ISOLATED_OPERATOR_URL':operator}
     if os.name=='nt':
         env['SystemRoot']=os.environ['SystemRoot']
     subprocess.run(['node','postgres/check-web.mjs'],cwd=BASE,env=env,check=True,timeout=90)
     with tempfile.TemporaryDirectory() as worker:
         import sys
         env.pop('DDOPS_WEB_POSTGRES')
+        env.pop('ISOLATED_OPERATOR_URL')
         env.update(DDOPS_STORAGE='postgres',DDOPS_PG_TEST='1',DDOPS_BRIDGE='1',
                    DDOPS_HOME=worker,DDOPS_WORKER_POSTGRES=clients['worker'],
                    DDOPS_WORKER_STORE_ID=pins[1],PYTHONPATH=os.environ.get('PYTHONPATH',''),

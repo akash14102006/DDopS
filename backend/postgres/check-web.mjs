@@ -5,6 +5,8 @@ import {randomBytes} from 'node:crypto'
 import {digest} from '../scripts/outbox.mjs'
 import {policies} from '../scripts/policies.mjs'
 import {Readable} from 'node:stream'
+import {provision} from '../scripts/bootstrap-admin.mjs'
+import {TOTP} from 'otpauth'
 
 const env=process.env
 assert.equal(env.NODE_ENV,'test')
@@ -16,7 +18,8 @@ const scope='org-'+crypto.randomUUID()
 const sid=digest(randomBytes(32).toString('hex'))
 async function passwordLifecycle(){
  const origin='http://127.0.0.1:8787',inbox=[]
- const service=accounts(b,origin,'sid',{},{
+ const key=randomBytes(32).toString('base64')
+ const service=accounts(b,origin,'sid',{DDOPS_MFA_KEY:key},{
   async verify(){return true},
   async sendMail(m){inbox.push(m);return {accepted:[m.to]}}
  })
@@ -49,9 +52,35 @@ async function passwordLifecycle(){
  assert.equal(site(a).session(previous),undefined)
  await call('reset',reset,410)
  await call('login',user,401)
- await call('login',{...user,password:reset.password})
+ console.log('PostgreSQL signup, verification, reset and replay denial passed')
+ const credentials={...user,password:reset.password}
+ await call('login',credentials)
+ const {actor:target,scope:source}=service.session(hash).user
+ const otp=new TOTP({secret:(await call('mfa',{})).seed})
+ const {codes}=await call('confirm-mfa',{code:otp.generate({timestamp:Date.now()-30000})})
+ await call('login',{...credentials,code:codes[0]})
+ const previousHash=hash
+ const approval={source,target,tenant:'local',store:env.DDOPS_WEB_STORE_ID,
+  environment:'local',operator:'isolated',expires:Date.now()+60000}
+ const opts={operator:'isolated',environment:'local',key}
+ assert.equal(new URL(env.ISOLATED_OPERATOR_URL).hostname,'127.0.0.1')
+ const operator=openPostgres({NODE_ENV:'test',DDOPS_WEB_STORE_ID:env.DDOPS_WEB_STORE_ID,
+  DDOPS_BOOTSTRAP_POSTGRES:env.ISOLATED_OPERATOR_URL},null,true)
+ try{
+  assert.equal(provision(operator,approval,opts),'eligible')
+  const apply={...opts,code:otp.generate(),apply:true}
+  assert.throws(()=>provision(b,approval,apply),/statement refused/)
+  assert.equal(provision(operator,approval,apply),'ok')
+  assert.equal(provision(operator,approval,apply),'sealed')
+ }finally{operator.close()}
+ assert.equal(site(a).session(previousHash),undefined)
+ await call('login',{...credentials,code:codes[1]})
+ const {team,security}=await call('operations')
+ assert.equal(team.find(x=>x.id===target).role,'admin')
+ assert.ok(!team.some(x=>x.id===actor))
+ assert.equal(security.filter(x=>x.action==='bootstrap'&&x.result==='ok').length,1)
  await call('logout-all',{})
- console.log('PostgreSQL signup, verification, reset, replay denial and logout passed')
+ console.log('Isolated operator, MFA, grant seal, audit and workspace isolation passed')
 }
 
 let replacement

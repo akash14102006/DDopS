@@ -1,11 +1,12 @@
 import {workerData} from 'node:worker_threads'
 import pg from 'pg'
 
-const {url,pin,port,local}=workerData
+const {url,pin,port,local,bootstrap}=workerData
 let client,dead=false,changes=0
 async function connect(){
  const target=new URL(url)
- if(!['postgres:','postgresql:'].includes(target.protocol)||target.username!=='ddops_web_app'||
+ const role=bootstrap?'ddops_web_bootstrap':'ddops_web_app'
+ if(!['postgres:','postgresql:'].includes(target.protocol)||target.username!==role||target.hostname.includes('-pooler.')||
     target.search||target.hash||!target.hostname||!target.password)throw Error()
  const loopback=local&&target.hostname==='127.0.0.1'
  const db=new pg.Client({connectionString:url,ssl:loopback?false:{rejectUnauthorized:true},
@@ -32,6 +33,7 @@ function dialect(query){
  const link=/^INSERT OR REPLACE INTO account_links /i.test(query)
  let sql=query.replace(/^INSERT OR (IGNORE|REPLACE) INTO /i,'INSERT INTO ')
   .replace(/changes\(\)/gi,String(changes))
+  .replace(/round\(avg\(latency_ms\),3\)/gi,'round(avg(latency_ms)::numeric,3)::double precision')
   .replace(/\bIS \?/gi,'IS NOT DISTINCT FROM ?')
   .replace(/\bjson_extract\(([\w.]+),'\$\.([\w.]+)'\)/gi,(_,col,key)=>
     '('+col+"::jsonb #>> '{"+key.replaceAll('.',',')+"}')"+(['tokens','elapsed','ms','n'].includes(key)?'::double precision':''))

@@ -2,13 +2,16 @@
 // This is opt-in staging support. A disconnected transaction is never replayed.
 import {Worker,MessageChannel,receiveMessageOnPort} from 'node:worker_threads'
 
-export function openPostgres(env,monitor){
- const {DDOPS_WEB_POSTGRES:url,DDOPS_WEB_STORE_ID:pin}=env
+export function openPostgres(env,monitor,bootstrap=false){
+ const url=bootstrap?env.DDOPS_BOOTSTRAP_POSTGRES:env.DDOPS_WEB_POSTGRES
+ const pin=env.DDOPS_WEB_STORE_ID
+ if(env.DDOPS_MIGRATION_URL||env.DDOPS_WORKER_POSTGRES||
+    (bootstrap?env.DDOPS_WEB_POSTGRES:env.DDOPS_BOOTSTRAP_POSTGRES))throw Error('Mixed database roles')
  if(!url||!/^[0-9a-f]{32}$/.test(pin||''))throw Error('Web connection and installation pin required')
  const local=env.NODE_ENV==='test'&&!env.X_ZOHO_CATALYST_LISTEN_PORT&&env.DDOPS_CATALYST!=='1'
  const {port1,port2}=new MessageChannel()
  const io=new Worker(new URL('./postgres-io.mjs',import.meta.url),{
-  workerData:{port:port2,url,pin,local},transferList:[port2],execArgv:[],env:{}
+  workerData:{port:port2,url,pin,local,bootstrap},transferList:[port2],execArgv:[],env:{}
  })
  io.on('error',()=>{closed=true})
  let closed=false
