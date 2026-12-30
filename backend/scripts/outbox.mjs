@@ -128,6 +128,12 @@ export function outbox({one,all,run,tx,origin,env,transport}){
     circuit.delete(type)
    }catch(e){
     if(type==='mail'&&(e.code==='EAUTH'||e.responseCode===525))record(mailFailure(e),e)
+    if(type==='mail'&&mailState==='ip_blocked'&&e.responseCode===525){
+     // Brevo rejected the submission before acceptance. Wait for SMTP to verify again.
+     const deadline=j.created+(j.kind==='setup'?5:60)*minute
+     const canRetry=j.attempt<3&&nextCheck<deadline
+     return finish(canRetry?'retry':'dead','smtp IP blocked',canRetry?nextCheck:0,e.responseCode)
+    }
     const transient=type==='analytics'?e.retry!==false:e.responseCode>=400&&e.responseCode<500||['EDNS','ECONNECTION'].includes(e.code)
     const failures=(circuit.get(type)?.failures||0)+1
     circuit.set(type,{failures,until:failures>=3?Date.now()+minute:0})

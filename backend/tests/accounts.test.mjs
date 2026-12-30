@@ -9,12 +9,12 @@ import {accounts} from '../scripts/accounts.mjs'
 import {policies} from '../scripts/policies.mjs'
 import {digest} from '../scripts/outbox.mjs'
 const origin='http://127.0.0.1:8787'
-async function harness(t,env={}){
+async function harness(t,env={},beforeSend=()=>{}){
  const db=openDB(),mail=[]
  t.after(()=>db.close())
  const key=randomBytes(32).toString('base64')
  const app=accounts(db,origin,'sid',{...env,DDOPS_MFA_KEY:key,DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
- {async verify(){return true},async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
+ {async verify(){return true},async sendMail(m){await beforeSend(m);mail.push(m);return {accepted:[m.to]}}})
  await app.box.verifyMail()
  let sid=''
  async function call(op,data,expected=200,source=origin){
@@ -38,6 +38,37 @@ async function harness(t,env={}){
  }
  return {user,call,enroll,receive,app,db,key,sid:()=>sid}
 }
+test('Brevo 525 during reset delivery retains one job until SMTP reconnects',async t=>{
+ const now=Date.UTC(2026,11,30,13)
+ t.mock.timers.enable({apis:['Date'],now})
+ let attempts=0
+ const {user,call,enroll,receive,app,db}=await harness(t,{SMTP_HOST:'smtp-relay.brevo.com'},m=>{
+  if(m.subject.includes('Reset')&&++attempts===1)throw Object.assign(Error('private reply'),{responseCode:525,code:'EAUTH'})
+ })
+ await enroll()
+ await call('forgot',{email:user.email},202)
+ await app.box.work()
+ assert.equal(app.box.mailState,'ip_blocked')
+ const job=()=>db.prepare("SELECT id,state,attempt,due FROM jobs WHERE kind='reset'").bind().first()
+ const paused=job()
+ assert.equal(paused.state,'retry')
+ assert.equal(paused.due,now+30*60000)
+ t.mock.timers.tick(30*60000-1)
+ await app.box.work()
+ assert.equal(attempts,1)
+ t.mock.timers.tick(1)
+ const token=await receive()
+ assert.equal(app.box.mailState,'ready')
+ assert.equal(job().id,paused.id)
+ assert.equal(job().state,'accepted')
+ assert.equal(attempts,2)
+ const password=randomBytes(20).toString('hex')
+ await call('reset',{token,password})
+ await call('login',{...user,password})
+ await app.box.work()
+ assert.equal(attempts,2)
+})
+
 test('Hosted reset references correlate private delivery outcomes without revealing eligibility',async t=>{
  const {user,call,enroll,receive,db}=await harness(t,{DDOPS_CATALYST:'1'})
  const log=t.mock.method(console,'info',()=>{})
