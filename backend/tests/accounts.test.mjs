@@ -426,6 +426,7 @@ test('Personal reports cannot be read by another verified account or scope',asyn
  const insert=(id,s)=>db.prepare('INSERT INTO personal_reports VALUES(?,?,?,?,?,?,?,?)').bind(id,actor,s,Date.now(),'test',null,'isolated','[]').run()
  insert('one',scope)
  insert('two','other')
+ await call('personal-history',{expectedAccount:'other'},401)
  assert.deepEqual((await call('personal-history',{})).reports.map(r=>r.id),['one'])
  await call('logout-all',{})
  const user={email:'second@example.invalid',password:randomBytes(20).toString('hex'),terms:policies.hash}
