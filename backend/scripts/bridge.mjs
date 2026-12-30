@@ -311,7 +311,7 @@ export function createBridge(DB,run,companion=localClient){
    ingest()
    system.probe().catch(()=>{})
    const summary=projection()
-   system.sync(summary.cases,all("SELECT DISTINCT e.trace,json_extract(e.body,'$.operation') op FROM ai_evidence e JOIN ai_attempts a ON e.trace=a.trace WHERE e.signal='trace' AND json_extract(e.body,'$.parent_id') IS NOT NULL ORDER BY e.seq DESC LIMIT 100"))
+   system.sync(summary.cases,all("SELECT e.trace,json_extract(e.body,'$.operation') op FROM ai_evidence e JOIN ai_attempts a ON e.trace=a.trace WHERE e.signal='trace' AND json_extract(e.body,'$.parent_id') IS NOT NULL GROUP BY 1,2 ORDER BY MAX(e.seq) DESC LIMIT 100"))
    health={...await companion.health(),checked:iso(Date.now())}
    journeys=await companion.journeys()
    const recent=await companion.recent()
