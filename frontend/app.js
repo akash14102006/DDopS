@@ -365,7 +365,7 @@ async function refresh(){
  let [next,conf]=await Promise.all([ops('overview'),ops('settings'),syncDesk()])
  if(n!==last)return
  d=next;config=conf
- if(!$('#main').children.length||!document.querySelector('#main input:focus,#main textarea:focus')&&!val('query')&&!actionFile)draw()
+ if(!$('#main').children.length||!document.querySelector('#main input:focus,#main textarea:focus')&&!val('query')&&!actionFile&&!document.querySelector('#main .attachMenu:not([hidden])'))draw()
  else if($('#results'))$('#results').innerHTML=table(filtered())
 }
 function listen(){
