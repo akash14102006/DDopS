@@ -92,7 +92,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   })
  }
  const generic={message:'If eligible, check your inbox. Links expire after 15 minutes.'}
- async function handle(req,res,url,hash){
+ async function handle(req,res,url,hash,trace){
   const op=url.pathname.slice('/api/account/'.length),id=randomUUID()
   let a=current(hash),loginFailure,googleFailure
   const respond=(data,status=200)=>res.writeHead(status,{'Content-Type':'application/json','X-Request-ID':id}).end(JSON.stringify(data))
@@ -263,7 +263,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     check(valid())
     if(op==='personal-history')return respond({reports:all('SELECT id,created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=? ORDER BY created DESC LIMIT 50',a.id,a.scope)})
     if(op==='personal-usage')return respond(personal.usage(a))
-    return respond(await personal.ask(a,b.question,valid))
+    return respond(await personal.ask(a,b.question,valid,b,trace))
    }
    if(op==='set-password'){
     // Only a fresh Google-only session can add its first local credential.
