@@ -190,3 +190,5 @@ The owner reported successful hosted Google sign-in earlier. The current hosted 
 * The authenticated Brevo connector found an active sender and delivery of the previous support request. No test inbox events. Local SMTP now reached authorization and returned 525 with an IP policy message. No IP or credential configuration changed.
 
 * PostgreSQL channel recovery now reconnects on the next independent request. Losing a connection during a write fails that transaction without retry. A private PostgreSQL cluster test disconnected its own session mid-write, verified that the write rolled back, rechecked the installation pin and loaded the original Viewer session through a new connection. No hosted process was interrupted.
+
+Worker authorization | Rechecked queued jobs against current grants. Jury access stays read-only after role changes. 21 Python tests and all 18 blind cases passed locally.

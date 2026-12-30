@@ -169,7 +169,7 @@ def authorized_run(run):
         if not row:
             return False
         return row[0]=="system" or bool(row[1] and row[1]>now and row[2]>now and
-            row[3] in ("admin","reviewer","jury") and row[4:] == ("active","local"))
+            row[3] in ("admin","reviewer") and row[4:] == ("active","local"))
 
 
 def execute(run, arg):

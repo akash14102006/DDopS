@@ -210,6 +210,9 @@ class ExecutionGrantTest(unittest.TestCase):
                 insert into run_access values('job','key',9999999999999);
                 """)
                 with patch.dict(os.environ,DDOPS_AUTH_DB=str(path)):
+                    self.assertFalse(server.authorized_run('job'))
+                    c.execute("update accounts set role='reviewer'")
+                    c.commit()
                     self.assertTrue(server.authorized_run('job'))
                     self.assertFalse(server.authorized_run('missing'))
                     for query in ["update accounts set scope='other'","update accounts set state='closing'",
