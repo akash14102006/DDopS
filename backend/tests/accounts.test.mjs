@@ -309,3 +309,19 @@ test('Google callback rejects ambiguous or missing state and exposes only an aud
  }
  assert.equal(db.prepare('SELECT count(*) n FROM account_sessions').bind().first().n,0)
 })
+
+test('Pending and Google-only accounts receive the same reset response without creating a job',async t=>{
+ const {call,user,db}=await harness(t,{DDOPS_CATALYST:'1'})
+ const log=t.mock.method(console,'info',()=>{})
+ await call('signup',user,202)
+ const pending=await call('forgot',{email:user.email},202)
+ db.prepare("UPDATE accounts SET state='active',verified=?,google='test-subject',password=NULL WHERE email=?").bind(Date.now(),user.email).run()
+ const google=await call('forgot',{email:user.email},202)
+ assert.deepEqual(google,pending)
+ assert.deepEqual(Object.keys(google),['message'])
+ const rows=log.mock.calls.map(c=>JSON.parse(c.arguments[0])).filter(x=>x.kind==='reset')
+ assert.deepEqual(rows.map(x=>x.state),['not_verified','no_password'])
+ assert.ok(rows.every(x=>x.event==='account_mail_request'&&!x.job))
+ assert.notEqual(rows[0].request,rows[1].request)
+ assert.equal(db.prepare("SELECT count(*) n FROM jobs WHERE kind='reset'").bind().first().n,0)
+})

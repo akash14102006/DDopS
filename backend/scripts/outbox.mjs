@@ -123,7 +123,6 @@ export function outbox({one,all,run,tx,origin,env,transport}){
      const result=await mail.sendMail({from:env.SMTP_FROM,to:j.ref,subject,text,messageId:'<'+j.id+'@ddops.local>',
       html:'<h2>'+subject+'</h2><p>'+text.replace(/(https?:\/\/\S+)/,'<a href="$1">Open DDopS</a>').replaceAll('\n','<br>')+'</p>'})
      if(!result.accepted?.length)throw Error()
-     if(env.DDOPS_CATALYST==='1')console.info(JSON.stringify({event:'smtp.accepted',kind:j.kind}))
     }
     finish('accepted')
     circuit.delete(type)
