@@ -56,3 +56,23 @@ Found that the web backup command opened its source through automatic migrations
 ### 04:17 · Run closed
 
 64 of 64 Node tests passed. The changed command only affects offline preservation. The original three reviews and a durable primary store remain unresolved. On the next run, check for a changed worker window, authorized test inbox or provider update. Review the archive write path for incomplete uploads or stale receipts if external blockers persist. No concurrent work is pending locally.
+
+## 06:04 · Recovery run
+
+**In progress.** Prior run closed, working tree clean and no concurrent recovery process. [GitHub CI 52630578074](https://github.com/akash14102006/DDopS/actions/runs/52630578074) passed both jobs. Checking archive coverage and stale receipts.
+
+### 06:05 · Read-only verification
+
+All six cloud reports and 192 events matched the encrypted baseline. The worker returned zero visible runs and no capture candidates. Existing deployment IDs were unchanged. Web readiness, worker health and policy returned HTTP 200, with mail ready and FedEx disabled. Brevo MCP confirmed the active sender. DDopS MCP reported zero tracking alerts and API issues. Zoho MCP still returned USER_NOT_LOGGED_IN. The authenticated CLI supplied the deployment and archive checks. No external reset test or support resubmission.
+
+### 06:06 · Archive consistency
+
+Reproduced two local failures. Conflicting publishers created two evidence rows for one run state, and an interrupted write allowed different content to claim the same version. The publisher now reserves a unique opaque key and verifies it before writing evidence. Only matching retries can continue. Existing indexed records need no writes. Eleven isolated archive tests passed. No hosted rows or services were modified.
+
+### 06:07 · Access and recovery receipts
+
+b71f651 restricts background archival to authorized records and checks the session, visibility, current state and write lease again after asynchronous reads. A late acknowledgement cannot replace a newer receipt. Thirteen targeted tests passed. Read-only cloud inspection with the revised code still matched six of six protected records and all 192 events. New publication logic has only been tested in isolation.
+
+### 06:08 · Run closed
+
+All 69 Node tests passed. No live changes or external messages. Next run should check for newly recoverable records or a provider response and cover any remaining recovery gaps. In particular, verify whether a completed cloud publication can be reconciled to its original authorized web row after a lost acknowledgement and worker recycle. Avoid rerunning unchanged suites unless a new fix requires them.

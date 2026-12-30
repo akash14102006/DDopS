@@ -88,3 +88,8 @@ BLOCKED_REVIEW · Google returned redirect_uri_mismatch for the hosted callback.
 
 * 8e3447b fixes a migration side effect in the operator backup command. The original local database passed read-only integrity checks. All 64 Node tests passed. See [backup instructions](docs/DEPLOYMENT-RECOVERY.md#preserve-the-web-database-before-migration).
 * The worker returned no current runs. All six cloud reports and 192 events still match the protected restore. No original run identified, hosted state change, new scanner clearance, privilege grant or external reset test.
+
+## Archive consistency · 30 December 2026, 06:08 IST
+
+* 9c7fec9 protects new report versions against conflicting concurrent publication. b71f651 checks write ownership, session validity and visibility before accepting receipts. All 69 Node tests passed locally. [Interrupted publication](docs/DEPLOYMENT-RECOVERY.md#interrupted-archive-publication).
+* Hosted read-only inspection still verified six reports and 192 events against the protected baseline. No visible worker history, no new capture and no hosted writes. No change to the primary database, active services, designated user, SMTP policy or FedEx.

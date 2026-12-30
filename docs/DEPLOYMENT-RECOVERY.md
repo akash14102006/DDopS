@@ -174,3 +174,9 @@ The updated website can read a verified archived report when live detail fails a
 From **backend**, set `DB_FILE` to the verified source and use `node scripts/backup.mjs <fresh-private-destination>`. For a Catalyst store the operator must also supply the expected `DDOPS_WEB_STORE_ID`. Use an access-controlled, encrypted destination outside the working tree. The command writes a SQLite file that contains private account data. Never commit or package it.
 
 The operator command opens the source read-only and uses SQLite online backup so the source does not run application migrations. It checks integrity, table names and the existing store pin. Existing destinations and SQLite sidecars are rejected. Quarantine any incomplete output. Do not use a legacy unpinned copy for hosted authentication. Reconcile recent revocations and current worker state before any authorized restore.
+
+### Interrupted archive publication
+
+The writer reserves a unique opaque key for each run and state before creating new report rows. A reservation alone cannot be opened as evidence. If the write stops, retry the same content. A different payload for that version fails closed. Preserve the source and conflicting evidence for operator review. Never clear a reservation to force a retry. Existing verified records require no rewrite.
+
+The web sync checks account access, chat visibility and its lease before publishing and acknowledging the result. A cloud write already in flight can finish after revocation. A stale process cannot record success over a newer attempt. Authoritative access checks still apply on every report read. The operator CLI and web writer must use compatible release versions before enabling concurrent publication.
