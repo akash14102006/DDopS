@@ -184,8 +184,22 @@ try{
 }finally{
  await browser?.close()
  if(proc&&proc.exitCode===null){proc.kill();await once(proc,'exit')}
- if(worker&&worker.exitCode===null){worker.kill();await once(worker,'exit')}
+ if(worker&&worker.exitCode===null&&worker.signalCode===null){
+  // On Windows the venv launcher can exit before Python releases the test files.
+  const done=once(worker,'exit')
+  const timeout=setTimeout(()=>worker.kill(),8000)
+  worker.stdin.end()
+  try{await done}finally{clearTimeout(timeout)}
+ }
  smtp.close()
  rmSync(resolve('observer',store),{recursive:true,force:true,maxRetries:4})
- if(temp.startsWith(join(tmpdir(),'ddops-identity-')))rmSync(temp,{recursive:true,force:true,maxRetries:4})
+ if(temp.startsWith(join(tmpdir(),'ddops-identity-'))){
+  for(let retry=0;;retry++){
+   try{rmSync(temp,{recursive:true,force:true});break}
+   catch(e){
+    if(retry>=10||!['EPERM','EBUSY','ENOTEMPTY'].includes(e.code))throw e
+    await wait(100*(retry+1))
+   }
+  }
+ }
 }
