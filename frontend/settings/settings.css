@@ -1,4 +1,4 @@
-body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purple:#6335d9;background:#fafafd;color:var(--st-ink);font:14px/1.55 Inter,system-ui,sans-serif;overflow:visible;height:auto;color-scheme:light}
+body.settingsView,#main>.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purple:#6335d9;background:#fafafd;color:var(--st-ink);font:14px/1.55 Inter,system-ui,sans-serif;overflow:visible;height:auto;color-scheme:light}
 .settingsView #bar,.settingsView #rail{display:none}
 .settingsView #main,.settingsView #content{display:block;margin:0;padding:0;width:100%;max-width:none;height:auto;overflow:visible;background:none}
 .st-shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100dvh}

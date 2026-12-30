@@ -2,25 +2,115 @@
 import {paths as personalPaths} from './workspace/routes.mjs'
 let personalRows=[]
 const privatePages=[5,6,7,9,11,12,13,14,15,16,17,19,20]
-async function openPersonal(){
+let privateVersion=0,privateCache,privateLoad,privateContext,lastAnswer=''
+function privatePath(path){
+ const slug=path.replace(/^\/|\/$/g,'')
+ if(!slug)return 20
+ if(slug==='plugins')return 6
+ if(/^settings(\/|$)|^access$/.test(slug))return 8
+ const index=personalPaths.indexOf(slug)
+ return privatePages.includes(index)?index:-1
+}
+async function privateData(){
+ if(privateCache&&Date.now()-privateCache.at<30000)return privateCache.data
+ if(!privateLoad){
+  const load=accountAPI('personal-history',{includeUsage:true,expectedAccount:privateContext.profile.accountId}).then(data=>{
+   if(privateLoad===load)privateCache={at:Date.now(),data}
+   return data
+  }).finally(()=>{if(privateLoad===load)privateLoad=null})
+  privateLoad=load
+ }
+ return privateLoad
+}
+function privateChrome(){
+ if(!$('#rail .tray'))actionShell()
+ const rail=$('#rail')
+ for(const button of rail.querySelectorAll('[data-a]')){
+  const key=button.dataset.a
+  const chosen=key==='nav:'+view&&view!==6||key==='kind:'+skillType&&view===6||key==='expandAgents'&&view===5
+  button.classList.toggle('chosen',chosen)
+  if(chosen&&view!==8)button.setAttribute('aria-current','page')
+  else button.removeAttribute('aria-current')
+ }
+ const bar=$('#bar')
+ bar.querySelector('.ws-user')?.removeAttribute('open')
+ bar.querySelector('.barName').innerHTML='<a class="ws-crumb" href="/dashboard">DDopS</a><span class="ws-crumb">/</span>'+icon(view===5?'MessageSquare':nav[view][1],21)+esc(nav[view][0])
+ bar.querySelectorAll('[data-a="history"],[data-a="usage"],[data-a="refresh"],[data-a="nav:5"]').forEach(el=>el.remove())
+ bar.querySelector('.spacer').insertAdjacentHTML('afterend',view===5?btn('history','History','History')+btn('usage','Usage','Layers'):ib('refresh','RefreshCw','Refresh data')+btn('nav:5','Ask an agent','MessageSquare','primary'))
+ document.body.classList.remove('open')
+ document.body.classList.toggle('chat',view===5)
+ document.title=nav[view][0]+' · DDopS AI'
+}
+function openPersonal(ctx){
+ privateContext=ctx
+ document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden)return
+  try{
+   const profile=await accountAPI('me')
+   if(profile.accountId!==ctx.profile.accountId||!profile.personalWorkspace||!profile.terms)leave()
+  }catch(e){if(e.status===401||e.status===403)leave()}
+ })
+ window.addEventListener('message',e=>{
+  const frame=$('.signalViewport iframe')
+  if(view===11&&e.origin===location.origin&&frame&&e.source===frame.contentWindow&&e.data==='private-graph-ready')e.source.postMessage({type:'private-history',reports:personalRows.map(({id,model,tokens,created,evidence})=>({id,model,tokens,created,evidence:JSON.stringify(evidence)}))},location.origin)
+ })
  document.body.classList.remove('juryGate')
  document.body.classList.add('actionApp')
  if(localStorage.getItem('ddops-fold')==='1')document.body.classList.add('narrow')
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- window.addEventListener('pagehide',()=>{$('#main').replaceChildren();$('#rail').replaceChildren()},{once:true})
- const path=location.pathname.slice(1).replace(/\/$/,'')
- skillType=path==='plugins'?'plugin':'skill'
- view=path==='plugins'?6:personalPaths.indexOf(path)
- if(!privatePages.includes(view)){view=20;history.replaceState(null,'','/dashboard')}
+ window.addEventListener('pagehide',()=>{$('#main').replaceChildren();$('#rail').replaceChildren();privateCache=null},{once:true})
+ window.addEventListener('popstate',()=>personalNavigate())
+ document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return
+  const link=e.target.closest('a[href]')
+  if(!link||link.target||link.hasAttribute('download')||link.origin!==location.origin||link.hash||privatePath(link.pathname)<0)return
+  e.preventDefault()
+  personalNavigate(link.pathname+link.search)
+ })
+ return personalNavigate()
+}
+async function personalNavigate(path,force=false){
+ if(path&&location.pathname+location.search!==path)history.pushState(null,'',path)
+ const version=++privateVersion
+ if(force){privateCache=null;privateLoad=null}
+ view=privatePath(location.pathname)
+ if(view<0||location.pathname==='/'){view=20;history.replaceState(null,'','/dashboard')}
+ skillType=location.pathname==='/plugins'?'plugin':'skill'
  const agent=new URLSearchParams(location.search).get('agent')
  if(Object.hasOwn(rolesUI,agent))focusAgent=agent
- const h=await accountAPI('personal-history',{includeUsage:true})
+ const main=$('#main')
+ privateChrome()
+ main.scrollTop=0
+ main.classList.toggle('private-settings',view===8)
+ main.setAttribute('aria-busy','true')
+ const timer=setTimeout(()=>{if(version===privateVersion)main.innerHTML='<div class="private-skeleton" role="status" aria-label="Loading content"><div></div><div></div><div></div></div>'},130)
+ try{
+  if(view===8){
+   const profile=await accountAPI('me')
+   if(version!==privateVersion)return
+   if(profile.accountId!==privateContext.profile.accountId||!profile.personalWorkspace||!profile.terms)return leave()
+   const root=document.createElement('div')
+   root.className='settingsView'
+   main.replaceChildren(root)
+   return await settings({...privateContext,profile,root})
+  }
+  const h=await privateData()
+  if(version!==privateVersion)return
+  renderPersonal(h)
+ }catch(e){
+  if(version===privateVersion)main.innerHTML=blank('Unable to load this screen',e.message,'Activity',btn('refresh','Retry','RefreshCw'))
+ }finally{
+  clearTimeout(timer)
+  if(version===privateVersion){
+   main.removeAttribute('aria-busy')
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)main.firstElementChild?.animate([{opacity:.75,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:140})
+  }
+ }
+}
+function renderPersonal(h){
  const u=h.usage
  personalRows=h.reports.map(r=>({...r,created:Number(r.created),evidence:JSON.parse(r.evidence),state:'complete',kind:'manual',title:'Investigation · '+shortTime(Number(r.created))}))
  desk={...desk,runs:personalRows,runsAvailable:true,sources:{personal:true,ready:u.ready,usage:u},casesAvailable:false}
- document.body.classList.toggle('chat',view===5)
- actionShell()
- document.title=nav[view][0]+' · DDopS AI'
  const main=$('#main')
  const page=content=>'<section class="ws-page"><h1>'+esc(nav[view][0])+'</h1>'+content+'</section>'
  const empty=blank('No personal investigations yet.','Start with a redacted log, trace or code excerpt.','FolderOpen',btn('nav:5','Open agent','MessageSquare','primary'))
@@ -29,6 +119,7 @@ async function openPersonal(){
   $('#workerStatus').textContent='Groq is unavailable. Check Connections.'
   $('.reviewPrivacy').textContent='Only attach authorized, redacted text. Groq receives the question, skill, excerpts and selected private MCP results.'
   $('#actionForm').insertAdjacentHTML('afterend','<div id="private-result" aria-live="polite"></div>')
+  $('#private-result').innerHTML=requesting?'Investigation in progress…':lastAnswer
   return
  }
  if(view===11){main.innerHTML='<section class="signalViewport"><iframe src="/personal-graph/" title="Interactive 3D knowledge graph" allow="fullscreen"></iframe></section>';return}
@@ -62,19 +153,24 @@ function personalLog(){
  (!personalRows.length?'<p>No personal investigations yet.</p>':'')+'</details><label><input type="checkbox" id="with-account"> Include my five latest account events</label></section>'
 }
 async function personalSubmit(question){
- const target=$('#private-result'),send=$('#actionForm .send')
+ let target=$('#private-result'),send=$('#actionForm .send')
  if(!question.trim()&&!selectedFiles.length)return $('#query').focus()
 
  requesting=true;send.disabled=true
  target.textContent='Submitting investigation…'
  try{
+  const account=$('#with-account').checked
   const evidence=(await Promise.all(selectedFiles.map(file=>file.text()))).join('\n')
-  const r=await accountAPI('personal-ask',{question:question.trim()||'Investigate this excerpt',agent:focusAgent,evidence,skill:reviewSkill?.text,tools:reviewPlugin?.tools,account:$('#with-account').checked})
-  target.innerHTML=personalAnswer(r)+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
-  draft='';$('#query').value='';clearReview();updateReview()
+  const r=await accountAPI('personal-ask',{expectedAccount:privateContext.profile.accountId,question:question.trim()||'Investigate this excerpt',agent:focusAgent,evidence,skill:reviewSkill?.text,tools:reviewPlugin?.tools,account})
+  privateCache=null;privateLoad=null
+  lastAnswer=personalAnswer(r)+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
+  draft='';clearReview()
+  if(view!==5){if([11,12,13,14,17,20].includes(view))await personalNavigate();return}
+  target=$('#private-result');if(!target)return
+  target.innerHTML=lastAnswer;$('#query').value='';updateReview()
   target.scrollIntoView({block:'nearest'})
- }catch(e){target.textContent=e.message}
- finally{requesting=false;send.disabled=false}
+ }catch(e){lastAnswer=esc(e.message);if(view===5&&$('#private-result'))$('#private-result').textContent=e.message}
+ finally{requesting=false;send.disabled=false;if(view===5&&$('#actionForm .send'))$('#actionForm .send').disabled=!desk.sources.ready}
 }
 function personalClick(key,v){
  if(key==='privateTheme'){
@@ -90,13 +186,14 @@ function personalClick(key,v){
   else lm.hidden.add(name)
   return paintPersonalCharts()
  }
- const go=i=>location.assign(urlFor(i,skillType))
- if(key==='nav')return +v===8?location.assign('/settings/profile'):privatePages.includes(+v)&&go(+v)
- if(key==='account')return location.assign('/settings/profile')
- if(key==='fresh')return go(5)
+ const go=i=>personalNavigate(urlFor(i,skillType))
+ if(key==='nav')return +v===8?personalNavigate('/settings/profile'):privatePages.includes(+v)&&go(+v)
+ if(key==='account')return personalNavigate('/settings/profile')
+ if(key==='expandAgents'){const toggle=$('[data-a=expandAgents]');menuOpen=!menuOpen;toggle.setAttribute('aria-expanded',String(menuOpen));$('.branches').hidden=!menuOpen;return}
+ if(key==='fresh'){if(requesting)return notify('Investigation in progress.');draft='';clearReview();lastAnswer='';focusAgent='auto';return go(5)}
  if(key==='history')return go(13)
  if(key==='usage')return go(12)
- if(key==='refresh')return location.reload()
+ if(key==='refresh')return personalNavigate(null,true)
  if(key==='kind'){skillType=v;return go(6)}
  if(key==='focus'){focusAgent=v;$('#focusAgent').value=v;$('#query').focus();return}
 

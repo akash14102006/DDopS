@@ -36,7 +36,7 @@ async function accountPage(mode='login',token='',googleError=false){
   html='<div class="acctPanel">'+back+'<h1>Privacy & terms</h1><p>'+esc(policy.status)+' · '+esc(policy.version)+'</p><input id="findLaw" aria-label="Search policies" placeholder="Search policies">'+
   [policy,...policy.versions].map((v,i)=>'<h2>'+(i?'Previous version '+esc(v.version):'Current notices')+'</h2>'+Object.entries(v.documents).map(([k,x])=>'<article><h3>'+esc(k)+'</h3><p>'+esc(x)+'</p></article>').join('')).join('')+(policy.contact?'<p>'+esc(policy.contact)+'</p>':'')+'</div>'
  }else if(mode==='personal'&&profile){
-  return openPersonal()
+  return openPersonal({api:accountAPI,icon,cube,download,profile,policy})
  }else if(mode==='account'&&profile){
   return settings({api:accountAPI,icon,cube,download,profile,policy})
  }else{

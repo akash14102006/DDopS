@@ -673,9 +673,17 @@ if (location.pathname==='/personal-graph/') {
   $("scope").value="all"
   async function personalGraph(){
     try{
-      const response=await fetch('/api/account/personal-history',{method:'POST',headers:{'Content-Type':'application/json','X-DDOps':'console'},body:'{}'})
-      if(!response.ok)throw Error()
-      const {reports}=await response.json()
+      const reports=await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error())},8000)
+        function receive(e){
+          if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='private-history')return
+          clearTimeout(timer)
+          window.removeEventListener('message',receive)
+          resolve(e.data.reports)
+        }
+        window.addEventListener('message',receive)
+        parent.postMessage('private-graph-ready',location.origin)
+      })
       const nodes=[],edges=[]
       for(const r of reports.slice(0,12)){
         const at=Number(r.created)

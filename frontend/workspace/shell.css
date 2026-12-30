@@ -25,3 +25,10 @@
 @media(max-width:1190px){.actionApp #bar .ws-crumb{display:none}}
 @media(max-width:720px){.ws-stats{grid-template-columns:1fr;gap:0}.ws-stats a{display:flex;align-items:center;gap:4px;margin-bottom:10px}.ws-stats strong{margin:0 0 0 auto;font-size:15px}.actionApp #bar{gap:5px;padding:0 10px}.actionApp #bar .barName{min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.2}.actionApp #bar .barName svg,.actionApp #bar [data-a="nav:5"],.actionApp #bar [data-a="usage"]{display:none}.ws-alert,.ws-user summary{width:30px;height:30px}}
 @media(max-width:450px){.actionApp #bar [data-a="history"]{display:none}.actionApp #bar .spacer{min-width:0}}
+
+#main.private-settings{padding:0;max-width:none}
+.private-skeleton{display:grid;gap:20px;max-width:1000px;margin:32px auto;padding:0 20px}
+.private-skeleton div{height:105px;background:#eeeaf7;border-radius:14px}
+.private-skeleton div:first-child{height:26px;width:33%}
+@media(min-width:1001px){.private-settings .st-side{height:calc(100dvh - 62px)}}
+@media(min-width:1001px) and (max-width:1260px){.private-settings .st-shell{grid-template-columns:200px minmax(0,1fr)}.private-settings .st-wrap{padding:18px}}

@@ -25,9 +25,9 @@ const pages=[
 ]
 
 export async function settings(ctx){
- const root=document.querySelector('#main')
- window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- window.addEventListener('pagehide',()=>root.replaceChildren(),{once:true})
+ const root=ctx.root||document.querySelector('#main')
+ if(!ctx.root)window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ if(!ctx.root)window.addEventListener('pagehide',()=>root.replaceChildren(),{once:true})
  const {icon,api,cube}=ctx
  const key=location.pathname.split('/')[2]
  const team=location.pathname.startsWith('/admin/')&&Object.hasOwn(teamRoutes,key)
@@ -38,7 +38,7 @@ export async function settings(ctx){
  if(location.pathname!==url||location.hash)history.replaceState(null,'',url)
  document.title=title+' · Settings · DDopS AI'
  document.body.classList.remove('juryGate')
- document.body.classList.add('settingsView')
+ if(!ctx.root)document.body.classList.add('settingsView')
  const privileged=()=>ctx.profile.role==='admin'&&ctx.profile.mfa
  const more=privileged()?'<h3>Administration</h3>'+Object.entries(teamRoutes).map(([key,name],i)=>'<a href="/admin/'+key+'" '+(slug===key?'aria-current="page"':'')+'>'+icon(['Users','UserRound','ShieldCheck','Layers','Activity'][i],18)+name+'</a>').join(''):''
  const links=(ctx.profile.personalWorkspace?'<a href="/access" '+(isAccess?'aria-current="page"':'')+'>'+icon('Users',18)+'Workspace access</a>':'')+pages.map(([s,t,i],index)=>{
