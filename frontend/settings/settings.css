@@ -107,3 +107,7 @@ body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purp
  .st-row>div{flex-basis:155px}
  .st-shell :is(button,a,summary){scroll-margin-top:70px}
 }
+#enrollment canvas{display:block;width:min(100%,260px);height:auto;margin:12px 0;image-rendering:pixelated}
+#enrollment details{margin:12px 0}
+#enrollment code{overflow-wrap:anywhere}
+@media print{#enrollment{display:none}}

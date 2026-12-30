@@ -1,4 +1,23 @@
 import {button,esc,form,field} from './ui.js'
+import qrcode from 'qrcode-generator'
+
+function authenticatorCode(email,seed){
+ const qr=qrcode(0,'M')
+ qr.addData('otpauth://totp/DDopS:'+encodeURIComponent(email)+'?secret='+encodeURIComponent(seed)+'&issuer=DDopS&algorithm=SHA1&digits=6&period=30')
+ qr.make()
+ const canvas=document.createElement('canvas'),size=qr.getModuleCount(),scale=5
+ canvas.width=canvas.height=(size+8)*scale
+ canvas.setAttribute('role','img')
+ canvas.setAttribute('aria-label','Scan with your authenticator app')
+ const pen=canvas.getContext('2d')
+ pen.fillStyle='#fff'
+ pen.fillRect(0,0,canvas.width,canvas.height)
+ pen.fillStyle='#000'
+ for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+  if(qr.isDark(r,c))pen.fillRect((c+4)*scale,(r+4)*scale,scale,scale)
+ }
+ return canvas
+}
 
 const prompts={
  delete:['Request account deletion?','You will lose access on all devices. This starts a deletion review.','Request deletion'],
@@ -50,8 +69,11 @@ export function bindActions(root,ctx,paint){
    announce('')
    if(data.seed){
     const area=root.querySelector('#enrollment')
-    area.innerHTML='<p>Enter this key in your authenticator. Keep it private.</p><code>'+esc(data.seed)+'</code>'+
+    area.innerHTML='<p>Scan with your authenticator. Keep the QR code and setup key private.</p>'+
+      '<details><summary>Enter a setup key instead</summary><code>'+esc(data.seed)+'</code></details>'+
       form('confirm-mfa',field('Six-digit code','code','text','inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"'),'Verify and enable')
+    area.querySelector('p').after(authenticatorCode(ctx.profile.email,data.seed))
+    window.addEventListener('pagehide',()=>document.querySelector('#enrollment')?.replaceChildren(),{once:true})
     area.querySelector('input').focus()
     return
    }

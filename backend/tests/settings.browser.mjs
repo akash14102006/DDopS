@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {TOTP} from 'otpauth'
+import jsQR from 'jsqr'
 import {openDB} from '../scripts/sqlite.mjs'
 import {provision} from '../scripts/bootstrap-admin.mjs'
 import {join} from 'node:path'
@@ -81,7 +82,15 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await p.locator('[data-account=profile]').waitFor()
  await p.goto(root+'/settings/security')
  await p.click('[data-acct=mfa]')
- const otp=new TOTP({secret:await p.locator('#enrollment code').innerText()})
+  const pixels=await p.locator('#enrollment canvas').evaluate(c=>({
+   width:c.width,data:Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)
+  }))
+  const scanned=jsQR(new Uint8ClampedArray(pixels.data),pixels.width,pixels.width)
+  assert.ok(scanned?.data.startsWith('otpauth://totp/DDopS:'))
+  const params=new URL(scanned.data).searchParams
+  assert.equal(params.get('issuer'),'DDopS')
+  assert.ok(params.get('secret')===await p.locator('#enrollment code').textContent())
+  const otp=new TOTP({secret:params.get('secret')})
  await submit('confirm-mfa',{code:otp.generate({timestamp:Date.now()-30000})})
  const code=(await p.locator('.st-wrap pre').innerText()).split('\n')[0]
  const db=openDB(join(temp,'data','ddops.db'))
