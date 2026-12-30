@@ -258,3 +258,16 @@ The operator approved only an empty **ddops-production** PostgreSQL 17 project i
 Run `python postgres/check.py` from `backend` with `DDOPS_PG_BIN` pointing to a PostgreSQL installation. Set `DDOPS_REQUIRE_DUMP=1` for the full restore check. CI requires the client tools. This check streams an isolated cluster's custom-format dump through memory, restores it in one transaction to a new database in that cluster and compares table counts and content hashes. Cluster roles already exist there. Rehearse role creation, encrypted backup handling and an independent managed restore before any cutover.
 
 On 30 December the worker listing returned zero visible reports twice. The ten indexed reports remained independently readable in Catalyst. A new protected local restore matched ten reports and 320 events. An empty listing does not prove deletion. Preserve the archive and keys, and request the earlier instance snapshots or pre-loss exports before attempting reconciliation.
+
+### Access and release checks · 30 December
+
+| Check | Evidence | Remaining gate |
+| --- | --- | --- |
+| Routing | The deployed India web bundle still includes the combined account page. Authenticated personal Viewers now open a separate access request page in source. | Verify /access, /dashboard and /settings/security on a durable development deployment. An invitation remains mandatory. |
+| Data | Neon development has 39 web and 11 worker tables. A new web process and a new worker process both read their own committed probes. Cleanup removed only those probes. | Production has zero application tables. Use a separately authorized migration with a tested restore before any live transfer. |
+| Archive | The latest read-only inspection matched ten encrypted reports and 320 events. The worker returned zero visible reports, no pending capture and no record before the loss. | Obtain an earlier export or provider snapshot. The listing alone cannot distinguish instance replacement, filtering or deletion. |
+| Web release | The web and Python services have distinct AppSail targets. The bundled history module imported and cloud startup rejected unpinned storage. | Rehearse compatible API versions and rollback with durable storage. Target only the approved service. |
+| Worker release | Run the worker packer with an optional -WheelCache directory of the exact pinned wheels. Package verification rejects unexpected or missing content. | Zoho must still inspect the package. Preserve the rejected archive and the running worker. |
+| Identity | Google-only password setup is available in source after fresh authentication. The Brevo connector reports delivery of the support message. | Confirm hosted SMTP egress and separate inbox delivery. Require private password setup, MFA and the audited grant on the authoritative account. |
+
+From backend, build both projects and run `node tests/account.browser.mjs` followed by `node tests/account.browser.mjs --with-worker`. The connected check packages a fresh web copy and uses its local entry point, Python virtual environment, isolated TLS mail sink and private database. It opens a real investigation, reloads the report and downloads it. Neither browser check proves AppSail delivery or a hosted model call.
