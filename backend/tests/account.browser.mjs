@@ -7,7 +7,7 @@ import {randomBytes} from 'node:crypto'
 import {mkdtempSync,cpSync,writeFileSync,rmSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
-import {spawn} from 'node:child_process'
+import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
 import {setTimeout as wait} from 'node:timers/promises'
 import assert from 'node:assert/strict'
@@ -23,12 +23,26 @@ const smtp=new SMTPServer({secure:true,key:pair.private,cert:pair.cert,disabledC
  onData(stream,s,cb){let msg='';stream.on('data',d=>msg+=d);stream.on('end',()=>{mail.push(msg.replace(/=\r?\n/g,'').replaceAll('=3D','='));cb()})}})
 smtp.on('error',e=>console.log(e.code))
 const root='http://127.0.0.1:18379'
-let browser,proc
+const withWorker=process.argv.includes('--with-worker')
+let browser,proc,worker
 try{
+ const runtime={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,LOCALAPPDATA:temp,
+  TEMP:temp,TMP:temp,DDOPS_NO_LOCAL_KEYS:'1',FEDEX_ENABLED:'false',DDOPS_GRAPH:'off',DDOPS_PROMETHEUS:'off'}
+ if(withWorker){
+  // Use the packaged web assets with the local entry point. Never inherit cloud secrets.
+  const bundle=execFileSync(process.execPath,['scripts/pack-catalyst.mjs'],{encoding:'utf8'}).trim()
+  cpSync(bundle,temp,{recursive:true})
+  Object.assign(runtime,{DDOPS_HOME:join(temp,'agents','.runtime'),DDOPS_AGENT_PORT:'18971'})
+  worker=spawn(resolve('agents/.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python'),['server.py'],{
+   cwd:resolve('agents'),windowsHide:true,env:{...runtime,DDOPS_BRIDGE:'1',DDOPS_PARENT_WATCH:'1',
+    DDOPS_AUTH_DB:join(temp,'data','ddops.db'),DDOPS_MCP_SERVER:join(temp,'observer','mcp.cjs'),
+    GRAPH_HOME:join(temp,'data','graph3d'),HF_HUB_OFFLINE:'1',DDOPS_DEEP:'0'}})
+  worker.stderr.on('data',chunk=>{if(/Error:/.test(chunk))console.error('Local worker raised an error')})
+ }else runtime.DDOPS_STORE=store
  await new Promise(ok=>smtp.listen(18465,'127.0.0.1',ok))
- proc=spawn(process.execPath,[resolve('scripts/server.mjs')],{cwd:temp,windowsHide:true,env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,
+ proc=spawn(process.execPath,[withWorker?join(temp,'scripts/server.mjs'):resolve('scripts/server.mjs')],{cwd:temp,windowsHide:true,env:{...runtime,
   GOOGLE_CLIENT_ID:randomBytes(12).toString('hex'),GOOGLE_CLIENT_SECRET:randomBytes(32).toString('hex'),
-  PORT:18379,DDOPS_MFA_KEY:key,DDOPS_STORE:store,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
+  PORT:18379,DDOPS_MFA_KEY:key,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
  proc.stderr.on('data',d=>console.log(d.toString().slice(0,135)))
  for(let i=0;i<80;i++){if(await fetch(root+'/healthz').then(r=>r.ok).catch(()=>false))break;await wait(250)}
  assert.equal(proc.exitCode,null)
@@ -165,10 +179,11 @@ try{
  assert.equal(await p.evaluate(async()=>(await fetch('/api/me')).status),401)
  console.log('PASS isolated browser, SMTP TLS and revocation')
  mail.length=0
- await adminSettings({p,root,submit,openLink,key,temp,password})
+ await adminSettings({p,root,submit,openLink,key,temp,password,withWorker})
 }finally{
  await browser?.close()
  if(proc&&proc.exitCode===null){proc.kill();await once(proc,'exit')}
+ if(worker&&worker.exitCode===null){worker.kill();await once(worker,'exit')}
  smtp.close()
  rmSync(resolve('observer',store),{recursive:true,force:true,maxRetries:4})
  if(temp.startsWith(join(tmpdir(),'ddops-identity-')))rmSync(temp,{recursive:true,force:true,maxRetries:4})

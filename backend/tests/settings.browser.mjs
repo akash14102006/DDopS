@@ -80,7 +80,7 @@ export async function viewerSettings(p,root,submit){
  await p.click('[data-acct="logout-all"]')
  await submit('logout-all')
 }
-export async function adminSettings({p,root,submit,openLink,key,temp,password}){
+export async function adminSettings({p,root,submit,openLink,key,temp,password,withWorker}){
  const email='settings-admin@example.invalid'
  await p.click('[data-acct="signup"]')
  await p.check('[name=terms]')
@@ -133,10 +133,32 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  }
  assert.deepEqual(pageErrors,[])
  await p.locator('#actionForm').waitFor()
- // This account harness has an isolated database and no worker bridge.
- await p.locator('#workerStatus').waitFor()
- assert.equal(await p.locator('#actionForm .send').isDisabled(),true)
- assert.equal(await p.locator('#modelChoice').inputValue(),'')
+ if(withWorker){
+  await p.locator('#modelChoice option[value=evidence]').waitFor({state:'attached',timeout:30000})
+  await p.selectOption('#modelChoice','evidence')
+  await p.fill('#query','Review website access denials in this session.')
+  await p.click('#actionForm .send')
+  await p.waitForURL(/\/investigations\/[a-f0-9]{32}$/, {timeout:20000})
+  const report=p.locator('[data-a=exportRun]')
+  await report.waitFor({timeout:30000})
+  const path=new URL(p.url()).pathname
+  await p.reload()
+  await report.waitFor()
+  const run=await p.evaluate(async path=>(await fetch('/api/ops'+path)).json(),path)
+  assert.equal(run.id,path.split('/').at(-1))
+  assert.ok(run.output.report&&run.events.length)
+  console.log('PASS persisted LangGraph report',run.state,[...new Set(run.events.map(e=>e.node))].join(','))
+  await routeScreens(p,'workspace-report')
+  const download=p.waitForEvent('download')
+  await report.click()
+  assert.equal(await (await download).failure(),null)
+  await p.goto(root+'/chat')
+  await p.locator('#actionForm').waitFor()
+ }else{
+  await p.locator('#workerStatus').waitFor()
+  assert.equal(await p.locator('#actionForm .send').isDisabled(),true)
+  assert.equal(await p.locator('#modelChoice').inputValue(),'')
+ }
  for(const [kind,button] of [['files','pickFiles'],['skills','pickSkill'],['plugins','pickPlugin']]){
   await p.click('[data-a="attach:'+kind+'"]')
   await p.locator('[data-a="'+button+'"]').waitFor()
@@ -145,7 +167,7 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
   await p.locator('[data-a="nav:'+index+'"]:visible').first().click()
   await p.locator(selector).waitFor()
  }
- console.log('PASS administrator workspace, attachments, navigation and disconnected worker state')
+ console.log('PASS administrator workspace, attachments and navigation',withWorker?'connected':'disconnected')
  await p.locator('[data-a="nav:8"]:visible').first().click()
  await p.click('[data-a="settingTab:tools"]')
  const summary=p.waitForResponse(r=>r.url()===root+'/api/observer/summary')
@@ -187,7 +209,7 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await submit('login',{email:judge,password})
  await p.locator('.jury-review').waitFor()
  await routeScreens(p,'jury-dashboard')
- await p.getByText('No automated investigations to review.').waitFor()
+ if(!withWorker)await p.getByText('No automated investigations to review.').waitFor()
  for(const width of [320,768,1366]){
   await p.setViewportSize({width,height:760})
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
