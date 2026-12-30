@@ -78,6 +78,30 @@ def snapshot_state(url):
     return result
 
 
+def logical_restore(binaries, url, secret, port, before):
+    """Round-trip a custom-format dump into an empty database in this test cluster."""
+    suffix = '.exe' if os.name == 'nt' else ''
+    dump, restore = (binaries/(name+suffix) for name in ('pg_dump','pg_restore'))
+    if not (dump.is_file() and restore.is_file()):
+        if os.environ.get('CI') or os.environ.get('DDOPS_REQUIRE_DUMP') == '1':
+            raise RuntimeError('PostgreSQL client utilities required for restore checks')
+        print('Logical restore skipped locally. Missing pg_dump or pg_restore.', flush=True)
+        return
+    # Do not inherit service definitions or pass a password to the process list.
+    env = {k:os.environ[k] for k in ('PATH','SystemRoot','TEMP','TMP') if k in os.environ}
+    env.update(PGHOST='127.0.0.1', PGPORT=str(port), PGUSER='operator', PGPASSWORD=secret)
+    options = dict(check=True, env=env, timeout=90, stdout=subprocess.PIPE)
+    archive = subprocess.run([dump,'-w','-Fc','-d','postgres'], **options).stdout
+    with psycopg.connect(url, autocommit=True) as db:
+        db.execute('CREATE DATABASE recovery_copy TEMPLATE template0')
+    subprocess.run([restore,'-w','--exit-on-error','--single-transaction','-d','recovery_copy'],
+                   input=archive, **options)
+    copy = url.rsplit('/',1)[0]+'/recovery_copy'
+    if snapshot_state(copy) != before:
+        raise RuntimeError('Logical restore failed content verification')
+    print('Logical restore into empty database matched',len(before),'tables',flush=True)
+
+
 def check(url,restore):
     pins = [secrets.token_hex(16) for _ in range(2)]
     clients = {}
@@ -153,6 +177,7 @@ def main():
         def restore():
             nonlocal dbdir
             before=snapshot_state(url)
+            logical_restore(binaries,url,secret,port,before)
             stop()
             # Offline physical restore on the same PostgreSQL build. Never copy a running cluster.
             backup=shutil.copytree(dbdir,root/'frozen')
