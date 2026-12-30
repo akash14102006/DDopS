@@ -252,3 +252,11 @@ The private input limit is 2,400 bytes for excerpts and 480 bytes for skill inst
 * Browser suite retained the same sidebar, header and main through 17 menus plus Back and Forward without additional history reads. Verified a real exported request in the private MCP panel locally. 98 regressions and 18 evaluations passed. Versioned asset assertions passed separately.
 * Monitoring polls every six seconds while visible. Current instance only, last 15 minutes, up to 12 private requests. Server selects owner and trace. Street tiles and GPS require separate user actions. The map follows this device only. No FedEx tracking or location history.
 * Hosted Neon now has a personal report joined to its verified owner and scope. Groq HTTP 200 with 155 input and 516 output tokens, recorded request trace, intake, diagnosis and review. No report body copied. Signed-in hosted clicks and actual device location still need browser confirmation.
+
+## Personal agent · 30 December 2026
+
+* AppSail Development 45026000000225018 runs e8e8969. Verified all 33 page shells, actual served JS SHA-256 b896f63955660ef2d2f2f9271711567dc6d6a6e93e96fa64648df757058edb39 and three Lottie responses with valid layers.
+* Personal Groq requests use scripts/report-skill.mjs. The browser builds the table and collapsible execution log. Voice input requires a supported speech service and explicit permission. Review transcripts before submitting. No command execution or generated internal reasoning.
+* Live MCP request evidence is included by default with a visible opt-out. The dashboard map is device-only. No location is inferred for a software incident.
+* Isolated real Groq run used 481 tokens. Stream stages, answer placement, table, report reload, graph, isolation and MFA passed. 98 tests and 18 evaluations passed before final SQL instruction and spacing changes. Route suite and SQL prompt selection passed after those adjustments.
+* Hosted Neon still contained only the prior report. A signed-in investigation on this build, provider streaming timing and physical microphone input remain unverified.
