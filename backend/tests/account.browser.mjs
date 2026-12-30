@@ -43,6 +43,15 @@ try{
  proc=spawn(process.execPath,[withWorker?join(temp,'scripts/server.mjs'):resolve('scripts/server.mjs')],{cwd:temp,windowsHide:true,env:{...runtime,
   GOOGLE_CLIENT_ID:randomBytes(12).toString('hex'),GOOGLE_CLIENT_SECRET:randomBytes(32).toString('hex'),
   PORT:18379,DDOPS_MFA_KEY:key,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
+ proc.stdout.on('data',chunk=>{
+  for(const line of chunk.toString().split('\n')){
+   try{
+    const item=JSON.parse(line)
+    if(item.component==='observer'&&['connection','summary'].includes(item.action))
+     console.log('MCP',item.action,item.outcome)
+   }catch{}
+  }
+ })
  proc.stderr.on('data',d=>console.log(d.toString().slice(0,135)))
  for(let i=0;i<80;i++){if(await fetch(root+'/healthz').then(r=>r.ok).catch(()=>false))break;await wait(250)}
  assert.equal(proc.exitCode,null)

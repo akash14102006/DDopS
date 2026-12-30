@@ -33,7 +33,11 @@ async function connect() {
       const ret = await client.callTool({ name, arguments: args }, undefined, {
         timeout: 4000,
       });
-      if (ret.isError) throw Error("MCP read failed");
+      if (ret.isError) {
+        if(ret.content?.[0]?.text==="Read limit reached")
+          throw Object.assign(Error("MCP read limit reached"),{code:"MCP_LIMIT"});
+        throw Error("MCP read failed");
+      }
       const data = ret.content[0]?.text;
       if (!data || data.length > 24000) throw Error("Invalid response");
       const parsed = JSON.parse(data);

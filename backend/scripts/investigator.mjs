@@ -128,8 +128,20 @@ export function investigator({DB,run,read,delivery,bridge}){
  for(const n of ['Code','SQL','Diagnosis'])graph.addEdge('Correlation',n)
  graph.addEdge(['Code','SQL','Diagnosis'],'Judge').addEdge('Judge','Report').addEdge('Report',END)
  const workflow=graph.compile()
+ // Each scan can read 11 tools. Share one clock between periodic and failure-triggered scans.
+ // Six starts per minute leave at least 54 of the 120 reads for interactive queries.
+ let earliest=0,deferred
  function scan(){
-  if(stopped||pending)return pending
+  if(stopped)return
+  const delay=earliest-Date.now()
+  if(delay>0){
+   deferred??=setTimeout(()=>{deferred=null;scan()},delay).unref()
+   return pending
+  }
+  if(pending)return pending
+  clearTimeout(deferred)
+  deferred=null
+  earliest=Date.now()+10000
   stage=[]
   pending=workflow.invoke({requests:[]}).catch(e=>{
    snapshot={...snapshot,status:'Scan unavailable',attempt:Date.now()}
@@ -152,5 +164,5 @@ export function investigator({DB,run,read,delivery,bridge}){
   ops.push(stmt('INSERT INTO ledger(tenant,actor,action,subject,at) SELECT ?,?,?,?,? WHERE changes()=1',tenant,actor,'Investigation '+state,id,now))
   return DB.batch(ops)[0].meta.changes===1
  }
- return {scan,summary,decide,start(){scan();timer=setInterval(scan,Math.max(5000,Math.min(60000,Number(process.env.DDOPS_SCAN_MS)||15000))).unref()},async close(){stopped=true;clearInterval(timer);await pending}}
+ return {scan,summary,decide,start(){scan();timer=setInterval(scan,Math.max(5000,Math.min(60000,Number(process.env.DDOPS_SCAN_MS)||15000))).unref()},async close(){stopped=true;clearInterval(timer);clearTimeout(deferred);await pending}}
 }

@@ -60,8 +60,8 @@ async function api(path,body,signal){
  }
  if(!response.ok){
   const err=Error(obj.error||'Please try again.')
+  err.status=response.status
   if(path==='account/login'){
-   err.status=response.status
    const id=response.headers.get('X-Request-ID')
    if(/^[0-9a-f-]{36}$/.test(id||''))err.reference=id
   }
@@ -318,7 +318,7 @@ async function observe(){
  if(reading||!can('manage')||!$('#observations'))return
  reading=true
  try{observation=await api('observer/summary',undefined,AbortSignal.timeout(12000))}
- catch{observation={state:'Disconnected',traces:[]}}
+ catch(e){observation=e.status===429?{...observation,state:'Rate limited'}:{state:'Disconnected',traces:[]}}
  finally{reading=false}
  const target=$('#observations')
  if(target)target.innerHTML=observationPanel(view===9)

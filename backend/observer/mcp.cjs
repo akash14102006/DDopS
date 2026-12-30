@@ -29,7 +29,10 @@ function expose(name, description, params, fn) {
     async (args) => {
       try {
         if (Date.now() >= next) { next = Date.now()+60000; budget = 120; }
-        if (budget-- <= 0) throw Error();
+        if (budget <= 0) {
+          return {isError:true,content:[{type:"text", text:"Read limit reached"}]};
+        }
+        budget--;
         const text = JSON.stringify(fn(args));
         if (text.length > 24000) throw Error();
         console.error(JSON.stringify({tool:name,at:Date.now(),outcome:"read"}));

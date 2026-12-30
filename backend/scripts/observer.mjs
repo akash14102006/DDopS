@@ -104,7 +104,10 @@ export function observer(run,DB,delivery,bridge){
     return reply(200,{metrics,findings})
    }
    const coverage=[]
-   const optional=(tool,args)=>read(tool,args).catch(()=>{coverage.push(args.kind||args.metric);bridge?.gap();return []})
+   const optional=(tool,args)=>read(tool,args).catch(e=>{
+    if(e.code==='MCP_LIMIT')throw e
+    coverage.push(args.kind||args.metric);bridge?.gap();return []
+   })
    const [traces,volume,errors,external,workers]=await Promise.all([
     optional('recent_traces',{...scope,kind:'http',limit:12}),
     optional('recent_metrics',{...scope,metric:'website.volume',limit:1}),
@@ -118,7 +121,9 @@ export function observer(run,DB,delivery,bridge){
    try{agentsView=agents.summary()}catch{agentsView={status:'Storage unavailable',incidents:[]}}
    return reply(200,{agents:env.PUBLIC_JURY?undefined:agentsView,service,traces,external,workers,volume:volume[0],errors:errors[0],
     coverage,state:coverage.length?'Partial':!last?'No data':Date.now()-Date.parse(last)>120000?'Stale':'Observed'})
-  }catch{
+  }catch(e){
+   // Keep the server alive so exhausting its read budget never resets that budget.
+   if(e.code==='MCP_LIMIT')return reply(429,{error:'Observer read limit reached. Retry in a minute.'})
    if(session&&session===current){const old=session;session=null;await old.close().catch(()=>{});reconnect()}
    return reply(503,{error:'Disconnected'})
   }finally{inflight--}

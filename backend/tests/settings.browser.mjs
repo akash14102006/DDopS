@@ -172,8 +172,10 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password,wi
  await p.click('[data-a="settingTab:tools"]')
  const summary=p.waitForResponse(r=>r.url()===root+'/api/observer/summary')
  await p.click('[data-a="nav:9"]')
- const observed=await (await summary).json()
- assert.ok(observed.volume?.total>0,'Missing website counter')
+ const response=await summary
+ assert.equal(response.status(),200,'Observer summary unavailable')
+ const observed=await response.json()
+ assert.ok(observed.volume?.total>0,'Missing website counter, state '+observed.state+', gaps '+observed.coverage?.join(','))
  const trace=observed.traces.find(r=>r.trace_id&&r.operation)
  assert.ok(trace,'Missing website trace')
  await p.click('#observations [data-a="evidence:'+trace.trace_id+'"]')
