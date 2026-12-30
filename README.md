@@ -43,7 +43,7 @@ New accounts start as private Viewers. Shared evidence requires an invitation an
 
 ## Run it on Windows
 
-Use **Windows x64**, **Node.js 24.15+** with npm, **Python 3.12** with `py`, **JDK 21** and `curl.exe`. Make sure `java` and `javac` are on your PATH.
+Use **Windows x64**, **Node.js 24.22.1+ (24.x)** with npm, **Python 3.12** with `py`, **JDK 21** and `curl.exe`. Make sure `java` and `javac` are on your PATH.
 
 Open PowerShell in the project folder and run
 

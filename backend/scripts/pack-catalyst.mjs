@@ -19,6 +19,7 @@ for(const f of ['dist/server/index.js','agents/client.cjs','graph/model.cjs','gr
 for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')))copy('drizzle/'+f)
 for(const f of ['action-system','bridge','cloud-history','history-sync','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','policies','public-pages','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
 copy('scripts/preload.cjs')
+copy('scripts/catalyst-runtime.mjs')
 copy('scripts/postgres.mjs')
 await build({entryPoints:['scripts/postgres-io.mjs'],platform:'node',bundle:true,format:'esm',target:'node24',
  banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url)"},
@@ -37,7 +38,9 @@ for(const f of ['connector','mcp']){
 }
 writeFileSync(out+'/observer/package.json','{"type":"commonjs"}')
 writeFileSync(out+'/package.json','{"private":true,"type":"module","scripts":{"start":"node cloud.mjs"}}')
-writeFileSync(out+'/cloud.mjs',`const port=process.env.X_ZOHO_CATALYST_LISTEN_PORT
+writeFileSync(out+'/cloud.mjs',`import {requirePatchedNode} from './scripts/catalyst-runtime.mjs'
+requirePatchedNode(process.versions.node)
+const port=process.env.X_ZOHO_CATALYST_LISTEN_PORT
 if(!port)throw Error('AppSail port required')
 Object.assign(process.env,{NODE_ENV:'production',HOST:'0.0.0.0',PORT:port,ORIGIN:${JSON.stringify(origin)},FEDEX_ENABLED:'false',DDOPS_CATALYST:'1',DDOPS_PROMETHEUS:'off',DDOPS_GRAPH:'off'})
 await import('./scripts/server.mjs')

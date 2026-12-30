@@ -4,7 +4,7 @@ Use the local Windows checkout. Keep secrets out of Git, chat, issue reports and
 
 ## 1 · Local configuration
 
-1. Run `npm run setup` from the repository root. Use Node 24.15 or later on the 24.x line.
+1. Run `npm run setup` from the repository root. Use Node 24.22.1 or later on the 24.x line.
 2. Edit **backend/.env** locally. Use [.env.example](../backend/.env.example) as a list of names. Add only populated settings. Preserve existing keys. Production ignores this file.
 3. Set `DDOPS_CONTACT` to a monitored privacy address. Review [the release gates](ENTERPRISE.md) before inviting people.
 4. Keep the existing `DDOPS_MFA_KEY`. A new installation needs a unique 32-byte base64 key. From **backend** the following adds one only if the key is absent. Restrict access to your OS account and back it up separately from SQLite.
