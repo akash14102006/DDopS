@@ -1,0 +1,39 @@
+name: DDopS staging
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: ddops-singapore-rehearsal
+  cancel-in-progress: false
+jobs:
+  persistence:
+    if: github.ref == 'refs/heads/main' && github.repository == 'akash14102006/DDopS'
+    runs-on: ubuntu-latest
+    environment: ddops-neon-rehearsal
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build in an isolated runner
+        run: |
+          for dir in . graph observer; do
+            npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund
+          done
+          python -m pip install -r agents/requirements.txt
+          python scripts/assets.py --encoder-only
+          npm --prefix graph run build
+          npm run build
+      - name: Verify account, trace and checkpoint across processes
+        env:
+          REHEARSAL_PROFILE: ${{ secrets.REHEARSAL_PROFILE }}
+        run: node postgres/stage.mjs

@@ -1,0 +1,196 @@
+// Manual staging only. Neither service inherits the other's credentials.
+import {SMTPServer} from 'smtp-server'
+import selfsigned from 'selfsigned'
+import {spawn} from 'node:child_process'
+import {randomBytes} from 'node:crypto'
+import {once} from 'node:events'
+import {mkdtempSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
+import {resolve,join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {setTimeout as wait} from 'node:timers/promises'
+import {policies} from '../scripts/policies.mjs'
+import {createRequire} from 'node:module'
+import {openPostgres} from '../scripts/postgres.mjs'
+
+const check=(ok,step)=>{if(!ok)throw new Error(step)}
+const rand=()=>randomBytes(24).toString('hex')
+const endpoint='ep-quiet-bonus-bs0jiumr.c-7.ap-southeast-1.aws.neon.tech'
+const root=mkdtempSync(join(tmpdir(),'ddops-rehearsal-'))
+const base={PATH:process.env.PATH,DDOPS_STORAGE:'postgres',FEDEX_ENABLED:'false',DDOPS_NO_LOCAL_KEYS:'1'}
+const processes=new Set()
+let stage='scope',mail
+function pass(label){
+ console.log('PASS '+label)
+ if(process.env.GITHUB_STEP_SUMMARY)
+  writeFileSync(process.env.GITHUB_STEP_SUMMARY,'* '+label+'\n',{flag:'a'})
+}
+async function until(fn){
+ for(let n=0;n<90;n++){
+  const result=await fn()
+  if(result)return result
+  await wait(500)
+ }
+ throw Error('Deadline')
+}
+function start(exe,args,env){
+ const proc=spawn(exe,args,{env,cwd:root,stdio:'ignore'})
+ processes.add(proc)
+ return proc
+}
+async function stop(proc){
+ if(proc.exitCode===null&&proc.signalCode===null){
+  const done=once(proc,'exit')
+  proc.kill('SIGTERM')
+  const timer=setTimeout(()=>proc.kill('SIGKILL'),8000)
+  try{await done}finally{clearTimeout(timer)}
+ }
+ processes.delete(proc)
+}
+async function main(){
+ check(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='akash14102006/DDopS'&&
+  process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch','scope')
+ const cfg=JSON.parse(process.env.REHEARSAL_PROFILE)
+ delete process.env.REHEARSAL_PROFILE
+ check(cfg.project==='gentle-dream-86297940'&&cfg.revision===process.env.GITHUB_SHA,'target')
+ function role(name){
+  const p='DDOPS_'+name.toUpperCase()
+  check(/^[a-f0-9]{60}$/.test(cfg[name])&&/^[a-f0-9]{32}$/.test(cfg[name+'_pin']),'profile')
+  return {...base,[p+'_STORE_ID']:cfg[name+'_pin'],[p+'_POSTGRES']:
+   'postgresql://ddops_'+name+'_app:'+cfg[name]+'@'+endpoint+'/neondb'}
+ }
+ stage='development guard'
+ const web=role('web'),worker=role('worker')
+ const db=openPostgres(web)
+ try{
+  const existing=db.prepare("SELECT count(*) AS n FROM accounts WHERE email IS NULL OR email NOT LIKE 'rehearsal-%@example.invalid'").bind().first()
+  check(existing.n===0,'non-rehearsal account')
+ }finally{db.close()}
+ stage='private TLS mail receiver'
+ const pair=await selfsigned.generate([{name:'commonName',value:'localhost'}],{keySize:2048,
+  extensions:[{name:'subjectAltName',altNames:[{type:2,value:'localhost'},{type:7,ip:'127.0.0.1'}]}]})
+ const auth=rand(),email='rehearsal-'+rand().slice(0,24)+'@example.invalid',inbox=[]
+ writeFileSync(join(root,'root.pem'),pair.cert)
+ mail=new SMTPServer({secure:true,key:pair.private,cert:pair.cert,disabledCommands:['STARTTLS'],
+  onAuth(a,s,cb){cb(a.password===auth?null:Error(),{user:a.username})},
+  onRcptTo(a,s,cb){cb(a.address===email?null:Error())},
+  onData(stream,s,cb){let body='';stream.on('data',d=>body+=d);stream.on('end',()=>{
+   inbox.push(body.replace(/=\r?\n/g,'').replaceAll('=3D','='));cb()
+  })}})
+ await new Promise(ok=>mail.listen(18465,'127.0.0.1',ok))
+ const store='.verify-'+rand().slice(0,16)
+ const mfa=randomBytes(32).toString('base64')
+ const website=async port=>{
+  const proc=start(process.execPath,['--require',resolve('scripts/preload.cjs'),resolve('scripts/server.mjs')],
+   {...web,PORT:String(port),DDOPS_MFA_KEY:mfa,DDOPS_STORE:store,DDOPS_MAIL_APPROVED:'1',
+    SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',
+    SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(root,'root.pem')})
+  const origin='http://127.0.0.1:'+port
+  await until(async()=>{
+   check(proc.exitCode===null,'startup')
+   return fetch(origin+'/readyz').then(r=>r.ok).catch(()=>false)
+  })
+  const call=async(path,status,data,cookie='')=>{
+   const r=await fetch(origin+path,{method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,
+    headers:{origin,cookie,'x-ddops':'console','content-type':'application/json'},signal:AbortSignal.timeout(30000)})
+   check(r.status===status,'response '+r.status)
+   return r
+  }
+  return {proc,call}
+ }
+ stage='first web instance'
+ const a=await website(18470)
+ stage='account verification'
+ const user={email,password:rand(),terms:policies.hash}
+ await a.call('/api/account/signup',202,user)
+ await a.call('/api/account/login',401,user)
+ const token=await until(()=>inbox.join('\n').match(/#verify=([\w-]{43})/)?.[1])
+ await a.call('/api/account/verify',200,{token,password:user.password})
+ const session=(await a.call('/api/account/login',200,user)).headers.get('set-cookie').split(';')[0]
+ stage='second web instance'
+ const b=await website(18471)
+ async function viewer(instance){
+  const r=await instance.call('/api/account/me',200,null,session)
+  const profile=await r.json()
+  check(profile.email===email&&profile.role==='viewer','identity')
+  await instance.call('/api/account/operations',403,null,session)
+ }
+ await viewer(b)
+ await stop(a.proc)
+ stage='web replacement'
+ const c=await website(18470)
+ await viewer(c)
+ await b.call('/api/logout',204,{},session)
+ await c.call('/api/account/me',401,null,session)
+ pass('Verified signup, TLS mail capture, Viewer isolation, session reuse on B and replacement A, logout revocation')
+ stage='request correlation'
+ const id=(await c.call('/api/me',401)).headers.get('x-request-id')
+ check(/^[a-f0-9]{32}$/.test(id),'missing request trace')
+ process.env.DDOPS_STORE=store
+ const {DatabaseSync}=await import('node:sqlite')
+ const {decode}=createRequire(import.meta.url)('../observer/evidence.cjs')
+ const signals=new DatabaseSync(resolve('observer',store,'evidence.sqlite'),{readOnly:true})
+ const rows=await until(()=>{
+  const rows=signals.prepare('SELECT * FROM events WHERE trace_id=?').all(id).map(decode)
+  return rows.some(x=>x.signal==='trace'&&x.kind==='http')&&rows.some(x=>x.signal==='log')&&rows
+ })
+ signals.close()
+ const span=rows.find(x=>x.signal==='trace'&&x.kind==='http')
+ check(span.status===401&&rows.some(x=>x.signal==='log'&&x.span_id===span.span_id&&x.status===401),'correlation')
+ check(rows.some(x=>x.operation==='postgres.statement'&&x.parent_id===span.span_id),'database child')
+ pass('Real HTTP 401, correlated log and PostgreSQL span · '+id)
+ await stop(b.proc)
+ await stop(c.proc)
+ const record={id:String(span.id)}
+ for(const key of ['signal','service','observed_at','trace_id','span_id','status','ms','group','method'])record[key]=span[key]
+ stage='worker start'
+ const workerEnv={...worker,DDOPS_HOME:root,DDOPS_BRIDGE:'1',DDOPS_AGENT_PORT:'18479',DDOPS_MODEL:''}
+ const startWorker=async()=>{
+  const child=start('python',[resolve('agents/server.py')],workerEnv)
+  const call=async(path,data)=>{
+   const key=readFileSync(join(root,'backend.key'),'utf8').trim()
+   return fetch('http://127.0.0.1:18479'+path,{headers:{authorization:'Bearer '+key,'content-type':'application/json'},
+    method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000)})
+  }
+  await until(async()=>{
+   check(child.exitCode===null,'worker exited')
+   return call('/health').then(r=>r.ok).catch(()=>false)
+  })
+  return {child,call}
+ }
+ const first=await startWorker()
+ const path='/runs/'+id
+ const investigation={id,kind:'auto',question:'Review the observed access denial',records:[record],sources:{},as_of:new Date().toISOString()}
+ stage='investigation'
+ for(let i=0;i<2;i++)check((await first.call('/host',investigation)).status===202,'submission')
+ async function state(client,expected){
+  await until(async()=>{
+   const r=await client.call(path)
+   check(r.ok,'run read')
+   const run=await r.json()
+   check(run.state!=='failed','execution')
+   return run.state===expected
+  })
+ }
+ await state(first,'awaiting_review')
+ await stop(first.child)
+ stage='checkpoint resume'
+ const second=await startWorker()
+ await state(second,'awaiting_review')
+ const decision={reviewer:'staging-check',choice:'reject',reason:'No changes in a staging rehearsal'}
+ check((await second.call(path+'/review',decision)).status===202,'review')
+ await state(second,'reject')
+ check((await second.call(path+'/review',decision)).status===409,'duplicate review')
+ const history=await (await second.call(path+'/history')).json()
+ check(history.filter(x=>x.node==='reporter'&&x.phase==='finished').length===1,'report count')
+ await stop(second.child)
+ for(const f of ['runs.db','groq.db','checkpoints.db','data/ddops.db'])check(!existsSync(join(root,f)),'fallback')
+ pass('LangGraph review resumed on replacement worker, one report, duplicate review denied, no application SQLite fallback')
+}
+try{await main()}catch(e){
+ const reason=/^(response [0-9]{3}|startup|Deadline|correlation|database child|missing request trace|worker exited|execution|submission|review|report count|identity|profile|target|Database unavailable|Database statement refused)$/.test(e.message)?' '+e.message:''
+ console.error('Rehearsal stopped at '+stage+reason)
+ process.exitCode=1
+}finally{
+ for(const proc of processes)await stop(proc)
+ mail?.close()
+}
