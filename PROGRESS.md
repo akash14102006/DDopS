@@ -127,3 +127,5 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 * **Stage 4 · Brevo delivery** · Hosted policy returned mail ready. Brevo MCP actions and authorized event API credentials were unavailable. The earlier 525 did not supply a verified dedicated IP. No trust change or reset on the owner account. No new private signup or inbox confirmation was available.
 
 * **Stage 5 · Administrator access** · Chrome decoded the locally generated authenticator QR and verified the code with the application. Isolated MFA, designated administrator access, Viewer denial, session revocation and recovery-code sign-in passed. No real grant or real MFA enrollment.
+
+* **Stage 6 · Release review** · Four newly visible settled reports were preserved in the existing encrypted Catalyst archive. A new protected restore matched all 10 indexed reports and 320 events. Four worker records visible, zero pending capture and zero pre-loss records. All three originals remain unresolved.

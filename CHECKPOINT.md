@@ -137,3 +137,10 @@ Hosted policy returned mail ready. Brevo MCP actions and authorized event API cr
 
 Chrome decoded the locally generated authenticator QR and verified the code with the application. Isolated MFA, designated administrator access, Viewer denial, session revocation and recovery-code sign-in passed. No real grant or real MFA enrollment.
 * Owner designation ending b9f2 is unchanged. The workstation SQLite database lacks that account and the bootstrap table. The local operator approval file is absent. No conclusion about hosted account existence follows from the local file. Require an authoritative durable account, private owner enrollment and fresh challenge before applying the grant. Do not use staging identities.
+
+## Stage 6 · Release review · 30 December 2026 IST
+
+Four newly visible settled reports were preserved in the existing encrypted Catalyst archive. A new protected restore matched all 10 indexed reports and 320 events. Four worker records visible, zero pending capture and zero pre-loss records. All three originals remain unresolved.
+* 90d5f0a verified cold restoration, rollback before new writes and return to the restored PostgreSQL 17.12 cluster with matching data across 49 tables. A replacement worker resumed the stored review once. No managed production restore was attempted.
+* Passed 75 Node tests, 10 graph tests, 21 Python tests, 18 blind cases, builds, Chrome with isolated SMTP, worker smoke, unpinned bundle rejection and observer trace `41b971806572b03f9e8df370eb45fcba`. The [staging commit CI](https://github.com/akash14102006/DDopS/actions/runs/52691628675) passed both jobs. Verify the push run for the final documentation revision separately.
+* Release held for provider review, AppSail integration, authorized durable production storage and tested restore, unresolved loss disposition, real email and hosted identity checks, owner MFA and explicit production migration approval. Existing deployments unchanged. FedEx disabled.
