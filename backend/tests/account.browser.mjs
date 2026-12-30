@@ -28,6 +28,11 @@ let browser,proc,worker
 try{
  const runtime={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,LOCALAPPDATA:temp,
   TEMP:temp,TMP:temp,DDOPS_NO_LOCAL_KEYS:'1',FEDEX_ENABLED:'false',DDOPS_GRAPH:'off',DDOPS_PROMETHEUS:'off'}
+ const liveReview=process.argv.includes('--live-personal')
+ if(liveReview){
+  runtime.GROQ_API_KEY=(await import('../scripts/local-providers.mjs')).localProviders().GROQ_API_KEY
+  assert.ok(runtime.GROQ_API_KEY,'A private Groq configuration is required')
+ }
  if(withWorker){
   // Use the packaged web assets with the local entry point. Never inherit cloud secrets.
   const bundle=execFileSync(process.execPath,['scripts/pack-catalyst.mjs'],{encoding:'utf8'}).trim()
@@ -163,6 +168,26 @@ try{
   await p.locator('[data-a="unfile:plugin"]').click()
   await p.screenshot({path:'data/settings-shots/agent-restored-'+width+'.png'})
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ if(liveReview){
+  await p.click('[data-a="attach:plugins"]')
+  await p.click('[data-a="usePlugin:2"]')
+  await p.fill('#query','PostgreSQL rejected SELECT DISTINCT with SQLSTATE 42P10 when ordering by an unselected timestamp. How can we return one row per service ordered by latest span?')
+  const pending=p.waitForResponse(r=>r.url()===root+'/api/account/personal-ask',{timeout:35000})
+  await p.click('#actionForm .send')
+  const response=await pending
+  assert.equal(response.status(),200)
+  const receipt=await response.json()
+  assert.ok(receipt.tokens>0&&receipt.answer.length)
+  assert.ok(['sql','recent_logs','recent_metrics','recent_traces','groq','review'].every(name=>receipt.evidence.some(e=>e.action===name)))
+  await p.click('#private-result a')
+  await p.locator('[data-a^="personalExport:"]').waitFor()
+  await p.reload()
+  await p.locator('[data-a^="personalExport:"]').waitFor()
+  await p.goto(root+'/knowledge-graph')
+  await p.frameLocator('iframe').locator('#counts').filter({hasText:/[1-9]/}).waitFor()
+  console.log('PASS Groq, MCP, SQL, graph and report reload',receipt.tokens,'tokens')
+  await p.goto(root+'/chat')
  }
  await p.locator('#bar [data-a=usage]').click()
  await p.getByText('24 hours',{exact:false}).first().waitFor()
