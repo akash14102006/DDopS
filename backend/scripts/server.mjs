@@ -174,7 +174,7 @@ const server=http.createServer(async(req,res)=>{
   const interactive=!preview&&!auth&&!!who&&session?.expires>Date.now()&&sameOrigin
   const privateReader=!preview&&!!who&&(!req.headers.origin||sameOrigin)&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin')&&trustedHost
   if(archive&&privateReader&&active()&&req.method==='GET'&&url.pathname.startsWith('/api/ops/')){
-   archive.sync(req,who).catch(()=>console.warn('Cloud history sync unavailable'))
+   archive.sync(req,who,null,active).catch(()=>console.warn('Cloud history sync unavailable'))
   }
   if(url.pathname==='/ops/graph'||url.pathname.startsWith('/ops/graph/')){
    if(!bridge)return res.writeHead(404).end()
@@ -196,7 +196,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(archive&&privateReader&&req.method==='GET'&&active()&&who.account){
   env.ARCHIVE_READ=id=>archive.read(req,who,id,active)
-  env.ARCHIVE_SAVE=id=>archive.sync(req,who,id)
+  env.ARCHIVE_SAVE=id=>archive.sync(req,who,id,active)
  }
  const execute=()=>serve(request,env,who)
   const response=await (monitor?monitor.handle(req,execute):execute())

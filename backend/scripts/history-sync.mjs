@@ -55,10 +55,10 @@ export function archivedReport(db,connect){
 export function historySync(db,connect,worker=client){
  const sql=(q,...p)=>db.prepare(q).bind(...p)
  let busy=false,next=0
- return async function sync(req,principal,selected=null){
+ return async function sync(req,principal,selected,active){
   const now=Date.now()
   if((!selected&&(busy||now<next))||principal?.scope!=='local'||!principal.account||
-     !['admin','reviewer','jury'].includes(principal.role))return
+     !['admin','reviewer','jury'].includes(principal.role)||!active?.())return
   if(!selected){busy=true;next=now+5000}
   try{
    const candidate=db.transaction(()=>{
@@ -66,30 +66,39 @@ export function historySync(db,connect,worker=client){
       LEFT JOIN history_archive h ON h.run=a.id AND h.state=a.state
       WHERE a.state NOT IN ('running','queued','submitting','interrupted')
         AND (? IS NULL OR a.id=?) AND h.verified IS NULL AND COALESCE(h.due,0)<=? AND COALESCE(h.attempts,0)<6
-        AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor=a.actor AND l.removed=1)
-      ORDER BY a.created DESC,a.id LIMIT 1`,selected,selected,now).first()
+        AND (a.actor=? OR a.actor='system' OR ?='admin')
+        AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor IN (?,a.actor) AND l.removed=1)
+      ORDER BY a.created DESC,a.id LIMIT 1`,selected,selected,now,principal.actor,principal.role,principal.actor).first()
     if(!r)return
-    sql(`INSERT INTO history_archive(run,state,attempted,attempts,due) VALUES(?,?,?,1,?)
-     ON CONFLICT(run,state) DO UPDATE SET attempts=attempts+1,attempted=excluded.attempted,due=excluded.due`,
-     r.id,r.state,now,now+90000).run()
-    return r
+    const lease=sql(`INSERT INTO history_archive(run,state,attempted,attempts,due) VALUES(?,?,?,1,?)
+     ON CONFLICT(run,state) DO UPDATE SET attempts=attempts+1,attempted=excluded.attempted,due=excluded.due
+     RETURNING attempts`,r.id,r.state,now,now+90000).first()
+    return {...r,attempt:lease.attempts}
    })
    if(!candidate)return
-   const {id,state}=candidate
+   const {id,state,attempt}=candidate
+   const ownsLease=()=>active()&&sql(`SELECT 1 FROM ai_runs a JOIN history_archive h ON h.run=a.id AND h.state=a.state
+    WHERE a.id=? AND a.state=? AND h.verified IS NULL AND h.attempts=? AND h.attempted=? AND h.due>?
+      AND (a.actor=? OR a.actor='system' OR ?='admin')
+      AND NOT EXISTS (SELECT 1 FROM chat_library l WHERE l.run=a.id AND l.actor IN (?,a.actor) AND l.removed=1)`,
+    id,state,attempt,now,Date.now(),principal.actor,principal.role,principal.actor).first()
    try{
     if(!settled(state))refuse()
     const archive=connect(req)
     const detail=await worker.detail(id)
     if(detail.id!==id||detail.state!==state)refuse()
+    if(!ownsLease())return
     const history=await worker.history(id)
     const row={id,created:detail.created,state,kind:detail.kind}
-    const current=sql('SELECT state FROM ai_runs WHERE id=?',id).first()
-    if(current?.state!==state)return
+    if(!ownsLease())return
     const result=await archive.publish({row,detail,history})
-    sql('UPDATE history_archive SET receipt=?,verified=? WHERE run=? AND state=?',result.id,Date.now(),id,state).run()
+    db.transaction(()=>{
+     if(ownsLease())sql('UPDATE history_archive SET receipt=?,verified=? WHERE run=? AND state=?',result.id,Date.now(),id,state).run()
+    })
    }catch{
-    sql('UPDATE history_archive SET due=? + (30000 << attempts) WHERE run=? AND state=?',Date.now(),id,state).run()
-    console.warn('Cloud history pending verification')
+    const changes=sql(`UPDATE history_archive SET due=? + (30000 << attempts)
+     WHERE run=? AND state=? AND attempts=? AND attempted=? AND verified IS NULL`,Date.now(),id,state,attempt,now).run().meta.changes
+    if(changes)console.warn('Cloud history pending verification')
    }
   }finally{if(!selected)busy=false}
  }

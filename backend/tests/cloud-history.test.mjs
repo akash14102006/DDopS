@@ -68,13 +68,13 @@ test('A scoped worker sync records a verification receipt and never runs for a v
  const id=record.row.id
  db.prepare("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,'system',?,'',1,1,'awaiting_review')").bind(id,id).run()
  const sync=()=>historySync(db,()=>archive,{detail:async()=>record.detail,history:async()=>record.history})
- const run=sync(),principal={role:'admin',scope:'local',account:true}
- await run({},{...principal,role:'viewer'})
- await run({},{...principal,scope:'org-test'})
+ const run=sync(),principal={actor:'admin',role:'admin',scope:'local',account:true}
+ await run({},{...principal,role:'viewer'},null,()=>true)
+ await run({},{...principal,scope:'org-test'},null,()=>true)
  assert.equal(rows.size,0)
- await run({},principal)
+ await run({},principal,null,()=>true)
  assert.equal(rows.size,3)
- await sync()({},principal)
+ await sync()({},principal,null,()=>true)
  assert.equal(db.prepare('SELECT attempts FROM history_archive WHERE verified IS NOT NULL').bind().first().attempts,1)
 })
 
@@ -86,7 +86,7 @@ test('Recovered evidence survives a cold reader and never carries an approval gr
  const id=record.row.id,owner={actor:'owner',account:true,role:'reviewer',scope:'local'}
  db.prepare("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,?,?,'',1,1,'awaiting_review')").bind(id,owner.actor,id).run()
  const worker={detail:async()=>record.detail,history:async()=>record.history}
- await historySync(db,()=>archive,worker)({},owner,id)
+ await historySync(db,()=>archive,worker)({},owner,id,()=>true)
  let accesses=0
  const read=archivedReport(db,()=>{accesses++;return cloudHistory(store,key,'a')})
  for(const edit of [{role:'viewer'},{account:false},{actor:'another'},{scope:'org-other'}])
@@ -183,4 +183,54 @@ test('Existing indexed evidence can be verified without adding claims or rewriti
  assert.equal(result.created,false)
  assert.equal(attempts,0)
  assert.deepEqual([...rows],original)
+})
+
+test('A late writer cannot stamp a newer lease or publish hidden or revoked history',async t=>{
+ const db=openDB()
+ t.after(()=>db.close())
+ const {record,archive,rows}=fixture()
+ const {id}=record.row
+ const owner={actor:'owner',scope:'local',role:'reviewer',account:true}
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ sql("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,?,?,'',1,1,'awaiting_review')",id,owner.actor,id).run()
+ const expire=()=>sql('UPDATE history_archive SET due=0 WHERE run=?',id).run()
+ const receipt=()=>sql('SELECT attempts,receipt FROM history_archive WHERE run=?',id).first()
+ const run=(principal,active,hook)=>historySync(db,()=>archive,{
+  detail:async()=>record.detail,
+  history:async()=>{hook?.();return record.history}
+ })({},principal,id,active)
+ await run({...owner,actor:'other'},()=>true)
+ assert.equal(receipt(),undefined)
+ let valid=true
+ await run(owner,()=>valid,()=>{valid=false})
+ assert.equal(rows.size,0)
+ expire()
+ await run(owner,()=>true,()=>sql('INSERT INTO chat_library(actor,run,removed) VALUES(?,?,1)',owner.actor,id).run())
+ assert.equal(rows.size,0)
+ sql('UPDATE chat_library SET removed=0 WHERE run=?',id).run()
+ expire()
+ await run(owner,()=>true,()=>sql('UPDATE history_archive SET attempts=attempts+1 WHERE run=?',id).run())
+ assert.equal(receipt().receipt,null)
+ assert.equal(rows.size,0)
+ expire()
+ await run(owner,()=>true)
+ assert.ok(receipt().receipt)
+})
+
+test('A late cloud acknowledgement cannot replace a receipt owned by the next attempt',async t=>{
+ const db=openDB()
+ t.after(()=>db.close())
+ const {record,archive}=fixture()
+ const {id}=record.row
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ sql("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,'system',?,'',1,1,'awaiting_review')",id,id).run()
+ const next=randomBytes(32).toString('hex')
+ const delayed={async publish(value){
+  const result=await archive.publish(value)
+  sql('UPDATE history_archive SET attempts=attempts+1,receipt=?,verified=? WHERE run=?',next,Date.now(),id).run()
+  return result
+ }}
+ const sync=historySync(db,()=>delayed,{detail:async()=>record.detail,history:async()=>record.history})
+ await sync({},{actor:'member',role:'jury',scope:'local',account:true},id,()=>true)
+ assert.equal(sql('SELECT receipt FROM history_archive WHERE run=?',id).first().receipt,next)
 })
