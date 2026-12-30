@@ -89,7 +89,7 @@ test('Recovered evidence survives a cold reader and never carries an approval gr
  await historySync(db,()=>archive,worker)({},owner,id,()=>true)
  let accesses=0
  const read=archivedReport(db,()=>{accesses++;return cloudHistory(store,key,'a')})
- for(const edit of [{role:'viewer'},{account:false},{actor:'another'},{scope:'org-other'}])
+ for(const edit of [{role:'jury'},{role:'viewer'},{account:false},{actor:'another'},{scope:'org-other'}])
   assert.equal(await read({},{...owner,...edit},id,()=>true),null)
  assert.equal(accesses,0)
  const copy=await read({},owner,id,()=>true)
@@ -231,7 +231,7 @@ test('A late cloud acknowledgement cannot replace a receipt owned by the next at
   return result
  }}
  const sync=historySync(db,()=>delayed,{detail:async()=>record.detail,history:async()=>record.history})
- await sync({},{actor:'member',role:'jury',scope:'local',account:true},id,()=>true)
+ await sync({},{actor:'member',role:'reviewer',scope:'local',account:true},id,()=>true)
  assert.equal(sql('SELECT receipt FROM history_archive WHERE run=?',id).first().receipt,next)
 })
 
@@ -308,7 +308,7 @@ test('A recycled worker can finish indexing fully stored evidence only while aut
  }},key,'a')
  await assert.rejects(wrong.reconcile(randomBytes(16).toString('hex'),state,()=>true))
  assert.deepEqual([...rows],stored)
- const principal={actor:'member',account:true,role:'jury',scope:'local'}
+ const principal={actor:'member',account:true,role:'reviewer',scope:'local'}
  const gone={async detail(){throw Object.assign(Error('Run missing'),{status:404})}}
  const sync=async(active)=>{
   sql('UPDATE history_archive SET due=0 WHERE run=?',id).run()

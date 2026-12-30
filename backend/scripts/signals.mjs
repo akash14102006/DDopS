@@ -42,7 +42,7 @@ export function adapt(run){
  }
 }
 export function authorized(who,privateReader,graphScope){
- return !!privateReader&&graphScope===scope&&who?.scope==='local'&&['admin','reviewer','jury'].includes(who.role)
+ return !!privateReader&&graphScope===scope&&who?.scope==='local'&&['admin','reviewer'].includes(who.role)
 }
 export function signals(run){
  let state={scope,status:'connecting',nodes:[],edges:[]},java,timer,reader,pending,lastStart=0,stopping=false

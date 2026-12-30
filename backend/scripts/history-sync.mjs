@@ -33,7 +33,7 @@ export function appStore(req,project,key){
 // A receipt locates evidence. Only a live authenticated local grant authorizes reads.
 export function archivedReport(db,connect){
  return async(req,principal,run,active)=>{
-  if(!principal?.account||principal.scope!=='local'||!['admin','reviewer','jury'].includes(principal.role)||!active())return null
+  if(!principal?.account||principal.scope!=='local'||!['admin','reviewer'].includes(principal.role)||!active())return null
   const receipt=()=>db.prepare(`SELECT h.receipt,a.state FROM ai_runs a
    LEFT JOIN history_archive h ON a.id=h.run AND a.state=h.state AND h.verified IS NOT NULL
    WHERE a.id=?
@@ -58,7 +58,7 @@ export function historySync(db,connect,worker=client){
  return async function sync(req,principal,selected,active){
   const now=Date.now()
   if((!selected&&(busy||now<next))||principal?.scope!=='local'||!principal.account||
-     !['admin','reviewer','jury'].includes(principal.role)||!active?.())return
+     !['admin','reviewer'].includes(principal.role)||!active?.())return
   if(!selected){busy=true;next=now+5000}
   try{
    const candidate=db.transaction(()=>{

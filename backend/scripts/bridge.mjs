@@ -29,7 +29,7 @@ function normalize(x){
 }
 // Authorization precedes the display limit. Other users' rows cannot consume this page.
 export function investigationHistory(db,{actor,role,scope,guest}){
- if(scope!=='local'||!['admin','reviewer','jury'].includes(role))return []
+ if(scope!=='local'||!['admin','reviewer'].includes(role))return []
  return db.prepare(`SELECT r.id,r.actor,r.question,r.created,r.kind,r.state,r.target,
   l.title,l.pinned,l.archived,l.project,l.locked FROM ai_runs r
   LEFT JOIN chat_library l ON l.run=r.id AND l.actor=?
@@ -378,7 +378,7 @@ export function createBridge(DB,run,companion=localClient){
     return streamLogs(run,request.signal,env.ACTIVE_SESSION)
    }
    if(key==='llm'||key.startsWith('llm/')){
-    if(!['admin','jury'].includes(role)||!env.ACTIVE_SESSION?.())deny(403,'Workspace administrator required')
+    if(role!=='admin'||!env.ACTIVE_SESSION?.())deny(403,'Workspace administrator required')
     if(key==='llm/live'&&method==='GET')return liveLedger(companion,request.signal,env.ACTIVE_SESSION)
     if(method!=='POST'||!['llm','llm/investigate'].includes(key))deny(405,'Unavailable')
     if(body.id&&!/^[a-f0-9]{32}$/.test(body.id))deny(422,'Invalid request')

@@ -10,7 +10,7 @@ import model from '../graph/model.cjs'
 test('graph policy restricts both the workspace and the graph scope',()=>{
  const admin={role:'admin',scope:'local'}
  for(const role of ['admin','reviewer'])assert.ok(authorized({...admin,role},true,scope))
- for(const role of ['operator','viewer',''])assert.equal(authorized({...admin,role},true,scope),false)
+ for(const role of ['operator','viewer','jury',''])assert.equal(authorized({...admin,role},true,scope),false)
  assert.equal(authorized(admin,true,'unrelated'),false)
  assert.equal(authorized(admin,false,scope),false)
  assert.equal(authorized({...admin,scope:'unrelated'},true,scope),false)
