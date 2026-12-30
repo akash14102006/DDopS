@@ -14,6 +14,12 @@ import {fileURLToPath} from 'node:url'
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 const source='local:ddops-website:development'
 const groq='groq/openai/gpt-oss-20b'
+const hasEmbedded=()=>process.env.DDOPS_CATALYST!=='1'&&existsSync(new URL('../models/qwen.gguf',import.meta.url))
+export function defaultModel({hosted,automatic,autoGroq,configured,embedded}){
+ if(hosted)return 'evidence'
+ if(automatic&&autoGroq&&configured)return groq
+ return embedded?'embedded-qwen':'evidence'
+}
 const parse=r=>JSON.parse(r.body)
 const iso=n=>new Date(n).toISOString()
 const deny=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -100,7 +106,7 @@ export function createBridge(DB,run,companion=localClient){
  }
  function sources(){
   const {edges,...infra}=system.status()
-  infra.embeddedModel=process.env.DDOPS_CATALYST!=='1'&&existsSync(new URL('../models/qwen.gguf',import.meta.url))
+  infra.embeddedModel=hasEmbedded()
   return {infra,hosted:process.env.DDOPS_CATALYST==='1',process:run,clock:iso(Date.now()),database:'read',index:one('SELECT * FROM ai_source WHERE source=?',source),
    discovery,lastTool,partial:gapUntil>Date.now(),watcher:lastRead,companion:health,modelReceipt,deliveries:journeys.filter(x=>x.signal==='delivery').length,feed:!process.env.DDOPS_DISPATCH_SOURCE?'No shipment source connected':health.status==='unavailable'||!lastRead?'Shipment source unavailable':journeys.some(x=>x.signal==='delivery')?'First-party scans recorded':'No scans received from configured source',fedex:'disabled'}
  }
@@ -158,7 +164,8 @@ export function createBridge(DB,run,companion=localClient){
   if(typeof key!=='string'||(target!==null&&typeof target!=='string')||!validText(question)||question.length>400||!/^[-a-zA-Z0-9]{8,96}$/.test(key||'')||![15,60,1440].includes(minutes)||target&&!/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(target))deny(422,'Use a short question without identifiers or secrets.')
   const {agent='auto',model:choice,files,parent}=input
   const hosted=process.env.DDOPS_CATALYST==='1'
-  const model=choice??(hosted?'evidence':kind==='auto'&&process.env.DDOPS_AUTO_GROQ==='1'&&health.groq?.configured?groq:'embedded-qwen')
+  const model=choice??defaultModel({hosted,automatic:kind==='auto',autoGroq:process.env.DDOPS_AUTO_GROQ==='1',
+   configured:health.groq?.configured,embedded:hasEmbedded()})
   if(hosted&&model!=='evidence'&&model!==groq)deny(422,'Model unavailable on Catalyst.')
   if(model===groq&&!health.groq?.configured){
    try{health={...await companion.health(),checked:iso(Date.now())}}catch{}

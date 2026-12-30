@@ -1,7 +1,17 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createBridge} from '../scripts/bridge.mjs'
 import {openDB} from '../scripts/sqlite.mjs'
+import {createBridge,defaultModel} from '../scripts/bridge.mjs'
+
+test('Unattended runs only use installed local models or explicitly enabled Groq',()=>{
+ const options={automatic:true,configured:true,embedded:false}
+ assert.equal(defaultModel(options),'evidence')
+ assert.equal(defaultModel({...options,embedded:true}),'embedded-qwen')
+ assert.equal(defaultModel({...options,autoGroq:true}),'groq/openai/gpt-oss-20b')
+ for(const overrides of [{hosted:true},{configured:false},{automatic:false}]){
+  assert.equal(defaultModel({...options,autoGroq:true,...overrides}),'evidence')
+ }
+})
 
 // No watchers, network, real tokens, instrumentation or live store.
 function setup(t) {
