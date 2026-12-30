@@ -194,7 +194,7 @@ async function personalSubmit(question){
   })
   selectedSignal=null
   privateCache=null;privateLoad=null
-  lastAnswer=personalAnswer(r)+scene('report-saved')+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
+  lastAnswer=personalAnswer(r,true)+scene('report-saved')+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a>'
   draft='';clearReview()
   if(view!==5){if([11,12,13,14,17,20].includes(view))await personalNavigate();return}
   target=$('#private-result');if(!target)return

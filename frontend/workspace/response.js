@@ -9,7 +9,7 @@ export function activity(events,open=false){
  '<div class="run-step"><time>'+esc(new Date(e.at).toLocaleTimeString())+'</time><span>'+esc(label(e))+(e.trace?' · <code>'+esc(e.trace.slice(0,10))+'</code>':'')+'</span><small>'+esc(metric(e))+(e.ms!=null?' · '+esc(e.ms)+' ms':'')+'</small></div>').join('')+'</details>'
 }
 const clean=s=>esc(s.replace(/^(?:[-*•]|\d+[.)])\s*/,'').replaceAll('**','').replaceAll('##','').trim()).replace(/`([^`]+)`/g,'<code>$1</code>')
-export function answer(r){
+export function answer(r,chat=false){
  const events=r.evidence||[],receipt=events.find(e=>e.action==='groq')
  const lines=r.answer.trim().split(/\n+/).filter(s=>s.trim())
  const {intro,proof}=reportProof(events)
@@ -34,7 +34,7 @@ export function answer(r){
  const bullets=points.length?'<ul>'+points.slice(0,4).map(line=>'<li>'+clean(line)+'</li>').join('')+'</ul>':''
  return '<article class="run-answer">'+intro+'<small>AI interpretation · Check against the attached records</small><strong><u>'+cite(finding)+'</u></strong>'+(explanation?'<p class="brief-intro">'+cite(explanation)+'</p>':'')+bullets+
  (points.length>4?'<details><summary>More detail</summary><p>'+points.slice(4).map(clean).join('<br>')+'</p></details>':'')+
- table+proof+'<button type="button" data-receipt="'+esc(attachment)+'">Download evidence</button><small><em>'+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens'+(receipt?' · HTTP '+esc(receipt.result)+' · '+esc(receipt.ms)+' ms':'')+'</em></small>'+activity(events)+'</article>'
+ proof+(chat?'<details class="compare-live"><summary>Compare with live requests</summary><p>Updates every 6 seconds while this tab is open. These requests are separate from the saved evidence.</p><div class="current-proof"></div></details>':'')+table+'<button type="button" data-receipt="'+esc(attachment)+'">Download evidence</button><small><em>'+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens'+(receipt?' · HTTP '+esc(receipt.result)+' · '+esc(receipt.ms)+' ms':'')+'</em></small>'+activity(events)+'</article>'
 }
 export async function streamAsk(body,update){
  const response=await fetch('/api/account/personal-ask',{method:'POST',headers:{'X-DDOps':'console','Content-Type':'application/json'},body:JSON.stringify({...body,stream:true})})

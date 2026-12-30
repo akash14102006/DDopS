@@ -1,6 +1,20 @@
 import {proofCharts} from './proof.js'
 export function watchSignals(root,request,esc){
  let stopped=false,timer
+ // Reuse the same scoped read. Opening the comparison never invokes the model.
+ function onCompare(e){if(e.target.matches?.('.compare-live'))compare()}
+ function compare(){
+  if(root.id!=='chat-signals')return
+  const target=document.querySelector('#private-result .compare-live[open] .current-proof')
+  if(!target)return
+  const expanded=new Set(Array.from(target.querySelectorAll('[open]'),n=>n.dataset.trace))
+  const copy=root.querySelector('.live-proof').cloneNode(true)
+  for(const row of copy.querySelectorAll('details'))row.open=expanded.has(row.dataset.trace)
+  const stamp=document.createElement('small')
+  stamp.textContent=status.textContent
+  target.replaceChildren(stamp,copy)
+ }
+ if(root.id==='chat-signals')document.addEventListener('toggle',onCompare,true)
  root.innerHTML='<div class="ws-item"><strong>OpenTelemetry · MCP</strong><span role="status">Reading requests…</span></div><p>Personal workspace · Up to 12 requests in the last 15 minutes on this server</p><div class="live-proof"><div class="live-plots"></div><div class="signal-list"></div></div>'
  const list=root.querySelector('.signal-list'),status=root.querySelector('[role=status]')
  async function refresh(){
@@ -21,10 +35,10 @@ export function watchSignals(root,request,esc){
     return '<details class="ws-list" data-trace="'+esc(row.trace)+'" '+(open===row.trace?'open':'')+'><summary>'+esc(new Date(row.at).toLocaleTimeString())+' · '+esc(row.action)+' · HTTP '+esc(row.result)+' · '+esc(metric?.ms??'N/A')+' ms</summary><p>'+esc(log?.level)+' · '+esc(log?.event)+'</p><p>Trace <code>'+esc(row.trace)+'</code></p><p>Span <code>'+esc(row.span)+'</code></p><button data-a="signalReview:'+esc(row.trace)+'">Investigate trace</button></details>'
    }).join('')||'<p>No matching requests yet. Refresh the dashboard to capture a new request.</p>'
   }catch{if(!stopped)status.textContent='Updates interrupted · Retrying'}
-  finally{if(!stopped)timer=setTimeout(refresh,6000)}
+  finally{if(!stopped){compare();timer=setTimeout(refresh,6000)}}
  }
  refresh()
- return ()=>{stopped=true;clearTimeout(timer)}
+ return ()=>{stopped=true;clearTimeout(timer);document.removeEventListener('toggle',onCompare,true)}
 }
 
 export function streetView(root,L){

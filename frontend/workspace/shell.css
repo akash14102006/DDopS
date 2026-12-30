@@ -119,3 +119,7 @@
 
 #llmDesk .quota label{margin:16px 0 0}
 #llmDesk .usageRow strong{font-size:14px}
+
+.compare-live{border:1px solid #acaac1;padding:16px;margin:20px 0;text-align:left;overflow-wrap:anywhere}
+.compare-live>summary{cursor:pointer;font-weight:650;color:#5525b8}
+.compare-live p{font-size:14px;line-height:1.6}

@@ -28,6 +28,9 @@ export function reportProof(events){
  const config=events.find(e=>e.action==='fedex_config')
  const receipt=events.find(e=>e.action==='groq')
  const failures=rows.filter(e=>Number(e.result)>=400)
+ const slowest=rows.filter(e=>Number.isFinite(e.ms)).sort((a,b)=>b.ms-a.ms)[0]
+ const highlight=failures[0]||slowest
+ const detail=highlight?' '+highlight.action.slice(9).replaceAll('_',' ')+' '+(failures.length?'returned '+http(highlight):'took '+ms(highlight)+', the longest response in this sample')+' (R'+(rows.indexOf(highlight)+1)+').':''
  const context=rows.length?
  'I checked '+rows.length+' private '+(rows.length===1?'request':'requests')+'. '+(failures.length?failures.length+' returned an HTTP error. Open the trace below to see which operation failed.':'None returned an HTTP error. This sample alone can’t establish the health of other services.'):
  'This report has no matching request traces. Treat the analysis as guidance until you verify it against a log or trace.'
@@ -35,7 +38,7 @@ export function reportProof(events){
  const details=rows.map((e,i)=>'<details class="proof-row" data-trace="'+esc(e.trace)+'"><summary>R'+(i+1)+' · '+esc(e.action.slice(9))+' · '+esc(http(e))+' · '+esc(ms(e))+'</summary><p>'+esc(new Date(e.at).toISOString())+' · '+esc(e.level)+' '+esc(e.event)+'</p><p>Trace <code>'+esc(e.trace)+'</code><br>Span <code>'+esc(e.span)+'</code></p></details>').join('')
  const source=config?'<p>Web configuration · FEDEX_ENABLED=false · '+esc(new Date(config.at).toISOString())+'</p>':''
  const call=receipt?'<details class="proof-row"><summary>Model receipt · HTTP '+esc(receipt.result)+'</summary><p>'+esc(new Date(receipt.at).toISOString())+' · '+esc(receipt.input??'Unknown')+' input · '+esc(receipt.output??'Unknown')+' output tokens</p><code>'+esc(receipt.providerId||'Provider ID unavailable')+'</code></details>':''
- return {intro:'<p class="brief-intro">'+esc(context+fact)+'</p>',proof:'<section class="proof-block"><h3>Evidence at investigation time</h3>'+source+proofCharts(rows)+details+call+'</section>'}
+ return {intro:'<p class="brief-intro">'+esc(context+detail+fact)+'</p>',proof:'<section class="proof-block"><h3>Saved evidence</h3>'+source+proofCharts(rows)+details+call+'</section>'}
 }
 document.addEventListener('click',e=>{
  const exportButton=e.target.closest('[data-receipt]')
@@ -48,7 +51,7 @@ document.addEventListener('click',e=>{
  }
  const bar=e.target.closest('[data-proof]')
  if(!bar)return
- const box=bar.closest('.run-answer,.live-proof')
+ const box=bar.closest('.live-proof,.run-answer')
  const row=Array.from(box.querySelectorAll('[data-trace]')).find(r=>r.dataset.trace===bar.dataset.proof)
  if(row){row.open=true;row.scrollIntoView({block:'nearest'});row.querySelector('summary').focus({preventScroll:true})}
 })
