@@ -206,3 +206,9 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 
 * Setup now checks authenticated SMTP before queueing and requires at least one minute left in the five-minute sign-in window. The queued job is bound to the original session. The link expires at sign-in plus five minutes. A rejected setup send revokes its proof. A 525 cooldown never extends enrollment.
 * All 16 isolated account tests passed, including three new enrollment regressions. No hosted mailbox delivery inferred.
+
+## Web release identification · 30 December 2026
+
+* Hosted Chrome at 1366 and 390 px loaded the older client without overflow. Direct unauthenticated dashboard and security paths returned 401. Web SHA-256 remains b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58.
+* New shells and static responses include X-DDopS-Client-SHA256. Route tests verify it against the exact served client while retaining no-store and no-transform.
+* Read-only archive recheck matched all 14 records and 448 events. Neon development restart probes passed for web and worker. No production data transfer or service replacement.

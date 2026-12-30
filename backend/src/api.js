@@ -35,7 +35,7 @@ async function api(request,env,local){
  const workspacePage=/^\/(?:access|dashboard|delivery-overview|chat|investigations(?:\/[a-f0-9]{32})?|monitoring|delivery-tracking|tracking-map|tasks|alerts|knowledge-graph|reports|agents|workflows|skills|plugins|connectors|memory|guardrails|models|usage|workspace-settings|integrations|admin\/(?:users|teams|roles|workspaces|audit))\/?$/.test(path)
  if(method==='GET'&&(workspacePage||settingsPage||['/','/style.css','/app.js'].includes(path))){
   const [data,mime]=workspacePage||settingsPage||path==='/'?[page,'text/html']:path==='/style.css'?[css,'text/css']:[client,'text/javascript']
-  return new Response(data,{headers:{'Content-Type':mime+'; charset=utf-8'}})
+  return new Response(data,{headers:{'Content-Type':mime+'; charset=utf-8','X-DDopS-Client-SHA256':DDOPS_WEB_BUILD}})
  }
  if(!['GET','POST'].includes(method))throw new Problem(405,'Method not supported.')
  let identity=local
