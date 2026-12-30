@@ -288,3 +288,21 @@ On 30 December the worker listing returned zero visible reports twice. The ten i
 | Identity | Google-only password setup is available in source after fresh authentication. The Brevo connector reports delivery of the support message. | Confirm hosted SMTP egress and separate inbox delivery. Require private password setup, MFA and the audited grant on the authoritative account. |
 
 From backend, build both projects and run `node tests/account.browser.mjs` followed by `node tests/account.browser.mjs --with-worker`. The connected check packages a fresh web copy and uses its local entry point, Python virtual environment, isolated TLS mail sink and private database. It opens a real investigation, reloads the report and downloads it. Neither browser check proves AppSail delivery or a hosted model call.
+
+### Release audit · 30 December 2026
+
+| Check | Result | Next step |
+| --- | --- | --- |
+| Catalyst | Only Development exists. The Node and Python services still use the previous builds without PostgreSQL or store pins. | Verify managed Node 24.22.1 or later on 24.x. Preserve both stores. Require migration approval before live transfer. |
+| Worker | The MCP 1.30.0 package passed local integrity checks. Size 26,364,622 bytes. SHA-256 cf603e1b22d1e456f26ffbd96d95973937125776c548afdb6dfb40ee5ce6b1b3. | Obtain the provider scan decision. The dependency advisories do not establish the cause of VIRUS_DETECTED. |
+| History | Encrypted restores matched 14 reports and 448 events. Two were visible on the last live read. | Retain every snapshot. Obtain an earlier export for the three missing originals. |
+| Mail | SMTP reported ready. No matching Brevo event appeared for the hosted password reset. | Preserve IP restrictions. Confirm trusted egress and trace the request in the deployed build. |
+| Administration | An isolated browser verified MFA and access controls. The designated user has no confirmed hosted grant. | Recheck identity, complete private MFA enrollment and audit the grant on durable storage. |
+
+**Mail troubleshooting after deployment**
+
+In restricted Catalyst logs, match X-Request-ID to account_mail_request. A queued outcome has a job digest. Match it to account_mail_attempt for attempt number, state and SMTP error code when provided. SMTP acceptance does not establish inbox delivery. Check Brevo and the recipient. Older builds lack these diagnostics. Keep email addresses, links, credentials and raw SMTP replies out of support tickets.
+
+**Telemetry under load**
+
+The automatic scanner coalesces bursts. An exhausted MCP budget returns HTTP 429 without restarting the server. An actual disconnect returns 503 and triggers rediscovery. Check both paths with backend/tests/observer-recovery.test.mjs. Verify the trace, completion log and request counter together after recovery.
