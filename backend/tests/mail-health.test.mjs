@@ -2,6 +2,29 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {outbox} from '../scripts/outbox.mjs'
 
+test('A transient SMTP outage at startup recovers without restarting or resending',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000})
+ let attempts=0
+ const transport={async verify(){
+  if(++attempts<3)throw Object.assign(Error('private'),{code:'ETIMEDOUT'})
+  return true
+ }}
+ const box=outbox({env:{},transport,one:()=>null,run:()=>{},tx:f=>f()})
+ await box.verifyMail()
+ assert.equal(box.mailState,'unavailable')
+ t.mock.timers.tick(59999)
+ await box.work()
+ assert.equal(attempts,1)
+ t.mock.timers.tick(1)
+ await Promise.all([box.work(),box.work()])
+ assert.equal(attempts,2)
+ assert.equal(box.health().nextCheck,181000)
+ t.mock.timers.tick(120000)
+ await box.work()
+ assert.equal(box.mail,true)
+ assert.equal(box.health().nextCheck,null)
+})
+
 test('Blocked SMTP pauses email signups and keeps provider errors private',async()=>{
  let blocked=true
  const transport={async verify(){

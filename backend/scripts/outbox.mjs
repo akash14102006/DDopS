@@ -17,7 +17,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   if(e.responseCode===525&&env.SMTP_HOST==='smtp-relay.brevo.com')return 'ip_blocked'
   return e.code==='EAUTH'?'authentication_failed':'unavailable'
  }
- let check,lastCheck=null,lastBlock=null,nextCheck=null,blocks=0
+ let check,lastCheck=null,lastBlock=null,nextCheck=null,blocks=0,unavailable=0
  function record(state,error){
   mailState=state
   lastCheck={at:Date.now(),state,code:Number.isInteger(error?.responseCode)?error.responseCode:null}
@@ -25,7 +25,12 @@ export function outbox({one,all,run,tx,origin,env,transport}){
   if(state==='ip_blocked'){
    lastBlock=lastCheck
    nextCheck=lastCheck.at+minute*Math.min(360,30*2**Math.min(4,blocks++))
-  }else if(state==='ready')blocks=0
+  }else if(state==='unavailable'&&(!error?.responseCode||error.responseCode<500)){
+   nextCheck=lastCheck.at+minute*Math.min(30,2**Math.min(5,unavailable++))
+  }else if(state==='ready'){
+   blocks=0
+   unavailable=0
+  }
  }
  function verifyMail(){
   if(!mail)return
