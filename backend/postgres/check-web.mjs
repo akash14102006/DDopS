@@ -95,6 +95,20 @@ try{
  })
  assert.equal(first.session(sid).user.actor,actor)
  assert.equal(other.session(sid).user.role,'viewer')
+ // The target is our own adapter on this test's private loopback cluster.
+ const query=(db,sql,...values)=>db.prepare(sql).bind(...values).first()
+ const pid=query(a,'SELECT pg_backend_pid() AS pid').pid
+ const ephemeral=randomBytes(12).toString('hex')
+ assert.throws(()=>a.transaction(()=>{
+  write('INSERT INTO admission_events(k,t) VALUES(?,?)',ephemeral,Date.now())
+  assert.equal(query(b,'SELECT pg_terminate_backend(?,2000) AS ended',pid).ended,true)
+  query(a,'SELECT 1')
+ }),/Database unavailable/)
+ await new Promise(done=>setTimeout(done,650))
+ assert.notEqual(query(a,'SELECT pg_backend_pid() AS pid').pid,pid)
+ assert.equal(query(a,'SELECT count(*) AS n FROM admission_events WHERE k=?',ephemeral).n,0)
+ assert.equal(first.session(sid).user.actor,actor)
+ console.log('Channel failure rolled back writes and revalidated the original session')
  const req=Object.assign(Readable.from([]),{headers:{},method:'GET'})
  const res={writeHead(code){this.code=code;return this},end(){}}
  await other.handle(req,res,new URL('http://127.0.0.1:8787/api/account/operations'),sid)
