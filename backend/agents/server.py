@@ -61,7 +61,7 @@ scan_lock = asyncio.Lock()
 
 
 @contextmanager
-def db():
+def local_db():
     c = sqlite3.connect(base / "runs.db", timeout=10)
     c.row_factory = sqlite3.Row
     try:
@@ -71,8 +71,9 @@ def db():
         c.close()
 
 
-with db() as c:
-    c.executescript("""
+def sqlite_saver():
+    with local_db() as c:
+        c.executescript("""
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY, payload TEXT, received TEXT);
     CREATE TABLE IF NOT EXISTS inputs(ref TEXT PRIMARY KEY,at TEXT,data TEXT);
@@ -81,6 +82,24 @@ with db() as c:
     CREATE INDEX IF NOT EXISTS event_run ON events(run,seq);
     CREATE TABLE IF NOT EXISTS seen(ref TEXT PRIMARY KEY,run TEXT);
     """)
+    return SqliteSaver(sqlite3.connect(base / "checkpoints.db", check_same_thread=False))
+
+
+mode=os.getenv("DDOPS_STORAGE")
+if mode=="postgres":
+    if not embedded:
+        raise RuntimeError("Postgres requires the authenticated web bridge")
+    from pg_worker import Store
+    store=Store()
+    db=store.db
+    saver=store.saver
+elif mode or os.getenv("DDOPS_WORKER_POSTGRES"):
+    raise RuntimeError("Ambiguous database selection")
+else:
+    db=local_db
+    saver=sqlite_saver()
+
+with db() as c:
     c.execute("UPDATE runs SET state='interrupted' WHERE state in ('queued','running')")
     c.execute(
         "DELETE FROM seen WHERE run IN (SELECT id FROM runs WHERE state='interrupted')"
@@ -99,7 +118,6 @@ def emit(run, node, phase, detail):
         )
 
 
-saver = SqliteSaver(sqlite3.connect(base / "checkpoints.db", check_same_thread=False))
 graph = build(saver, emit)
 
 
@@ -178,7 +196,8 @@ def execute(run, arg):
                 (state, json.dumps(result), run),
             ).rowcount:
                 return
-        emit(run, "workflow", state, {})
+            c.execute("INSERT INTO events(run,at,node,phase,detail) VALUES (?,?,?,?,?)",
+                      (run,stamp(),"workflow",state,"{}"))
     except Exception as e:  # noqa: BLE001 - isolate failures at the worker boundary
         with db() as c:
             c.execute("UPDATE runs SET state='failed' WHERE id=? AND state='running'", (run,))

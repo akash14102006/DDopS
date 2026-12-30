@@ -79,9 +79,9 @@ def usage():
         latest=c.execute("select status,limits,at from requests where vendor='Groq' order by at desc limit 1").fetchone()
         day=int(now//86400)*86400
         bins=[]
-        for row in c.execute("""SELECT cast(floor(at/86400) as integer) day,count(*) requests,
-            count(prompt) metered,coalesce(sum(prompt),0) input,coalesce(sum(completion),0) output,
-            coalesce(sum(usd),0) usd from requests where vendor='Groq' and at>=? group by day order by day desc""",(day-6*86400,)):
+        for row in c.execute("""SELECT cast(floor(at/86400) as integer) AS "day",count(*) AS requests,
+            count(prompt) AS metered,coalesce(sum(prompt),0) AS input,coalesce(sum(completion),0) AS output,
+            coalesce(sum(usd),0) AS usd from requests where vendor='Groq' and at>=? group by 1 order by 1 desc""",(day-6*86400,)):
             bins.append({**dict(row),"day":datetime.fromtimestamp(row["day"]*86400,timezone.utc).date().isoformat()})
         measured=store.usage_windows(c,now,CAP)
         minute=dict(rpm=measured['minute']['requests'],tpm=measured['minute']['tokens'])

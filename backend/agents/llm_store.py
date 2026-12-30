@@ -21,7 +21,10 @@ class Row(dict):
         return list(self.values())[k] if isinstance(k,int) else super().__getitem__(k)
 
 class Pg:
-    def __init__(self):
+    def __init__(self,connection=None):
+        if connection is not None:
+            self.db=connection
+            return
         import psycopg
         def factory(cur):
             names=[col.name for col in cur.description or []]
@@ -35,6 +38,20 @@ class Pg:
     def close(self):self.db.close()
 
 def connect(root):
+    if os.getenv("DDOPS_STORAGE")=="postgres":
+        from pg_worker import settings, verify
+        import psycopg
+        url,kwargs=settings()
+        ledger=Pg(psycopg.connect(url,**kwargs))
+        try:
+            verify(ledger.db)
+            from pg_worker import rows
+            ledger.db.row_factory=rows
+            ledger.db.autocommit=False
+            return ledger
+        except BaseException:
+            ledger.db.close()
+            raise
     if DSN:return Pg()
     c=sqlite3.connect(root/"groq.db",timeout=8)
     c.row_factory=sqlite3.Row
@@ -42,6 +59,10 @@ def connect(root):
 
 @lru_cache(None)
 def migrate(root):
+    if os.getenv("DDOPS_STORAGE")=="postgres":
+        with closing(connect(root)) as c:
+            c.execute("SELECT 1 FROM requests LIMIT 0")
+        return
     with closing(connect(root)) as c:
         c.execute("BEGIN IMMEDIATE")
         c.execute("""CREATE TABLE IF NOT EXISTS requests(

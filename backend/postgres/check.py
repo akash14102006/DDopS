@@ -1,0 +1,125 @@
+"""Create an isolated loopback cluster. Never read a deployment connection string."""
+import os
+import secrets
+import socket
+import subprocess
+import sqlite3
+from contextlib import closing
+import tempfile
+from pathlib import Path
+
+import psycopg
+from migrate import initialize
+from import_store import reconcile
+
+BASE = Path(__file__).resolve().parents[1]
+
+
+def import_check(url,pins):
+    with tempfile.TemporaryDirectory() as tmp:
+        directory=Path(tmp)
+        web=directory/'web.db'
+        with closing(sqlite3.connect(web)) as db:
+            for migration in sorted((BASE/'drizzle').glob('*.sql')):
+                db.executescript(migration.read_text(encoding='utf8'))
+            db.execute('UPDATE bootstrap_store SET id=?',(pins[0],))
+            db.execute("INSERT INTO admission_events VALUES('isolated',1)")
+            db.commit()
+        # Initialize the same tables as the isolated worker, with no operator data.
+        env=dict(PATH=os.environ['PATH'],DDOPS_HOME=tmp,DDOPS_BRIDGE='1',FEDEX_ENABLED='false')
+        if os.name=='nt':
+            env['SystemRoot']=os.environ['SystemRoot']
+        import sys
+        subprocess.run([sys.executable,'-c','import server,llm_store;llm_store.migrate(server.base);'
+                        'server.saver.setup();server.saver.conn.close()'],cwd=BASE/'agents',env=env,check=True)
+        for name in ('runs.db','checkpoints.db','groq.db'):
+            with closing(sqlite3.connect(directory/name)) as db:
+                db.execute('CREATE TABLE ddops_store(id TEXT PRIMARY KEY,component TEXT)')
+                db.execute('INSERT INTO ddops_store VALUES(?,?)',(pins[1],name))
+                db.commit()
+        with psycopg.connect(url,autocommit=True) as db:
+            dry=reconcile(db,web,directory,*pins)
+            assert dry['matched']<dry['source_rows']
+            first=reconcile(db,web,directory,*pins,apply=True)
+            assert first==dry
+            repeat=reconcile(db,web,directory,*pins,apply=True)
+            assert repeat['matched']==repeat['source_rows']
+            with closing(sqlite3.connect(web)) as source:
+                source.execute("UPDATE admission_events SET t=2")
+                source.commit()
+            try:
+                reconcile(db,web,directory,*pins,apply=True)
+                raise AssertionError('Conflicting source accepted')
+            except ValueError as exc:
+                assert 'Conflicting identity or record' in str(exc)
+            assert db.execute('SELECT t FROM ddops_web.admission_events').fetchall()==[(1,)]
+            print('Dry-run, import, idempotent replay and conflict rollback passed', flush=True)
+
+
+def check(url):
+    pins = [secrets.token_hex(16) for _ in range(2)]
+    clients = {}
+    with psycopg.connect(url) as db:
+        print("Local PostgreSQL", db.info.server_version, flush=True)
+        for name in ('web','worker'):
+            role = 'ddops_'+name+'_app'
+            password = secrets.token_hex(24)
+            db.execute(psycopg.sql.SQL('CREATE ROLE {} LOGIN PASSWORD {}').format(
+                psycopg.sql.Identifier(role), psycopg.sql.Literal(password)))
+            clients[name] = 'postgresql://'+role+':'+password+'@'+url.split('@')[1]
+    for _ in range(2):
+        initialize(url,*pins,local=True)
+    for name, other in [('worker','web'),('web','worker')]:
+        with psycopg.connect(clients[name]) as db:
+            assert not db.execute("SELECT has_schema_privilege(%s,'usage')",('ddops_'+other,)).fetchone()[0]
+    print("Migration replay and role isolation passed", flush=True)
+    import_check(url,pins)
+    env={'PATH':os.environ['PATH'],'NODE_ENV':'test','DDOPS_WEB_POSTGRES':clients['web'],
+         'DDOPS_WEB_STORE_ID':pins[0]}
+    if os.name=='nt':
+        env['SystemRoot']=os.environ['SystemRoot']
+    subprocess.run(['node','postgres/check-web.mjs'],cwd=BASE,env=env,check=True,timeout=90)
+    with tempfile.TemporaryDirectory() as worker:
+        import sys
+        env.pop('DDOPS_WEB_POSTGRES')
+        env.update(DDOPS_STORAGE='postgres',DDOPS_PG_TEST='1',DDOPS_BRIDGE='1',
+                   DDOPS_HOME=worker,DDOPS_WORKER_POSTGRES=clients['worker'],
+                   DDOPS_WORKER_STORE_ID=pins[1],PYTHONPATH=os.environ.get('PYTHONPATH',''),
+                   DDOPS_SERVICE='isolated',DDOPS_MODEL='',FEDEX_ENABLED='false')
+        for phase in ('start','resume'):
+            subprocess.run([sys.executable,'../postgres/check_worker.py',phase],cwd=BASE/'agents',
+                           env=env,check=True,timeout=90)
+        assert not list(Path(worker).glob('*.db'))
+        print('Worker replacement and checkpoint resume passed',flush=True)
+
+
+def main():
+    binaries = Path(os.environ['DDOPS_PG_BIN']).resolve(strict=True)
+    with tempfile.TemporaryDirectory(prefix='ddops-pg-',ignore_cleanup_errors=True) as tmp:
+        root = Path(tmp)
+        dbdir = root/'data'
+        secret = secrets.token_hex(24)
+        with socket.socket() as s:
+            s.bind(('127.0.0.1',0))
+            port = s.getsockname()[1]
+        def pg(command,*args,**kwargs):
+            exe = binaries/(command + ('.exe' if os.name=='nt' else ''))
+            return subprocess.run([exe,'-D',dbdir,*args],cwd=tmp,check=True,timeout=100,
+                                  creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),**kwargs)
+        with tempfile.NamedTemporaryFile(dir=tmp,delete=False) as f:
+            f.write((secret+'\n').encode())
+        pg('initdb','--auth=scram-sha-256','--encoding=UTF8','--locale=C','-U','operator',
+           '--pwfile='+f.name,stdout=subprocess.DEVNULL)
+        Path(f.name).unlink()
+        options = f'-p {port} -h 127.0.0.1 -c shared_buffers=12MB -c max_connections=24'
+        if os.name != 'nt':
+            options += ' -k '+tmp
+        pg('pg_ctl','start','-l',root/'postgres.log','-w','-o',options)
+        try:
+            check(f'postgresql://operator:{secret}@127.0.0.1:{port}/postgres')
+        finally:
+            pg('pg_ctl','stop','-m','fast','-w')
+
+
+if __name__ == '__main__':
+    main()

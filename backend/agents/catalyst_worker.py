@@ -9,7 +9,12 @@ if not os.environ.get("X_ZOHO_CATALYST_LISTEN_PORT"):
     raise RuntimeError("AppSail only")
 from worker_state import acquire
 
-store, writer_lock = acquire(os.environ, root)
+if os.getenv("DDOPS_STORAGE")=="postgres":
+    if not os.getenv("DDOPS_WORKER_POSTGRES") or not os.getenv("DDOPS_WORKER_STORE_ID"):
+        raise RuntimeError("Pinned PostgreSQL worker required")
+    store = root/"state"
+else:
+    store, writer_lock = acquire(os.environ, root)
 os.environ.update(DDOPS_HOME=str(store), DDOPS_BRIDGE="1",
                   DDOPS_SERVICE="ddops-website", DDOPS_DEEP="0",
                   DDOPS_MODEL="", FEDEX_ENABLED="false")
