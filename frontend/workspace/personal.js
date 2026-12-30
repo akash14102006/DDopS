@@ -153,10 +153,10 @@ function renderPersonal(h){
   return
  }
  if(view===12){
-  main.innerHTML='<section id="llmDesk" data-mode="'+surfaceTheme()+'"><div class="lmTop">'+btn('privateTheme','Switch theme','Settings')+'</div><div id="privatePlots" class="lmGrid"></div></section>'+page('<div class="ws-stats">'+u.windows.map(w=>'<article><strong>'+esc(w.label)+'</strong><p>'+w.count+' / '+w.requests+' requests</p><progress value="'+w.used+'" max="'+w.tokens+'"></progress><p>'+w.used+' / '+w.tokens+' tokens</p></article>').join('')+'</div><p>Limits include reservations. Charts use the latest 50 saved reports from the last hour.</p>'+personalRows.map(r=>{
-    const g=r.evidence.find(e=>e.action==='groq')
-    return '<a class="ws-item" href="/reports?run='+r.id+'">'+esc(r.title)+' · '+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens · '+(g?esc(g.ms)+' ms · HTTP '+esc(g.result):'Latency unavailable')+'</a>'
-   }).join(''))
+  main.innerHTML=personalUsagePanel(u)
+  const screenSize=matchMedia('(min-width:711px)')
+  screenSize.addEventListener('change',paintPersonalCharts)
+  disposePanel=()=>screenSize.removeEventListener('change',paintPersonalCharts)
   paintPersonalCharts()
   return
  }
@@ -244,9 +244,9 @@ function personalClick(key,v){
 
 function paintPersonalCharts(){
  const end=Math.floor(Date.now()/1000),start=end-3600,groups=new Map()
- for(const r of personalRows){
+ for(const r of usageReports(Date.now())){
   const g=r.evidence.find(e=>e.action==='groq')
-  if(!g||g.at<start*1000)continue
+  if(!g||!Number.isFinite(g.at)||g.at<start*1000)continue
   const label=Math.floor(g.at/60000)*60
   if(!groups.has(label))groups.set(label,[])
   groups.get(label).push({...g,total:r.tokens})
@@ -261,4 +261,18 @@ function paintPersonalCharts(){
  area.innerHTML=lmChart('Completed requests','Calls / min',[['Groq','n']],null,true)+lmChart('Tokens','Tokens / min',[['Input','prompt'],['Output','completion'],['Total','total']])+lmChart('Peak latency','ms',[['Groq','peak']])
  area.onpointermove=lmHover
  area.onpointerleave=()=>$('#lmTip')?.remove()
+}
+function usageReports(now){
+ return personalRows.filter(r=>r.created>=now-3600000&&r.created<=now).sort((a,b)=>b.created-a.created).slice(0,50)
+}
+function personalUsagePanel(u){
+ const format=n=>n==null?'N/A':Number(n).toLocaleString('en-US')
+ const meter=(label,n,max)=>'<label>'+label+'<b>'+format(n)+' / '+format(max)+'</b><progress aria-label="'+label+'" max="'+Number(max)+'" value="'+Number(n)+'"></progress></label>'
+ const cards=u.windows.map(w=>'<div class="quota"><strong>'+esc(w.label)+'</strong>'+meter('Requests',w.count,w.requests)+meter('Tokens',w.used,w.tokens)+'</div>').join('')
+ const rows=usageReports(Date.now())
+ const history=rows.map(r=>{
+  const g=r.evidence.find(e=>e.action==='groq')
+  return '<a class="usageRow" href="/reports?run='+encodeURIComponent(r.id)+'"><strong>'+esc(shortTime(r.created))+'</strong><span>'+esc(r.model)+'</span><span>'+format(r.tokens)+' tokens</span><span>'+format(g?.ms)+' ms</span><b>'+(g?'HTTP '+esc(g.result):'N/A')+'</b></a>'
+ }).join('')
+ return '<section id="llmDesk" class="personalUsage" data-mode="'+surfaceTheme()+'"><div class="lmTop"><h2>Usage limits</h2>'+btn('privateTheme','Switch theme','Settings')+'</div><p>Used / limit · Requests in progress reserve tokens until usage is confirmed.</p><div class="quotaGrid">'+cards+'</div><h2>Last hour</h2><p>Showing '+rows.length+' of up to 50 recent saved reports. Charts use recorded Groq calls.</p><div id="privatePlots" class="lmGrid"></div><h2>Saved reports</h2><div class="usageList">'+(history||'<p>No reports saved in the last hour.</p>')+'</div></section>'
 }

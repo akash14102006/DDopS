@@ -222,7 +222,16 @@ try{
  await p.locator('#bar [data-a=usage]').click()
  await p.getByText('24 hours',{exact:false}).first().waitFor()
  assert.equal(await p.locator('.lmChart').count(),3)
- await p.click('[data-a=privateTheme]')
+ assert.equal(await p.locator('.quota progress').count(),6)
+ for(const pass of [1,2]){
+  for(const width of [390,1366]){
+   await p.setViewportSize({width,height:900})
+   const mode=await p.locator('#llmDesk').getAttribute('data-mode')
+   await p.screenshot({path:'data/settings-shots/usage-'+mode+'-'+width+'.png',fullPage:true})
+   assert.ok(await p.locator('.quota,.usageRow,#llmDesk').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1)))
+  }
+  await p.click('[data-a=privateTheme]')
+ }
  await p.goto(root+'/access')
  await p.locator('[data-acct=request-access]').waitFor()
  await p.click('[data-acct=request-access]')

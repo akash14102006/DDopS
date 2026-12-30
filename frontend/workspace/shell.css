@@ -96,3 +96,26 @@
 .proof-bars button:hover span,.proof-bars button:focus span{background:#372569}
 .proof-row{padding:12px 0;border-bottom:1px solid #ccc;font-size:14px;overflow-wrap:anywhere}
 .proof-row summary{cursor:pointer;font-weight:550}
+
+#llmDesk.personalUsage{--tile:#1c202d;--dim:#bcc4db;--low:#080a11;--high:#292f40;--fill:#b19aff;--track:#10131e;overflow-wrap:anywhere}
+#llmDesk.personalUsage[data-mode=light]{--tile:#f5f6fc;--dim:#505977;--low:#d5daea;--high:#fff;--fill:#7040df;--track:#e4e7f2}
+.personalUsage h2{color:inherit;font-size:19px;margin:28px 0 8px}
+.personalUsage .lmTop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:0}
+.personalUsage .lmTop h2{margin:0}
+.personalUsage p{color:var(--dim);line-height:1.6;margin:6px 0 16px}
+.quotaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px}
+.quota,.usageList{padding:20px;border:1px solid var(--stroke);background:var(--tile);border-radius:18px;box-shadow:5px 6px 13px var(--low),-4px -4px 10px var(--high)}
+.quota strong{font-size:16px}
+.quota label{display:flex;flex-wrap:wrap;gap:9px;justify-content:space-between;margin-top:18px;color:var(--dim);font-variant-numeric:tabular-nums}
+.quota progress{width:100%;height:9px;appearance:none;border:none;border-radius:8px;overflow:hidden;background:var(--track);accent-color:var(--fill)}
+.quota progress::-webkit-progress-bar{background:var(--track);box-shadow:inset 1px 2px 4px var(--low)}
+.quota progress::-webkit-progress-value{background:var(--fill);border-radius:8px}
+.usageList{padding:0 16px;margin:16px 0}
+.usageList p{padding-top:12px}
+.personalUsage .usageRow{display:grid;grid-template-columns:1.5fr 2fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:16px 0;color:inherit;text-decoration:none;font-variant-numeric:tabular-nums}
+.usageRow+.usageRow{border-top:1px solid var(--stroke)}
+.usageRow:hover strong{text-decoration:underline}
+@media(max-width:950px){.personalUsage .usageRow{grid-template-columns:1fr 1fr}.usageRow strong{grid-column:1/-1}}
+
+#llmDesk .quota label{margin:16px 0 0}
+#llmDesk .usageRow strong{font-size:14px}
