@@ -27,6 +27,7 @@ let browser,proc
 try{
  await new Promise(ok=>smtp.listen(18465,'127.0.0.1',ok))
  proc=spawn(process.execPath,[resolve('scripts/server.mjs')],{cwd:temp,windowsHide:true,env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,
+  GOOGLE_CLIENT_ID:randomBytes(12).toString('hex'),GOOGLE_CLIENT_SECRET:randomBytes(32).toString('hex'),
   PORT:18379,DDOPS_MFA_KEY:key,DDOPS_STORE:store,DDOPS_MAIL_APPROVED:'1',SMTP_HOST:'127.0.0.1',SMTP_PORT:'18465',SMTP_TLS:'implicit',SMTP_USER:'isolated',SMTP_PASSWORD:auth,SMTP_FROM:'mail@example.invalid',NODE_EXTRA_CA_CERTS:join(temp,'root.pem')}})
  proc.stderr.on('data',d=>console.log(d.toString().slice(0,135)))
  for(let i=0;i<80;i++){if(await fetch(root+'/healthz').then(r=>r.ok).catch(()=>false))break;await wait(250)}
@@ -55,6 +56,30 @@ try{
  await p.goto(root)
  await form('login').waitFor()
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+ // Inspect outgoing form actions without sending a Google request or accepting live terms.
+ const submissions=[]
+ await p.route('**/api/account/*',async route=>{
+  const req=route.request()
+  if(req.method()!=='POST')return route.continue()
+  submissions.push(new URL(req.url()).pathname)
+  return route.abort()
+ })
+ const google=form('google'),button=google.locator('button[type=submit]')
+ await button.click()
+ assert.equal(await google.evaluate(el=>el.checkValidity()),false)
+ assert.deepEqual(submissions,[])
+ for(const action of ['click','keyboard']){
+  await google.locator('[name=terms]').check()
+  const requested=p.waitForRequest(req=>req.method()==='POST'&&req.url().startsWith(root+'/api/account/'))
+  if(action==='click')await button.click()
+  else await button.press('Enter')
+  assert.equal((await requested).url(),root+'/api/account/google')
+  await p.reload()
+  await google.waitFor()
+ }
+ assert.deepEqual(submissions,['/api/account/google','/api/account/google'])
+ await p.unroute('**/api/account/*')
+ console.log('Google form validation, click and Enter routed separately from password login')
  await p.screenshot({path:'data/account-mobile.png'})
  await p.click('[data-acct="signup"]')
  await form('signup').locator('[name="terms"]').check()
