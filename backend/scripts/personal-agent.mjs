@@ -56,7 +56,12 @@ export function personalAgent({one,all,run,tx,env}){
    check(valid(),'Sign in again.',401)
    const answer=data.choices?.[0]?.message?.content
    check(typeof answer==='string'&&answer.trim(),'No answer received.',502)
-   return {answer,tokens,model}
+   const id=randomUUID()
+   tx(()=>{
+    check(valid(),'Sign in again.',401)
+    run('INSERT INTO personal_reports(id,actor,scope,created,model,tokens,answer,evidence) VALUES(?,?,?,?,?,?,?,?)',id,a.id,a.scope,Date.now(),model,tokens??null,answer,JSON.stringify(events))
+   })
+   return {answer,tokens,model,id}
   }finally{waiting.delete(a.id);if(running)active--}
  }
  return {usage,ask}

@@ -258,9 +258,10 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
    if(op==='terms'){terms();tx(()=>{if(!accepted(a.id))choice(a.id,'terms',true)});return respond({ok:true})}
    check(accepted(a.id),'Accept current terms.',409)
    throttle('account:'+a.id,30)
-   if(op==='personal-usage'||op==='personal-ask'){
+   if(['personal-usage','personal-ask','personal-history'].includes(op)){
     const valid=()=>{const u=current(hash);return u?.id===a.id&&u.scope===a.scope&&u.scope.startsWith('org-')&&u.role==='viewer'&&accepted(u.id)}
     check(valid())
+    if(op==='personal-history')return respond({reports:all('SELECT id,created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=? ORDER BY created DESC LIMIT 50',a.id,a.scope)})
     if(op==='personal-usage')return respond(personal.usage(a))
     return respond(await personal.ask(a,b.question,valid))
    }
@@ -350,6 +351,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       res.setHeader('Content-Disposition','attachment; filename="ddops-account.json"')
       return {email:a.email,name:a.name,created:a.created,role:a.role,choices:all('SELECT * FROM choices WHERE actor=?',a.id),
        requests:all('SELECT * FROM privacy WHERE actor=?',a.id),security:all('SELECT action,result,at FROM security_events WHERE actor=?',a.id),
+       personalReports:all('SELECT created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=?',a.id,a.scope),
        chats:all('SELECT id,question,created,state FROM ai_runs WHERE actor=?',a.id),
        events:all('SELECT event,at FROM product_events WHERE actor=?',a.id)}
      }else if(op==='setup-link'){
@@ -382,6 +384,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       check(a.role!=='admin'||one("SELECT 1 FROM accounts WHERE scope=? AND id<>? AND role='admin' AND state='active'",a.scope,a.id),'Transfer administrator access first.',409)
       revoke(a.id);box.withdraw(a)
       run('DELETE FROM account_notifications WHERE actor=?',a.id)
+      if(env.DDOPS_LEGAL_HOLD!=='1')run('DELETE FROM personal_reports WHERE actor=?',a.id)
       run("UPDATE accounts SET state='closing',analytics=0,password=NULL,pending_mfa=NULL,mfa=NULL WHERE id=?",a.id)
       run('DELETE FROM recovery WHERE actor=?',a.id)
       run('DELETE FROM account_links WHERE actor=?',a.id)

@@ -418,3 +418,20 @@ test('Personal quota uses the signed-in ID and rejects excess before provider ac
  await call('logout-all',{})
  await call('personal-usage',{},401)
 })
+
+test('Personal reports cannot be read by another verified account or scope',async t=>{
+ const {db,call,enroll,app,sid,receive}=await harness(t)
+ await enroll()
+ const {actor,scope}=app.session(sid()).user
+ const insert=(id,s)=>db.prepare('INSERT INTO personal_reports VALUES(?,?,?,?,?,?,?,?)').bind(id,actor,s,Date.now(),'test',null,'isolated','[]').run()
+ insert('one',scope)
+ insert('two','other')
+ assert.deepEqual((await call('personal-history',{})).reports.map(r=>r.id),['one'])
+ await call('logout-all',{})
+ const user={email:'second@example.invalid',password:randomBytes(20).toString('hex'),terms:policies.hash}
+ await call('signup',user,202)
+ const token=await receive()
+ await call('verify',{token,password:user.password})
+ await call('login',user)
+ assert.deepEqual((await call('personal-history',{actor,scope})).reports,[])
+})
