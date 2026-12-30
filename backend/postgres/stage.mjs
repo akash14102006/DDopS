@@ -141,7 +141,7 @@ async function main(){
  let id,span,log,metric
  try{
   const evidence=async response=>{
-   const trace_id=response.headers.get('x-request-id')
+   const trace_id=response.headers.get('x-trace-id')
    check(/^[a-f0-9]{32}$/.test(trace_id),'missing request trace')
    return until(async()=>{
     const {rows}=await mcp.read('trace_evidence',{trace_id})

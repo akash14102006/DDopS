@@ -117,6 +117,7 @@ try{
  assert.equal(deniedResponse.status(),401)
  const ref=deniedResponse.headers()['x-request-id']
  assert.match(ref,/^[0-9a-f-]{36}$/)
+ assert.match(deniedResponse.headers()['x-trace-id'],/^[0-9a-f]{32}$/)
  await p.locator('#loginNotice').waitFor()
  const notice=await p.locator('#loginNotice').innerText()
  assert.ok(notice.includes(ref)&&notice.includes('verification link')&&!notice.includes(email))

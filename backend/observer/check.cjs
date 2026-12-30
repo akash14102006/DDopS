@@ -60,14 +60,12 @@ async function main() {
       ).status,
       403,
     );
-    assert.equal(
-      (
-        await fetch(origin + "/api/health", {
-          headers: { Authorization: "Bearer private_marker" },
-        })
-      ).status,
-      200,
-    );
+    const observed = await fetch(origin + "/api/health", {
+      headers: { Authorization: "Bearer private_marker", "X-Trace-ID": "untrusted" },
+    });
+    assert.equal(observed.status, 200);
+    const traceId = observed.headers.get("x-trace-id");
+    assert.match(traceId, /^[0-9a-f]{32}$/);
     assert.equal(
       (await fetch(origin + "/private_marker?email=private_marker")).status,
       404,
@@ -78,6 +76,7 @@ async function main() {
       out = await api();
     }
     const span = out.traces.find((t) => t.status === 200 && t.group === "api");
+    assert.equal(span?.trace_id, traceId);
     assert(span && out.logs.some((l) => l.trace_id === span.trace_id));
     assert(out.metrics.some((m) => m.result === "2xx" && m.total >= 2));
     assert(!JSON.stringify(out).includes("private_marker"));

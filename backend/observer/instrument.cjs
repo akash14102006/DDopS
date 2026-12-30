@@ -122,6 +122,8 @@ dc.subscribe("http.server.request.start", ({ request: req, response: res }) => {
     );
     const ctx = trace.setSpan(ROOT_CONTEXT, span);
     ops.attach(req,ctx);
+    // Account handlers use X-Request-ID for their own support UUID.
+    res.setHeader("X-Trace-ID", span.spanContext().traceId);
     const operation = ["/healthz","/readyz","/api/me","/api/ops/overview","/api/ops/settings","/api/ops/sync","/api/ops/fedex","/api/session"].includes(path)
       ? path.slice(1).replaceAll("/",".") : group;
     let ended = false;
