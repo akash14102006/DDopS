@@ -47,6 +47,8 @@ def initialize(url, web_id, worker_id, local=False):
                     if name=='web':
                         db.execute('INSERT INTO bootstrap_store VALUES(%s)',(pin,))
                         db.execute((ROOT/'001_guards.sql').read_text())
+                if name=='web':
+                    db.execute((ROOT.parent/'drizzle/0011_workspace_requests.sql').read_text())
             if name=='worker':
                 # The official saver has concurrent index migrations requiring autocommit.
                 PostgresSaver(db).setup()

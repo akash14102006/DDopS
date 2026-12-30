@@ -141,6 +141,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       sessions:all('SELECT created,expires,digest=? AS current FROM account_sessions WHERE actor=? AND expires>? ORDER BY created DESC',hash,a.id,Date.now()),
       choices:all('SELECT purpose,value,hash,at FROM choices WHERE actor=? ORDER BY at DESC LIMIT 50',a.id),
       requests:all('SELECT id,kind,status,created FROM privacy WHERE actor=? ORDER BY created DESC LIMIT 50',a.id),
+      access:one("SELECT state,updated FROM workspace_requests WHERE actor=?",a.id)||null,
       invitations:all('SELECT scope,role FROM team_invites WHERE email=? AND expires>?',a.email,Date.now()),
       events:all('SELECT action,result,at FROM security_events WHERE actor=? ORDER BY seq DESC LIMIT 25',a.id)}
      return respond(profile)
@@ -284,7 +285,14 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
    const answer=tx(()=>{
     a=current(hash)
     check(a&&accepted(a.id),'Session ended',401)
-    if(op==='profile'){
+    if(op==='request-access'||op==='cancel-access'){
+     check(a.role==='viewer'&&a.scope.startsWith('org-')&&a.verified)
+     const now=Date.now()
+     if(op==='request-access'){
+      check(!one('SELECT 1 FROM team_invites WHERE email=? AND expires>?',a.email,now),'Accept your invitation instead.',409)
+      check(run("INSERT INTO workspace_requests VALUES(?,'local',?,'pending',?) ON CONFLICT(actor) DO UPDATE SET state='pending',requested=excluded.requested,updated=excluded.updated WHERE workspace_requests.state='declined' AND workspace_requests.updated<?",a.id,now,now,now-day),'Request already submitted or recently declined. Try again after 24 hours.',409)
+     }else check(run("DELETE FROM workspace_requests WHERE actor=? AND state='pending'",a.id),'No pending request.',409)
+    }else if(op==='profile'){
      check(typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=64&&!/[<>]/.test(b.name),'Enter a display name.',422)
      run('UPDATE accounts SET name=? WHERE id=?',b.name.trim(),a.id)
     }else if(op==='notifications'){
@@ -348,11 +356,13 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       run("UPDATE accounts SET state='closing',analytics=0,password=NULL,pending_mfa=NULL,mfa=NULL WHERE id=?",a.id)
       run('DELETE FROM recovery WHERE actor=?',a.id)
       run('DELETE FROM account_links WHERE actor=?',a.id)
+      run('DELETE FROM workspace_requests WHERE actor=?',a.id)
       run('DELETE FROM team_invites WHERE issuer=? OR email=?',a.id,a.email)
       run("INSERT INTO privacy VALUES(?,?,'deletion','','open',?,?)",randomUUID(),a.id,Date.now(),Date.now())
       box.send(a,'deletion');audit(a,op)
       return {logout:true}
      }else if(op==='join'){
+      run('DELETE FROM workspace_requests WHERE actor=?',a.id)
       const invite=one("DELETE FROM team_invites WHERE email=? AND scope=? AND expires>? RETURNING *",a.email,b.scope,Date.now())
       check(invite&&roles.includes(invite.role)&&a.role==='viewer'&&a.scope.startsWith('org-')&&one("SELECT 1 FROM accounts WHERE id=? AND role='admin' AND state='active' AND mfa IS NOT NULL AND scope=?",invite.issuer,invite.scope))
       revoke(a.id);box.withdraw(a)
@@ -386,11 +396,27 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
  }
  function manage(a,op,b){
   if(op==='invalidate'){rankings.clear();return}
+  if(op==='approve-access'||op==='decline-access'){
+   check(a.scope==='local'&&typeof b.actor==='string')
+   const member=one("SELECT id,email FROM accounts WHERE id=? AND state='active' AND verified IS NOT NULL AND role='viewer' AND scope LIKE 'org-%'",b.actor)
+   check(member&&accepted(member.id),'Account no longer available.',409)
+   if(op==='decline-access'){
+    check(run("UPDATE workspace_requests SET state='declined',updated=? WHERE actor=? AND scope=? AND state='pending'",Date.now(),member.id,a.scope),'Request closed.',409)
+    audit({id:member.id,scope:a.scope},'access_declined')
+    return
+   }
+   check(['reviewer','jury','viewer','operator'].includes(b.role))
+   check(run("DELETE FROM workspace_requests WHERE actor=? AND scope=? AND state='pending'",member.id,a.scope),'Request closed.',409)
+   manage(a,'invite',{role:b.role,email:member.email})
+   audit({id:member.id,scope:a.scope},'access_invited')
+   return
+  }
   if(op==='invite'){
    check(box.mail&&roles.includes(b.role))
    throttleMail(a)
    const email=address(b.email)
    check(!one('SELECT 1 FROM team_invites WHERE email=?',email),'Invitation pending',409)
+   run('DELETE FROM workspace_requests WHERE scope=? AND actor IN (SELECT id FROM accounts WHERE email=?)',a.scope,email)
    run('INSERT INTO team_invites VALUES(?,?,?,?,?)',email,a.scope,b.role,a.id,Date.now()+day)
    box.send(a,'invite',email)
   }else if(op==='remove'){
@@ -414,6 +440,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   const now=Date.now()
   return {evaluation:all('SELECT category,count(*) cases,sum(passed) passed,round(avg(latency_ms),3) mean_ms,at FROM runtime_evaluations WHERE at=(SELECT max(at) FROM runtime_evaluations) GROUP BY category,at ORDER BY category'),cache:rankings.stats(),memory_mb:Math.round(process.memoryUsage().rss/1048576),worker:box.health(),jobs:all('SELECT kind,state,count(*) count,max(attempt) attempts,min(created) oldest FROM jobs WHERE scope=? GROUP BY kind,state',a.scope),
    erasures:one('SELECT count(*) pending,min(requested) oldest FROM analytics_erasure WHERE scope=? AND requested IS NOT NULL AND confirmed IS NULL',a.scope),
+   access:all("SELECT a.id,a.email,r.requested FROM workspace_requests r JOIN accounts a ON a.id=r.actor WHERE r.scope=? AND r.state='pending' AND a.state='active' AND a.verified IS NOT NULL AND a.role='viewer' AND a.scope LIKE 'org-%' ORDER BY r.requested LIMIT 100",a.scope),
    team:all('SELECT id,name,role,state FROM accounts WHERE scope=? LIMIT 100',a.scope),
    requests:all("SELECT p.id,p.kind,p.note,p.status,p.created FROM privacy p JOIN accounts a ON p.actor=a.id WHERE a.scope=? ORDER BY p.created DESC LIMIT 50",a.scope),
    security:all('SELECT at,actor,action,result,request_id FROM security_events WHERE scope=? ORDER BY seq DESC LIMIT 80',a.scope),

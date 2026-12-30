@@ -141,3 +141,8 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 * **Stage 5 · Authentication and mail** · The owner reported successful hosted Google sign-in earlier. The current hosted account policy reports Google, MFA and mail enabled. This does not verify inbox delivery. The approved separate account has not been registered.
 
 * **Stage 6 · Application validation** · 78 Node tests, 10 graph tests, 21 Python tests and 18 blind evaluations passed. Builds, isolated worker smoke, private Chrome account tests, observer integration and unpinned release rejection passed. [CI on 6273a73](https://github.com/akash14102006/DDopS/actions/runs/52695806179) confirmed logical and cold restore equality across 49 tables. Verify the final push separately.
+
+## Workspace recovery · 30 December 2026 IST
+
+* India Development still serves web …0039 and worker …6006. Playwright returned 401 for /settings/security (06a927ff610472e28729eede5cb0c512) and /dashboard (82015a885cd318caefadd2b57e56d140). The 613,710-character app.js, SHA-256 b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58, contains the combined privacy page and lacks setup-link. No authoritative hosted commit metadata. The repository default also sent verified personal Viewers to settings.
+* Added private membership requests to SQLite and the PostgreSQL initializer. An MFA administrator reviews requests. Approval issues an invitation only. Existing join checks still enforce identity, active issuer and session revocation. All ten account tests passed. Isolated PostgreSQL 17.12 passed role isolation, migration replay, restart, rollback and a cold restore across 50 tables. Existing projects require the additive migration before release. No live copy or grant.
