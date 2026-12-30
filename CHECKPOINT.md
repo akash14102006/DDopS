@@ -132,3 +132,8 @@ A failed Google callback previously hid Google retry, signup and recovery action
 
 Hosted policy returned mail ready. Brevo MCP actions and authorized event API credentials were unavailable. The earlier 525 did not supply a verified dedicated IP. No trust change or reset on the owner account. No new private signup or inbox confirmation was available.
 * Fixed the missing retry after transient SMTP startup failure. Four mail health tests passed. Credential denial still has no automatic retry. The isolated TLS checks do not prove external delivery. Live verification and reset require the approved separate signup and actual delivery receipts.
+
+## Stage 5 · Administrator access · 30 December 2026 IST
+
+Chrome decoded the locally generated authenticator QR and verified the code with the application. Isolated MFA, designated administrator access, Viewer denial, session revocation and recovery-code sign-in passed. No real grant or real MFA enrollment.
+* Owner designation ending b9f2 is unchanged. The workstation SQLite database lacks that account and the bootstrap table. The local operator approval file is absent. No conclusion about hosted account existence follows from the local file. Require an authoritative durable account, private owner enrollment and fresh challenge before applying the grant. Do not use staging identities.
