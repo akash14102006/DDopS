@@ -139,3 +139,5 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 * **Stage 4 · Catalyst review** · The authenticated India CLI still lists web …0039 and worker …6006. Readiness, account policy and authenticated worker health each returned 200. Queue zero and FedEx disabled. The encrypted recovery table remains present.
 
 * **Stage 5 · Authentication and mail** · The owner reported successful hosted Google sign-in earlier. The current hosted account policy reports Google, MFA and mail enabled. This does not verify inbox delivery. The approved separate account has not been registered.
+
+* **Stage 6 · Application validation** · 78 Node tests, 10 graph tests, 21 Python tests and 18 blind evaluations passed. Builds, isolated worker smoke, private Chrome account tests, observer integration and unpinned release rejection passed. [CI on 6273a73](https://github.com/akash14102006/DDopS/actions/runs/52695806179) confirmed logical and cold restore equality across 49 tables. Verify the final push separately.
