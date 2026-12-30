@@ -88,7 +88,7 @@ export function createBridge(DB,run,companion=localClient){
    const id=key.slice(0,16)
    const reason=r.operation==='api.me'&&x?.status===401?'Session check denied. Startup may be unauthenticated. Check repeated failures after sign-in.':
     r.operation==='api.ops.fedex'&&x?.status===409?'Local switch conflict. No carrier outage established.':r.verdict
-   DB.batch([stmt('INSERT INTO ai_cases VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET first_at=min(first_at,excluded.first_at),last_at=max(last_at,excluded.last_at),version=version+1',id,key,r.category,r.operation,time,time,x?.status>=500||r.sql.length?'High':'Review',r.verdict==='Possible false alarm'?'investigating':'open',1),
+   DB.batch([stmt('INSERT INTO ai_cases VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET first_at=CASE WHEN ai_cases.first_at<excluded.first_at THEN ai_cases.first_at ELSE excluded.first_at END,last_at=CASE WHEN ai_cases.last_at>excluded.last_at THEN ai_cases.last_at ELSE excluded.last_at END,version=ai_cases.version+1',id,key,r.category,r.operation,time,time,x?.status>=500||r.sql.length?'High':'Review',r.verdict==='Possible false alarm'?'investigating':'open',1),
     stmt('INSERT INTO ai_attempts VALUES(?,?,?,?,?)',r.id,id,r.trace||null,time,reason)])
   }
   return reports
