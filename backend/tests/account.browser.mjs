@@ -145,8 +145,13 @@ try{
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await p.screenshot({path:'data/settings-shots/personal-dashboard-'+width+'.png',fullPage:true,mask:[p.locator('#st-user strong')]})
  }
- await p.goto(root+'/investigations')
- await p.waitForURL('**/dashboard')
+ for(const page of ['investigations','knowledge-graph','reports']){
+  await p.goto(root+'/'+page)
+  await p.waitForURL('**/'+page)
+  await p.getByText('No personal investigations yet.',{exact:false}).first().waitFor()
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await p.goto(root+'/chat')
  await p.locator('#private-agent textarea').waitFor()
  assert.equal(await p.locator('[data-acct=request-access]').count(),0)
  await p.getByText('24 hours',{exact:false}).first().waitFor()

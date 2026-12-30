@@ -154,3 +154,11 @@ body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purp
 .pa-controls small,.pa-usage{color:#615e78;line-height:1.7;font-size:13px}
 #private-agent [role=status]{white-space:pre-wrap;margin-top:14px}
 .pa-usage{border-top:1px solid var(--st-line);margin-top:18px;padding-top:14px}
+.personal-home .pa-links{flex-wrap:wrap;gap:6px}
+.pa-links a{padding:8px 12px;border-radius:10px;color:#5031aa}
+.pa-links a[aria-current],.pa-links a:hover{background:#eee7ff}
+#private-agent details{padding:14px 0;border-bottom:1px solid var(--st-line)}
+#private-agent summary{cursor:pointer;font-weight:600}
+#private-agent details p{white-space:pre-wrap}
+.pa-tree ul{border-left:2px solid #9068df;padding-left:20px}
+.pa-tree li{margin:12px 0}

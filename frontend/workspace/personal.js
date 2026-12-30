@@ -1,3 +1,4 @@
+import {workspace} from './private-history.js'
 import {agentPanel} from './agent-panel.js'
 import {bindActions} from '../settings/actions.js'
 import {button,esc,date} from '../settings/ui.js'
@@ -9,7 +10,7 @@ export async function personalDashboard(ctx){
  document.body.classList.remove('juryGate')
  document.body.classList.add('settingsView')
  document.title='Agent workspace · DDopS AI'
- history.replaceState(null,'','/dashboard')
+ if(!['/chat','/reports','/knowledge-graph','/investigations'].includes(location.pathname))history.replaceState(null,'','/dashboard')
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  window.addEventListener('pagehide',()=>root.replaceChildren(),{once:true})
  root.innerHTML='<div class="st-shell personal-home">'+
@@ -27,11 +28,11 @@ export async function personalDashboard(ctx){
   if(!p.personalWorkspace)return location.replace('/')
   root.querySelector('#st-user').innerHTML='<strong>'+esc(p.name||p.email)+'</strong><span>Signed in</span>'
   const login=p.events.find(e=>e.action==='login'&&e.result==='ok')
-  body.innerHTML='<section id="private-agent"></section>'+'<div class="personal-tools">'+
+  body.innerHTML='<div class="pa-root"></div>'+'<div class="personal-tools">'+
    shortcut('security','ShieldCheck','Sign-in security',p.mfa?'Two-factor authentication enabled':p.google&&!p.password?'Google sign-in · Set up security':'Manage password and authenticator')+
    shortcut('sessions','Monitor','Active sessions',p.sessions.length+' active · Review devices')+
    shortcut('activity','History','Last sign-in',date(login?.at))+'</div>'
-  await agentPanel(body.querySelector("#private-agent"),api)
+  await workspace(body.querySelector(".pa-root"),api,agentPanel)
  }
  bindActions(root,ctx,paint)
  await paint()
