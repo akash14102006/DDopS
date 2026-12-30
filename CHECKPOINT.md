@@ -165,3 +165,9 @@ Created the approved empty ddops-production project in the free organization, Po
 
 The authenticated India CLI still lists web …0039 and worker …6006. Readiness, account policy and authenticated worker health each returned 200. Queue zero and FedEx disabled. The encrypted recovery table remains present.
 * The retained worker archive SHA-256 fb34876c0509635d7b628ddc007124f440196e25fb5184fef5578afd5e54cc57 passed CRC checks for 3,681 entries. Local dependency and source comparison found 71 wheels and no missing or mismatched files. That does not establish scanner approval. No inbox or support ticket action is available to read a reply. The earlier request was delivered. No repeat submission, scanner bypass, deployment or restart.
+
+## Stage 5 · Authentication and mail · 30 December 2026 IST
+
+The owner reported successful hosted Google sign-in earlier. The current hosted account policy reports Google, MFA and mail enabled. This does not verify inbox delivery. The approved separate account has not been registered.
+* Local Brevo STARTTLS verification stopped during connection (ETIMEDOUT, CONN, no SMTP response). That does not identify a hosted IP block. No allowlist change and no message sent. Private signup, email verification and reset still require the approved inbox. Never accept terms or collect passwords on behalf of the owner.
+* GitHub job 163083195190 verified PostgreSQL signup, verification, password reset, replay denial, MFA, grant sealing and both logical and cold restores across 49 tables. Both jobs passed on 6273a73. These checks use isolated infrastructure.
