@@ -668,7 +668,30 @@ document.onkeydown = (e) => {
     if (narrow.matches) $("inspect").hidden = true;
   }
 };
-if (offline) {
+if (location.pathname==='/personal-graph/') {
+  $("probe").hidden=true
+  $("scope").value="all"
+  async function personalGraph(){
+    try{
+      const response=await fetch('/api/account/personal-history',{method:'POST',headers:{'Content-Type':'application/json','X-DDOps':'console'},body:'{}'})
+      if(!response.ok)throw Error()
+      const {reports}=await response.json()
+      const nodes=[],edges=[]
+      for(const r of reports.slice(0,12)){
+        const at=Number(r.created)
+        nodes.push({id:r.id,at,ref:r.id,kind:'Finding',source:'Personal reports',label:r.model,state:'observed',fields:{tokens:r.tokens??'Unknown',created:fmt(at)}})
+        JSON.parse(r.evidence).slice(-12).forEach((event,i)=>{
+          const id=r.id+'-'+i
+          nodes.push({id,at:Number(event.at),ref:id,kind:event.trace?'Trace':event.action==='groq'?'API':event.action.endsWith('_matches')?'Metric':'Log',label:event.action,source:'Investigation',state:'observed',fields:{trace_id:event.trace||'',result:event.result,duration:event.ms??'Unknown'}})
+          edges.push({id:'link-'+id,a:r.id,b:id,rel:'CITES',at})
+        })
+      }
+      update({nodes,edges,engine:'Personal reports · PostgreSQL',readAt:Date.now(),status:'connected',revision:reports[0]?.id,tag:reports[0]?.id})
+      if(!nodes.length)warn('No personal investigations yet.')
+    }catch{status('Unavailable','#ffbb62');warn('Could not load private evidence. Reload to retry.')}
+  }
+  personalGraph()
+} else if (offline) {
   update(offline);
 } else {
   const embedded = location.pathname !== "/";
