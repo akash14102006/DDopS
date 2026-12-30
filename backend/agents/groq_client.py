@@ -106,6 +106,30 @@ def scrub(s):
         return '[sensitive provider detail withheld]'
     return re.sub(r"""["'][^"']*["']""","[redacted]",s) or None
 
+def record_hosted(run, workflow=None, result=None):
+    """Correlate committed worker and provider outcomes without logging user content."""
+    if not os.getenv("X_ZOHO_CATALYST_LISTEN_PORT"):
+        return
+    import hashlib
+    entry = {"event": "langgraph.finished" if workflow else "groq.finished"}
+    if isinstance(run,str) and re.fullmatch("[0-9a-f]{32}",run):
+        entry["run_tag"] = hashlib.sha256(run.encode()).hexdigest()[:16]
+    if workflow:
+        entry["state"] = workflow if workflow in ("failed","awaiting_review","approve","reject","send_back","complete","evidence_only") else "unknown"
+    else:
+        entry["model"] = MODEL
+        state = result.get("status")
+        entry["state"] = state if state in ("responded","timeout","transport_error","provider_denied","provider_rate_limited","credential_rejected","invalid_or_unverified") else "other"
+        receipt = result.get("receipt") or {}
+        for name in ("http","elapsed_ms","input_tokens","output_tokens"):
+            n = receipt.get(name)
+            if type(n) is int and n>=0:
+                entry[name] = n
+    try:
+        print(json.dumps(entry,separators=(",",":")),flush=True)
+    except (OSError, ValueError):
+        pass  # A closed logging stream must never invalidate a committed result.
+
 def infer(role,schema,task,packet,run=None,quota=None):
     if not ready():return dict(status='credential_unavailable')
     start=time.monotonic()
@@ -207,4 +231,5 @@ def infer(role,schema,task,packet,run=None,quota=None):
         receipt['elapsed_ms']=round((time.monotonic()-start)*1000)
         with closing(ledger()) as db:
             store.finish(db,key,result,span,code,limits,pause,error,message,metadata,speed)
+        record_hosted(run,result=result)
     return result
