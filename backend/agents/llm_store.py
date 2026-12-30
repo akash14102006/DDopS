@@ -14,7 +14,8 @@ if not re.fullmatch(r"[A-Za-z0-9 ._-]{1,32}",ALIAS) or "gsk_" in ALIAS.lower():r
 DAYS=max(32,int(os.getenv("DDOPS_LEDGER_DAYS","90")))
 BUDGET={k:float(os.environ["DDOPS_"+k.upper()+"_USD"]) if "DDOPS_"+k.upper()+"_USD" in os.environ else None for k in ("daily","monthly")}
 if any(n is not None and (not math.isfinite(n) or n<0) for n in BUDGET.values()):raise ValueError("Invalid budget")
-if not DSN and int(os.getenv("DDOPS_LLM_REPLICAS","1"))>1:raise RuntimeError("Shared database required")
+if not (DSN or (os.getenv("DDOPS_STORAGE")=="postgres" and os.getenv("DDOPS_WORKER_POSTGRES"))) and int(os.getenv("DDOPS_LLM_REPLICAS","1"))>1:
+    raise RuntimeError("Shared database required")
 
 class Row(dict):
     def __getitem__(self,k):
@@ -158,7 +159,7 @@ def usage_windows(c,now,cap,requested=None,scope=None):
 def admit(c,key,role,budget,cap,prices,run,meta):
     begin(c)
     now=time.time()
-    if DSN:now=float(c.execute("select extract(epoch from clock_timestamp())").fetchone()[0])
+    if isinstance(c,Pg):now=float(c.execute("select extract(epoch from clock_timestamp())").fetchone()[0])
     day,month=windows(now)
     out=meta.get("output_cap",0)
     held=((budget-out)*prices["input"]+out*prices["output"])/1e6

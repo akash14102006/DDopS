@@ -13,6 +13,9 @@ from llm_store import Row
 
 
 def settings():
+    if any(os.getenv(k) for k in ('DDOPS_WEB_POSTGRES','DDOPS_BOOTSTRAP_POSTGRES',
+                                  'DDOPS_MIGRATION_URL','DDOPS_LLM_POSTGRES')):
+        raise ValueError('Mixed database roles')
     url = os.environ['DDOPS_WORKER_POSTGRES']
     parsed = urlsplit(url)
     local = (os.getenv('DDOPS_PG_TEST')=='1' and not os.getenv('X_ZOHO_CATALYST_LISTEN_PORT')
