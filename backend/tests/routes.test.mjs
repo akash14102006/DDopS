@@ -17,8 +17,8 @@ const admin={role:'admin',local:true}
 const investigator={...admin,role:'reviewer'}
 test('Workspace start page and deep links respect the authenticated role',()=>{
  assert.equal(route(admin,'/').index,20)
- assert.equal(route(investigator,'/').index,5)
- assert.equal(route(investigator,'/usage').index,5)
+ assert.equal(route(investigator,'/').index,20)
+ assert.equal(route(investigator,'/usage').index,20)
  assert.equal(route({role:'operator',local:true},'/chat').index,5)
  assert.equal(route(admin,'/plugins').kind,'plugin')
  const id='a'.repeat(32)

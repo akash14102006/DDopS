@@ -128,3 +128,22 @@ body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purp
 .access-links,.access-buttons{display:flex;gap:12px 20px;margin-top:20px;align-items:center;flex-wrap:wrap}
 .access-links a{display:flex;gap:8px;align-items:center}.team-request{padding:12px 0;border-bottom:1px solid var(--st-line)}.team-request form{margin:12px 0}
 @media(max-width:620px){.access-panel{display:block}.access-icon{width:max-content;margin-bottom:12px}.access-panel h2{font-size:19px}}
+
+.st-shell.personal-home{display:block;background:linear-gradient(180deg,#f0ecff,#fafafd 420px)}
+.personal-home header,.personal-home nav,.personal-title,.personal-tools a{display:flex;align-items:center;gap:18px}
+.personal-home header,.personal-title{justify-content:space-between;flex-wrap:wrap}
+.personal-home header{padding:0 max(5%,(100% - 1040px)/2);background:white;border-bottom:1px solid var(--st-line)}
+.personal-home .st-brand{padding:0}.personal-home nav a{display:flex;align-items:center;gap:7px}
+.personal-body{width:min(90%,1040px);margin:auto;padding:clamp(28px,6vw,80px) 0}
+.personal-title{margin-bottom:26px}.personal-title small{font-weight:700;color:var(--st-purple);letter-spacing:.12em}
+.personal-title h1{margin:6px 0 0;font-size:clamp(30px,4vw,40px)}
+.personal-home #st-user{display:grid;gap:2px;padding:0;margin:0;text-align:right;border:0}
+.personal-home #st-user strong{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.personal-home #st-user span{font-size:13px;color:#21715b}
+.personal-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.personal-tools a{background:white;padding:22px;gap:14px;border:1px solid var(--st-line);border-radius:15px}
+.personal-tools a:hover{border-color:#9476ed;text-decoration:none}
+.personal-tools svg{flex:none}.personal-tools strong{color:var(--st-ink)}.personal-tools p{margin-bottom:0}
+.personal-tools a>div{flex:1}
+@media(max-width:900px){.personal-tools{grid-template-columns:1fr}.personal-home #st-user{text-align:left}}
+@media(max-width:560px){.personal-home header{gap:6px;padding-bottom:12px}.personal-title{display:block}.personal-home #st-user{margin-top:14px}.personal-home nav{width:100%;justify-content:space-between}}
