@@ -80,5 +80,6 @@ jobs:
         working-directory: backend
         run: |
           npm ci --include=dev --ignore-scripts --no-audit --no-fund
+          npm ci --prefix observer --ignore-scripts --no-audit --no-fund
           export DDOPS_PG_BIN="$(pg_config --bindir)"
           python postgres/check.py
