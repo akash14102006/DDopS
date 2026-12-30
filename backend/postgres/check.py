@@ -1,6 +1,8 @@
 """Create an isolated loopback cluster. Never read a deployment connection string."""
 import os
 import secrets
+import shutil
+import hashlib
 import socket
 import subprocess
 import sqlite3
@@ -56,7 +58,27 @@ def import_check(url,pins):
             print('Dry-run, import, idempotent replay and conflict rollback passed', flush=True)
 
 
-def check(url):
+def snapshot_state(url):
+    """Compare every application table in this temporary, quiescent cluster."""
+    result={}
+    with psycopg.connect(url) as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        tables=db.execute("SELECT schemaname,tablename FROM pg_tables "
+                          "WHERE schemaname IN ('ddops_web','ddops_worker')").fetchall()
+        for schema,table in tables:
+            values=db.execute(psycopg.sql.SQL('SELECT to_jsonb(t)::text FROM {} AS t ORDER BY 1')
+                              .format(psycopg.sql.Identifier(schema,table)))
+            digest=hashlib.sha256()
+            for row, in values:
+                digest.update(row.encode()+b'\n')
+            result[(schema,table)]=(values.rowcount,digest.digest())
+    for table in [('ddops_web','accounts'),('ddops_web','bootstrap_audit'),
+                  ('ddops_worker','runs'),('ddops_worker','checkpoints'),('ddops_worker','events')]:
+        assert result[table][0]>0
+    return result
+
+
+def check(url,restore):
     pins = [secrets.token_hex(16) for _ in range(2)]
     clients = {}
     with psycopg.connect(url) as db:
@@ -96,6 +118,8 @@ def check(url):
         for phase in ('start','resume'):
             subprocess.run([sys.executable,'../postgres/check_worker.py',phase],cwd=BASE/'agents',
                            env=env,check=True,timeout=90)
+            if phase=='start':
+                restore()
         assert not list(Path(worker).glob('*.db'))
         print('Worker replacement and checkpoint resume passed',flush=True)
 
@@ -121,11 +145,36 @@ def main():
         options = f'-p {port} -h 127.0.0.1 -c shared_buffers=12MB -c max_connections=24'
         if os.name != 'nt':
             options += ' -k '+tmp
-        pg('pg_ctl','start','-l',root/'postgres.log','-w','-o',options)
-        try:
-            check(f'postgresql://operator:{secret}@127.0.0.1:{port}/postgres')
-        finally:
+        url=f'postgresql://operator:{secret}@127.0.0.1:{port}/postgres'
+        def start():
+            pg('pg_ctl','start','-l',root/'postgres.log','-w','-o',options)
+        def stop():
             pg('pg_ctl','stop','-m','fast','-w')
+        def restore():
+            nonlocal dbdir
+            before=snapshot_state(url)
+            stop()
+            # Offline physical restore on the same PostgreSQL build. Never copy a running cluster.
+            backup=shutil.copytree(dbdir,root/'frozen')
+            dbdir=shutil.copytree(backup,root/'restored')
+            start()
+            assert before==snapshot_state(url)
+            # Rehearse rollback before admitting any writes, then return to the restored copy.
+            stop()
+            dbdir=root/'data'
+            start()
+            assert before==snapshot_state(url)
+            stop()
+            dbdir=root/'restored'
+            start()
+            assert before==snapshot_state(url)
+            print('Cold restore and pre-write rollback matched',len(before),'tables',flush=True)
+        start()
+        try:
+            check(url,restore)
+        finally:
+            if (dbdir/'postmaster.pid').is_file():
+                stop()
 
 
 if __name__ == '__main__':
