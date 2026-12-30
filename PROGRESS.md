@@ -220,3 +220,28 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Production Neon and authenticated worker independently returned run fc1e506b awaiting review with a report and 17 distinct stages. Neon retained nine checkpoints. This evidence-only run made no model calls.
 * Fresh authentication store. Zero accounts, account sessions, personal reports and worker requests. Only Google event was the denied no-consent check. No old identities imported. Keep encrypted archives private.
 * Pending a traceable Google callback, verify personal report ownership, real inference receipts, isolation across two accounts and persistence after re-login and restart. Personal inference and shared LangGraph processing are separate paths. Earlier Groq receipts predate this worker deployment.
+
+## Workspace restoration · 30 December 2026
+
+The personal login branch introduced in 8208186 and extended in 9c3af48 bypassed the Action shell. The enterprise components were still present. Compare 0e2419c (dashboard), f3d533b (navigation), 5babfbb (graph) and 87e1276 (restoration). 548e027 combines account history and limits to avoid duplicate requests on navigation.
+
+| Screen | Personal path after restoration | Shared workspace boundary |
+| --- | --- | --- |
+| Dashboard | Original Action dock, tray, profile menu, statistics and recent reports | Shared alerts and delivery details stay private |
+| Chat | Original composer, specialists, files, skills and plugin menus | Private workflow uses Node LangGraph and one Groq call. Shared investigations retain the Python worker |
+| Investigations and reports | Latest 50 scoped reports, event timings and JSON export | Shared review, chat management and decisions remain permission gated |
+| Graph | Original Three.js renderer, report nodes, evidence links and trace IDs when collected | Personal data comes from PostgreSQL. Shared graph access remains restricted |
+| Telemetry | Saved investigation activity and read-only MCP tools scoped to the signed-in account | Shared website logs and live feeds remain restricted |
+| Usage | Original chart renderer, three completed-request charts, quotas and theme | Full provider ledger and organization controls remain restricted |
+| Agents, workflows and models | Specialist links, completed personal runs and configured model | No fabricated agent stages or health receipts |
+| Profile and security | Existing settings routes and MFA | No new admin grants |
+| Delivery, alerts, tasks and integrations | No shared data exposed through personal routes | Existing authorized views retained. FedEx stays disabled |
+
+The private input limit is 2,400 bytes for excerpts and 480 bytes for skill instructions. Account activity is opt-in. Never attach secrets.
+
+### Seamless navigation · 4ab5ddf
+
+* AppSail Development deployment 45026000000228016 retained the existing address and environment. All 32 hosted route shells returned HTTP 200 and client 86d602ecc049bbabef3bed859546f025fd10954fa6db46116959e85838059266. GitHub Actions 52805790185 passed all three jobs.
+* Browser assertions retained the same tray, header title and main nodes through 15 menu routes and Back/Forward with zero duplicate history reads. Cache stays in memory for 30 seconds. Explicit refresh and successful investigation invalidate the cache. Account mismatch rejects private requests.
+* Local browser with real Groq reported 936 tokens for the SQL investigation. Three MCP reads, report reload and graph population passed. 98 regression checks and 18 evaluations passed. MFA, jury restrictions and shared API denials passed.
+* Hosted Neon had two verified Google scopes, two unexpired sessions and zero personal reports or model reservations after deployment. Authenticated hosted navigation and report persistence remain unverified. No change to the Python worker, FedEx configuration or account ownership.
