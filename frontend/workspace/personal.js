@@ -14,7 +14,8 @@ async function openPersonal(){
  if(!privatePages.includes(view)){view=20;history.replaceState(null,'','/dashboard')}
  const agent=new URLSearchParams(location.search).get('agent')
  if(Object.hasOwn(rolesUI,agent))focusAgent=agent
- const [u,h]=await Promise.all([accountAPI('personal-usage',{}),accountAPI('personal-history',{})])
+ const h=await accountAPI('personal-history',{includeUsage:true})
+ const u=h.usage
  personalRows=h.reports.map(r=>({...r,created:Number(r.created),evidence:JSON.parse(r.evidence),state:'complete',kind:'manual',title:'Investigation · '+shortTime(Number(r.created))}))
  desk={...desk,runs:personalRows,runsAvailable:true,sources:{personal:true,ready:u.ready,usage:u},casesAvailable:false}
  document.body.classList.toggle('chat',view===5)

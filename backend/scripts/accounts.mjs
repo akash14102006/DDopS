@@ -261,7 +261,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
    if(['personal-usage','personal-ask','personal-history'].includes(op)){
     const valid=()=>{const u=current(hash);return u?.id===a.id&&u.scope===a.scope&&u.scope.startsWith('org-')&&u.role==='viewer'&&accepted(u.id)}
     check(valid())
-    if(op==='personal-history')return respond({reports:all('SELECT id,created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=? ORDER BY created DESC LIMIT 50',a.id,a.scope)})
+    if(op==='personal-history')return respond({usage:b.includeUsage===true?personal.usage(a):undefined,reports:all('SELECT id,created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=? ORDER BY created DESC LIMIT 50',a.id,a.scope)})
     if(op==='personal-usage')return respond(personal.usage(a))
     return respond(await personal.ask(a,b.question,valid,b,trace))
    }
