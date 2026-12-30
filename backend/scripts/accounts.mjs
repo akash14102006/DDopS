@@ -92,7 +92,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
  const generic={message:'If eligible, check your inbox. Links expire after 15 minutes.'}
  async function handle(req,res,url,hash){
   const op=url.pathname.slice('/api/account/'.length),id=randomUUID()
-  let a=current(hash)
+  let a=current(hash),loginFailure
   const respond=(data,status=200)=>res.writeHead(status,{'Content-Type':'application/json','X-Request-ID':id}).end(JSON.stringify(data))
   try{
    check(!url.search||op==='callback')
@@ -155,10 +155,21 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
      const u=one('SELECT * FROM accounts WHERE email=?',email)
      const ok=await password(b.password,u?.password||null)
      tx(()=>{
-      check(ok&&u?.state==='active'&&u.verified&&one("SELECT 1 FROM accounts WHERE id=? AND revision=? AND state='active' AND password=?",u.id,u.revision,u.password),'Sign-in failed. Check your credentials and verification.',401)
-      verifyFactor(u,b.code)
-      check(u.role!=='admin'||u.mfa)
-      issue(u,hash,res)
+      // Keep the public failure identical. Only the server records the failed check.
+      const live=u&&one("SELECT * FROM accounts WHERE id=?",u.id)
+      loginFailure=!u?'account_absent':
+       !live||live.revision!==u.revision||live.password!==u.password?'account_changed':
+       live.state==='pending'||!live.verified?'verification_required':
+       live.state!=='active'?'inactive':
+       live.google&&!live.password?'google_only':
+       !ok?'password_mismatch':null
+      check(!loginFailure,'Sign-in failed. Check your credentials and verification.',401)
+      loginFailure='factor_rejected'
+      verifyFactor(live,b.code)
+      loginFailure='administrator_factor_required'
+      check(live.role!=='admin'||live.mfa)
+      loginFailure=null
+      issue(live,hash,res)
      })
      return respond({ok:true,terms:accepted(u.id)})
     }
@@ -342,6 +353,9 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   }catch(e){
    const status=Number.isInteger(e.status)&&e.status>=400&&e.status<500?e.status:503
    audit(a,/^[a-z-]{1,24}$/.test(op)?op:'account','denied',id)
+   if(op==='login'&&loginFailure&&[401,403].includes(status)&&env.DDOPS_CATALYST==='1'){
+    console.warn(JSON.stringify({event:'password_login_denied',request:id,reason:loginFailure}))
+   }
    if(status===429)res.setHeader('Retry-After',e.wait||5)
    if(op==='callback')return res.writeHead(303,{Location:'/#google-error'}).end()
    return respond({error:status===503?'Service unavailable. Check configuration.':e.message},status)

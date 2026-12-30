@@ -9,11 +9,11 @@ import {accounts} from '../scripts/accounts.mjs'
 import {policies} from '../scripts/policies.mjs'
 import {digest} from '../scripts/outbox.mjs'
 const origin='http://127.0.0.1:8787'
-async function harness(t){
+async function harness(t,env={}){
  const db=openDB(),mail=[]
  t.after(()=>db.close())
  const key=randomBytes(32).toString('base64')
- const app=accounts(db,origin,'sid',{DDOPS_MFA_KEY:key,DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
+ const app=accounts(db,origin,'sid',{...env,DDOPS_MFA_KEY:key,DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
  {async verify(){return true},async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
  await app.box.verifyMail()
  let sid=''
@@ -213,4 +213,22 @@ test('Google-only enrollment binds the link to the verified account and preserve
  assert.equal(profile.google,true)
  assert.ok(profile.events.some(e=>e.result==='ok'&&e.action==='set-password'))
  await call('operations',null,403)
+})
+
+test('Sign-in diagnostics separate account failures without leaking identity to the client or logs',async t=>{
+ const {user,call,receive,db,sid}=await harness(t,{DDOPS_CATALYST:'1'})
+ const warnings=t.mock.method(console,'warn',()=>{})
+ const absent=await call('login',user,401)
+ await call('signup',user,202)
+ assert.deepEqual(await call('login',user,401),absent)
+ const token=await receive()
+ await call('verify',{token,password:user.password})
+ assert.deepEqual(await call('login',{...user,password:user.password+'!'},401),absent)
+ db.prepare('UPDATE accounts SET google=?,password=NULL WHERE email=?').bind(randomBytes(12).toString('hex'),user.email).run()
+ assert.deepEqual(await call('login',user,401),absent)
+ assert.equal(sid(),'')
+ const logs=warnings.mock.calls.map(c=>JSON.parse(c.arguments[0]))
+ assert.deepEqual(logs.map(x=>x.reason),['account_absent','verification_required','password_mismatch','google_only'])
+ const audit=db.prepare("SELECT request_id FROM security_events WHERE action='login' AND result='denied' ORDER BY seq").bind().all().results
+ assert.deepEqual(logs,audit.map((r,i)=>({event:'password_login_denied',request:r.request_id,reason:logs[i].reason})))
 })
