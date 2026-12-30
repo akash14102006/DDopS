@@ -122,3 +122,8 @@ BLOCKED_REVIEW · Google returned redirect_uri_mismatch for the hosted callback.
 
 Authenticated CLI confirmed India Development, unchanged web …0039 and worker …6006, HTTP 200 readiness and worker health, queue 0 and FedEx disabled. The plugin inventory reported no installed Catalyst actions. MCP access remains unverified.
 * The retained receipt has acceptance metadata only. No case inbox or provider verdict was accessible. No resend or upload. Independently matched the latest local candidate digest and all four added PostgreSQL wheels against non-yanked PyPI releases. This cannot establish scanner clearance. The existing [follow-up](docs/DEPLOYMENT-RECOVERY.md#pending-zoho-follow-up--draft-only) remains unsent.
+
+## Stage 3 · Authentication · 30 December 2026 IST
+
+A failed Google callback previously hid Google retry, signup and recovery actions. Restored the regular login form and added an opaque audit reference. Repeated state parameters now fail closed. All ten account tests and Chrome passed, including the rejected callback, signup, verification, login, logout, password reset and re-login. No external OAuth exchange was simulated.
+* Prior owner-confirmed hosted Google sign-in stands. The earlier password rejection is still unattributed. No signed-in browser session or new hosted callback was supplied to verify the same identity across a fresh login.

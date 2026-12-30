@@ -121,3 +121,5 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 * **Stage 1 · Hosted persistence** · [Hosted rehearsal 52691687286](https://github.com/akash14102006/DDopS/actions/runs/52691687286) passed on 65aeddc. The existing Singapore development project held one verified rehearsal Viewer, zero remaining sessions, one rejected review, ten checkpoints and one completed reporter event. Verified via Neon MCP. No live transfer.
 
 * **Stage 2 · Catalyst review** · Authenticated CLI confirmed India Development, unchanged web …0039 and worker …6006, HTTP 200 readiness and worker health, queue 0 and FedEx disabled. The plugin inventory reported no installed Catalyst actions. MCP access remains unverified.
+
+* **Stage 3 · Authentication** · A failed Google callback previously hid Google retry, signup and recovery actions. Restored the regular login form and added an opaque audit reference. Repeated state parameters now fail closed. All ten account tests and Chrome passed, including the rejected callback, signup, verification, login, logout, password reset and re-login. No external OAuth exchange was simulated.
