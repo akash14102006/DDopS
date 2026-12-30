@@ -105,3 +105,9 @@ For a shared Google project, check other clients before changing branding or rem
 * [Rotate exposed keys](https://console.groq.com/keys) and replace the server-side credential. This checkout already detects a configured credential. No key is required for the offline evaluation.
 * Check the actual [organization limits](https://console.groq.com/settings/limits), project plan and [local quotas](usage.md) before selecting a hosted model. Keep automatic Groq calls off. Do not enable `DDOPS_AUTO_GROQ=1` without authorization.
 * A configured model can still fail provider authentication. Only a real provider receipt establishes usage. The console remains authoritative for charges.
+
+### Check the designated Google login before enrollment
+
+On the protected operator host, select the approved identity store and current private approval just as for a dry run. From `backend`, run `node scripts/bootstrap-admin.mjs --check-google`. Enter the intended Google email privately at the hidden prompt. Keep the address out of command arguments, history and chat.
+
+The check compares the verified active Viewer at the pinned ID and scope, and requires an existing linked Google identity. A match establishes which account to enroll. It grants no access and makes no changes. A mismatch can also mean the original account is missing. Preserve the database and reconcile the owner record before proceeding. Never substitute a new signup. Enrollment, a fresh second factor and the standard audited grant are still required.

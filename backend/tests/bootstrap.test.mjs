@@ -100,3 +100,21 @@ test('Only an eligible dry run reveals the masked designation',t=>{
  assert.equal(records.length,1)
  assert.equal(sql("SELECT role FROM accounts WHERE id=?",approval.target).first().role,'viewer')
 })
+
+test('Private Google comparison works before MFA and cannot issue an administrator grant',t=>{
+ const {db,sql,viewer}=setup(t),{approval,options}=viewer()
+ sql("UPDATE accounts SET email='verified@example.invalid',google='sub',mfa=NULL,password=NULL WHERE id=?",approval.target).run()
+ const check={...options,apply:false,checkGoogle:'Verified@example.invalid',preview:()=>assert.fail('Unexpected identity output')}
+ assert.equal(provision(db,approval,check),'matched')
+ assert.equal(provision(db,approval,{...check,checkGoogle:'another@example.invalid'}),'not matched')
+ assert.equal(provision(db,{...approval,store:randomUUID()},check),'denied')
+ assert.equal(provision(db,{...approval,expires:0},check),'denied')
+ assert.equal(provision(db,{...approval,target:'u-'+randomUUID()},check),'not matched')
+ assert.throws(()=>provision(db,approval,{...check,apply:true}))
+ assert.equal(provision(db,approval,{...options,apply:false}),'ineligible')
+ sql('UPDATE accounts SET google=NULL WHERE id=?',approval.target).run()
+ assert.equal(provision(db,approval,check),'not matched')
+ assert.equal(sql('SELECT count(*) n FROM bootstrap_audit').first().n,0)
+ assert.equal(sql('SELECT count(*) n FROM account_sessions').first().n,1)
+ assert.equal(sql('SELECT role FROM accounts WHERE id=?',approval.target).first().role,'viewer')
+})
