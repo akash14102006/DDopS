@@ -253,3 +253,10 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 
 ## Direct personal workspace
 Verified personal accounts now land on /dashboard. Shared workspace permissions remain separate. A local Groq call returned 186 tokens. Browser tests covered personal, admin and jury routes. 18 targeted checks passed. Quotas use account IDs and rolling windows. Queue capacity applies per web process. Hosted deployment remains pending authoritative backup.
+
+## Private history and Neon rehearsal
+
+* Sent sanitized Zoho follow-up and verified Brevo delivery. No clearance or hosted account export confirmed. Public client remains b1da6517. Development only on Catalyst.
+* Neon Singapore production has no user tables. Both projects list one main branch and no snapshots. Applied 0012 twice in development only. Worker denied access to personal reports. Web and worker restart checks passed.
+* Private reports and observed activity trees are account and scope restricted. Local browser passed personal routes, access isolation, MFA, jury and 17 stages. Account suite passed 18 tests.
+* Isolated Windows runner with Neon development reused a verified session across replacement and enforced logout. MCP correlated be6b81a1 with HTTP 401, matching log, database child and 4xx count 2 to 3. Worker resumed awaiting review. Provider verification failed because the two-call five-hour quota was already consumed. No retry or limit changes. Prior 3885d1b6 provider and request IDs match both stored events. No hosted cutover.

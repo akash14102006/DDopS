@@ -17,6 +17,8 @@ const rand=()=>randomBytes(24).toString('hex')
 const endpoint='ep-quiet-bonus-bs0jiumr.c-7.ap-southeast-1.aws.neon.tech'
 const root=mkdtempSync(join(tmpdir(),'ddops-rehearsal-'))
 const base={PATH:process.env.PATH,DDOPS_STORAGE:'postgres',FEDEX_ENABLED:'false',DDOPS_NO_LOCAL_KEYS:'1'}
+const local=process.platform==='win32'&&process.argv[2]==='--local-development'&&!process.env.CI
+if(local)Object.assign(base,{SystemRoot:process.env.SystemRoot,TEMP:root,TMP:root,LOCALAPPDATA:root})
 const processes=new Set()
 let stage='scope',mail
 function pass(label){
@@ -47,16 +49,16 @@ async function stop(proc){
  processes.delete(proc)
 }
 async function main(){
- check(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='akash14102006/DDopS'&&
+ if(!local)check(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='akash14102006/DDopS'&&
   process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch','scope')
- const cfg=JSON.parse(process.env.REHEARSAL_PROFILE)
+ const cfg=JSON.parse(local?readFileSync(0,'utf8').trim():process.env.REHEARSAL_PROFILE)
  delete process.env.REHEARSAL_PROFILE
- const groq=process.env.REHEARSAL_GROQ
+ const groq=local&&cfg.inference?(await import('../scripts/local-providers.mjs')).localProviders().GROQ_API_KEY:process.env.REHEARSAL_GROQ
  delete process.env.REHEARSAL_GROQ
  const inference=cfg.inference===true
  check(inference===Boolean(groq),'provider scope')
- if(inference)check(process.env.GITHUB_RUN_ATTEMPT==='1'&&/^gsk_[a-zA-Z0-9_-]{32,100}$/.test(groq),'provider scope')
- check(cfg.project==='gentle-dream-86297940'&&cfg.revision===process.env.GITHUB_SHA,'target')
+ if(inference)check((local||process.env.GITHUB_RUN_ATTEMPT==='1')&&/^gsk_[a-zA-Z0-9_-]{32,100}$/.test(groq),'provider scope')
+ check(cfg.project==='gentle-dream-86297940'&&(local||cfg.revision===process.env.GITHUB_SHA),'target')
  function role(name){
   const p='DDOPS_'+name.toUpperCase()
   check(/^[a-f0-9]{60}$/.test(cfg[name])&&/^[a-f0-9]{32}$/.test(cfg[name+'_pin']),'profile')
@@ -121,6 +123,8 @@ async function main(){
   const profile=await r.json()
   check(profile.email===email&&profile.role==='viewer','identity')
   check(profile.personalWorkspace&&profile.access?.state==='pending','access request')
+  const reports=await instance.call('/api/account/personal-history',200,{},session)
+  check((await reports.json()).reports.length===0,'identity')
   await instance.call('/api/account/operations',403,null,session)
   await instance.call('/api/ops/investigations',403,null,session)
   for(const path of ['/access','/settings/security','/dashboard']){
@@ -184,7 +188,7 @@ async function main(){
  const workerEnv={...worker,DDOPS_HOME:root,DDOPS_BRIDGE:'1',DDOPS_AGENT_PORT:'18479',DDOPS_MODEL:''}
  const startWorker=async(key)=>{
   const env=key?{...workerEnv,GROQ_API_KEY:key,DDOPS_KEY_ALIAS:'Staging',DDOPS_RPM:'2',DDOPS_RPD:'2',DDOPS_RP5H:'2'}:workerEnv
-  const child=start('python',[resolve('agents/server.py')],env)
+  const child=start(local?resolve('agents/.venv/Scripts/python.exe'):'python',[resolve('agents/server.py')],env)
   const call=async(path,data)=>{
    const key=readFileSync(join(root,'backend.key'),'utf8').trim()
    return fetch('http://127.0.0.1:18479'+path,{headers:{authorization:'Bearer '+key,'content-type':'application/json'},
@@ -225,6 +229,12 @@ async function main(){
    return response.json()
   }
   const {summary,logs}=await ledger()
+  for(const item of [output.ai,output.judge]){
+   if(['five_hour_limit','daily_limit','minute_limit'].includes(item?.status)){
+    console.error('Staging quota enforced',item.status,Number(item.retry_seconds)||'unknown delay')
+    throw Error('provider count')
+   }
+  }
   check(summary.n===2&&summary.ok===2&&summary.bad===0&&logs.length===2,'provider count')
   check(new Set(logs.map(row=>row.provider)).size===2,'provider ids')
   for(const [role,item] of [['diagnosis',output.ai],['judge',output.judge]]){
