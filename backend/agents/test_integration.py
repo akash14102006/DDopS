@@ -88,6 +88,18 @@ class Gates(unittest.TestCase):
         migrate(original)
         restored = Path(self.enterContext(tempfile.TemporaryDirectory())) / "private"
         identity = snapshot(original, restored)
+        # A second snapshot must never bless a ledger copied from a different installation.
+        from contextlib import closing
+        duplicate = restored.parent / "second"
+        second_id = snapshot(restored, duplicate)
+        self.assertNotEqual(identity, second_id)
+        with closing(sqlite3.connect(duplicate / "groq.db")) as db:
+            with db:
+                db.execute("UPDATE ddops_store SET id=?", (identity,))
+        refused = restored.parent / "mixed"
+        with self.assertRaises(ValueError):
+            snapshot(duplicate, refused)
+        self.assertFalse(refused.exists())
         env = {"DDOPS_HOME": str(restored), "DDOPS_WORKER_STORE_ID": identity}
         app = Path(__file__).resolve().parent
         with self.assertRaises(ValueError):

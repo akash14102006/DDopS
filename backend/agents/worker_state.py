@@ -76,8 +76,15 @@ def snapshot(source, destination):
         runs = hold("runs.db")
         if runs.execute("SELECT 1 FROM runs WHERE state IN ('queued','running') LIMIT 1").fetchone():
             raise ValueError("Drain active work before taking a snapshot")
-        hold("checkpoints.db")
-        hold("groq.db")
+        sources = (runs, hold("checkpoints.db"), hold("groq.db"))
+        # Check provenance while all writers are fenced, before stamping a new identity.
+        marker = source / "store-id"
+        pinned = [db.execute("SELECT 1 FROM sqlite_schema WHERE name='ddops_store'").fetchone()
+                  for db in sources]
+        if any(pinned) or marker.exists() or marker.is_symlink() or (source / "worker-lock.db").exists():
+            if not all(pinned) or marker.is_symlink() or not marker.is_file():
+                raise ValueError("Incomplete worker identity")
+            validate(source, marker.read_text(encoding="ascii"))
         destination.mkdir(mode=0o700, exist_ok=False)
         for name in FILES:
             with closing(existing(source, name)) as reader, closing(sqlite3.connect(destination / name)) as out:
