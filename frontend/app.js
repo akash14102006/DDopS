@@ -1,3 +1,6 @@
+import {pages as extraPages,route,permitted,urlFor} from './workspace/routes.mjs'
+import {workspacePage} from './workspace/pages.js'
+import {enhanceShell} from './workspace/chrome.js'
 import L from 'leaflet'
 import Papa from 'papaparse'
 import {feature} from 'topojson-client'
@@ -27,6 +30,7 @@ const detailBtn=()=>ib('raw','SquareTerminal','Technical details')
 const sub=(title,note,act='')=>'<div class="sub"><div><h2>'+esc(title)+'</h2><p>'+esc(note)+'</p></div>'+act+'</div>'
 const orb='<div class="orb"><i></i><i></i><i></i></div>'
 const nav=[['Overview','LayoutDashboard'],['Deliveries','Package'],['Tracking map','MapPinned'],['Alerts','Bell'],['Tasks','ListChecks'],['Agent workspace','BrainCircuit'],['Skills & plugins','Layers'],['Connections','Plug'],['Settings','Settings2'],['Website telemetry','Activity'],['Admin','ShieldCheck'],['Knowledge graph','GitFork'],['LLM observability','ChartNoAxesColumn']]
+nav.push(...extraPages)
 let me,d,config,view=0,stream,seq,map,markers,points,terrain,labels,tiles,focus,filter='All deliveries',term='',busy=false,detailData,rawBack,timer,actionFile,openRun,skillType='skill',prefsTab='Models',last=0,zoomState=null,mapStyle='network',tts,activeGroup,autoId=0
 const can=action=>me.actions.includes(action)
 const shipButton=()=>btn('nav:7','FedEx connection','Plug','primary')
@@ -347,7 +351,8 @@ function draw(){
  document.body.classList.toggle('chat',!!privateDesk()&&view===5)
  if(map){zoomState=[map.getCenter(),map.getZoom()];map.remove();map=null}
  shell()
- $('#main').innerHTML=[dashboard,deliveries,()=>title('Tracking map','Last reported coordinates. Location is never estimated.',actions(shipButton())) +fedBanner()+mapPanel(true)+regionPanel(),privateDesk()?alertPage:alertsPage,tasksPage,privateDesk()?actionPage:agentPage,libraryPage,connections,privateDesk()?actionSettings:prefs,webView,carrierSwitch,memoryPage,llmPage][view]()
+ document.title=nav[view][0]+' · DDopS AI'
+ $('#main').innerHTML=view>=13?workspacePage(view,{desk,me,roles:rolesUI,phase:formatPhase,nav,historyPanel,icon,actions:btn}):[dashboard,deliveries,()=>title('Tracking map','Last reported coordinates. Location is never estimated.',actions(shipButton())) +fedBanner()+mapPanel(true)+regionPanel(),privateDesk()?alertPage:alertsPage,tasksPage,privateDesk()?actionPage:agentPage,libraryPage,connections,privateDesk()?actionSettings:prefs,webView,carrierSwitch,memoryPage,llmPage][view]()
  if(view===12)mountLlm();else stopLlm()
  mountFeed()
  if(view===0||view===9)observe()
@@ -371,6 +376,10 @@ function listen(){
  stream.onmessage=e=>{if((seq!==e.data||document.querySelector('.fednotice strong')?.textContent.startsWith('Dashboard disconnected'))&&!busy&&view!==8&&view!==9&&view!==12&&d)refresh().catch(err=>notify(err.message));seq=e.data}
 }
 async function goto(i){
+ if(!permitted(me,i))return
+ if(i!==5){activeThread=null;sessionStorage.removeItem('ddops-thread')}
+ const path=urlFor(i,skillType,activeThread?.id)
+ if(location.pathname!==path)history.pushState(null,'',path)
  if(privateDesk()){
   chatStream?.close();chatVersion++
   if(i===5&&activeThread&&pending(activeThread))return openChat(activeThread.id)
@@ -435,6 +444,11 @@ function editLib(x){
 }
 async function act(a){
  const [key,...rest]=a.split(':'),v=rest.join(':'),p=d.parcels.find(x=>x.reference===v)
+ if(key==='exitWorkspace'){
+  const response=await fetch('/api/logout',{method:'POST'})
+  if(!response.ok)throw Error('Sign out failed. Retry.')
+  return leave()
+ }
  if(key==='llm'&&me.role==='admin')return llmClick(rest)
  const finish=async (msg,artwork)=>{close();notify(msg,artwork);await refresh()}
  if(['caseState','saveState','reconcile','analyze','refreshDesk','journey','diagnostic','abortRun','retryRun','vote'].includes(key))return workAction(key,v)
@@ -534,7 +548,7 @@ async function act(a){
   document.querySelectorAll('[id^=set-]').forEach(e=>data[e.id.slice(4)]=e.type==='number'?Number(e.value):e.value)
   await ops('settings',data);return finish('Settings saved')
  }
- if(key==='kind'){skillType=v;draw()}
+ if(key==='kind'&&Object.hasOwn(libTypes,v)){skillType=v;return goto(6)}
  if(key==='edit')editLib(config.lib.find(x=>x.id===v))
  if(key==='savelib'){
   await ops('library',{id:rest[1],kind:rest[0],name:val('libname'),action:val('libaction')||'search',text:val('libtext'),enabled:$('#libon').checked,provider:val('libprovider'),tool:val('libtool')})
@@ -593,21 +607,41 @@ async function start(){
  sessionStorage.removeItem('ddops-return')
  if(location.pathname==='/'&&destination&&/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(destination))return location.replace(destination)
  if(me.personalWorkspace||location.pathname.startsWith('/settings')||location.pathname.startsWith('/admin/'))return accountPage('account')
- if(me.role==='jury')return juryWorkspace({api,icon,esc})
- if(privateDesk())view=5
+ if(me.role==='jury'){history.replaceState(null,'','/dashboard');return juryWorkspace({api,icon,esc})}
+ const current=route(me,location.pathname)
+ view=current.index;skillType=current.kind
+ const query=new URLSearchParams(location.search)
+ const agent=query.get('agent')
+ if(view===5&&Object.hasOwn(rolesUI,agent))focusAgent=agent
+ if(privateDesk()&&localStorage.getItem('ddops-fold')==='1')document.body.classList.add('narrow')
+ window.addEventListener('popstate',()=>location.reload())
+ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+ const initial=urlFor(view,skillType,current.thread)
+ if(!location.hash)history.replaceState(null,'',initial)
  const signedAt=Number(sessionStorage.getItem('ddops-verified'))
  sessionStorage.removeItem('ddops-verified')
  listen();await refresh()
  if(signedAt&&Date.now()-signedAt<30000)notify('Signed in','verified')
  const deep=/^#chat=([a-f0-9]{32})$/.exec(location.hash)
- const saved=deep?.[1]||sessionStorage.getItem('ddops-thread')
- if(deep)history.replaceState(null,'',location.pathname)
- if(deep||saved&&desk.runs.some(x=>x.id===saved&&!x.archived))openChat(saved).catch(error)
+ const saved=deep?.[1]||current.thread
+ if(view===5&&query.has('model')&&catalog(desk.sources).some(([id])=>id===query.get('model'))){
+  modelChoice=query.get('model')
+  draw()
+ }
+ if(saved&&privateDesk()){
+  if(deep)history.replaceState(null,'','/investigations/'+saved)
+  openChat(saved).catch(()=>{
+   $('#main').innerHTML=blank('Investigation unavailable','Check your access or return to investigations.','LockKeyhole')+btn('nav:13','Investigations','FolderOpen')
+  })
+ }
  $('#modal').addEventListener('close',()=>{liveEvents?.close();modelActivity([],false);if(!activeThread)sessionStorage.removeItem('ddops-thread')})
  setInterval(()=>{if(!document.hidden)observe()},15000)
 
 }
-start().catch(locked)
+start().catch(async e=>{
+ if(!me)return locked()
+ $('#main').innerHTML='<p role="alert">Workspace unavailable. Check your connection.</p><a href="'+esc(location.pathname)+'">Retry</a>'
+})
 function regionPanel(){
  if(!d.regions.length)return ''
  return '<article class="rows regions">'+sub('Progress by area','Select a row to inspect deliveries in that area.')+d.regions.slice(0,8).map(z=>'<button class="line" data-a="region:'+esc(z.area)+'"><strong>'+esc(z.area)+'</strong><progress value="'+z.delivered+'" max="'+z.total+'"></progress><span>'+z.delivered+' of '+z.total+' delivered</span>'+tag(z.attention+' need attention',z.attention?'orange':'green')+'</button>').join('')+'</article>'

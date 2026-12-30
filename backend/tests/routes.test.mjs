@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {paths,permitted,route,urlFor} from '../../frontend/workspace/routes.mjs'
+import {serve} from '../dist/server/index.js'
+const admin={role:'admin',local:true}
+const investigator={...admin,role:'reviewer'}
+test('Workspace start page and deep links respect the authenticated role',()=>{
+ assert.equal(route(admin,'/').index,20)
+ assert.equal(route(investigator,'/').index,5)
+ assert.equal(route(investigator,'/usage').index,5)
+ assert.equal(route({role:'operator',local:true},'/chat').index,5)
+ assert.equal(route(admin,'/plugins').kind,'plugin')
+ const id='a'.repeat(32)
+ assert.equal(route(investigator,'/investigations/'+id).thread,id)
+ assert.equal(urlFor(5,'skill',id),'/investigations/'+id)
+ assert.equal(route(investigator,'/investigations/invalid').thread,undefined)
+ for(const index of paths.keys()){
+  assert.equal(permitted({role:'jury',local:true},index),false)
+  assert.equal(permitted({role:'viewer',personalWorkspace:true},index),false)
+ }
+})
+test('Every workspace path serves the public login shell',async()=>{
+ for(const path of [...paths,'plugins','access','investigations/'+'c'.repeat(32),...['users','teams','roles','audit','workspaces'].map(s=>'admin/'+s)]){
+  const response=await serve(new Request('https://localhost/'+path),{},null)
+  assert.equal(response.status,200,path)
+  assert.match(response.headers.get('Content-Type'),/text\/html/)
+  assert.match(await response.text(),/src="\/app.js"/)
+ }
+})

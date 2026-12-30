@@ -11,7 +11,7 @@ async function syncDesk(){
  const [p,runs,sources,journeys]=await Promise.all(['incidents','investigations','sources','journeys'].map(k=>ops(k).catch(()=>null)))
  const choices=catalog(sources)
  if(choices.length&&!choices.some(([key])=>key===modelChoice))modelChoice='evidence'
- desk={...p,cases:p?.cases||[],runs:runs||[],sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
+ desk={...p,runsAvailable:Array.isArray(runs),casesAvailable:Array.isArray(p?.cases),cases:p?.cases||[],runs:runs||[],sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
 }
 function hero(){
  if(!privateDesk())return ''

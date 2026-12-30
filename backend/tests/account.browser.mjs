@@ -112,6 +112,11 @@ try{
  await submit('verify',{password})
  await submit('login',{email,password})
  await p.waitForURL('**/access')
+ for(const width of [390,1366]){
+  await p.setViewportSize({width,height:840})
+  await p.locator('[data-acct=request-access]').waitFor()
+  await p.screenshot({path:'data/settings-shots/request-access-'+width+'.png',fullPage:true,mask:[p.locator('#st-user strong')]})
+ }
  await p.click('[data-acct=request-access]')
  await p.getByText('Waiting for an administrator').waitFor()
  await p.reload()

@@ -192,3 +192,5 @@ The owner reported successful hosted Google sign-in earlier. The current hosted 
 * PostgreSQL channel recovery now reconnects on the next independent request. Losing a connection during a write fails that transaction without retry. A private PostgreSQL cluster test disconnected its own session mid-write, verified that the write rolled back, rechecked the installation pin and loaded the original Viewer session through a new connection. No hosted process was interrupted.
 
 Worker authorization | Rechecked queued jobs against current grants. Jury access stays read-only after role changes. 21 Python tests and all 18 blind cases passed locally.
+
+Workspace navigation | Added independent deep links and role-checked workspace pages. Chrome passed the route, back navigation, attachment, access request, MFA, jury and disconnected-state checks at desktop and narrow widths. Browser request 2e1db6a48ad52d3014c8909e790b3f12 had a matching trace and request.finished log plus a nonzero website counter. The selector exposes the available shared workspace and personal account. Multi-organization membership is not in the current account schema.

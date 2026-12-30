@@ -30,7 +30,7 @@ async function capture(p,root,slug,restricted=false){
   await p.evaluate(()=>document.fonts.ready)
   const overflow=await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('.st-block,.st-row,.st-shell form,.st-identity,.st-bar,button')].filter(el=>el.scrollWidth>el.clientWidth+1).map(x=>x.className||x.tagName))
   assert.deepEqual(overflow,[],slug+' at '+width+'px '+overflow.join())
-  if(width!==320)await p.screenshot({path:'data/settings-shots/'+slug+(restricted?'-restricted':'')+'-'+width+'.png',animations:'disabled',fullPage:true})
+  if(width!==320)await p.screenshot({path:'data/settings-shots/'+slug+(restricted?'-restricted':'')+'-'+width+'.png',animations:'disabled',fullPage:true,mask:[p.locator('#st-user strong,.st-identity p,.st-row p:has-text("@"),.st-row:has-text("Account ID") p')]})
  }
  console.log('PASS',slug,restricted?'restricted':'', 'desktop, tablet, mobile')
 }
@@ -114,7 +114,24 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await submit('login',{email,password,code})
  await p.locator('#accountOps').waitFor()
  await p.setViewportSize({width:1366,height:840})
+ const pageErrors=[]
+ p.on('pageerror',e=>pageErrors.push(e.name))
  await p.goto(root+'/')
+ await p.waitForURL('**/dashboard')
+ await p.locator('.ws-page').waitFor()
+ await p.click('[data-a="nav:13"]')
+ await p.waitForURL('**/investigations')
+ await p.goBack()
+ await p.waitForURL('**/dashboard')
+ await p.locator('.ws-page').waitFor()
+ for(const page of ['dashboard','investigations','reports','agents','workflows','guardrails','memory','models','skills','plugins','connectors','alerts','usage','knowledge-graph','delivery-tracking','monitoring','workspace-settings','tasks','delivery-overview','tracking-map','integrations','chat']){
+  console.log('Checking',page)
+  await p.goto(root+'/'+page)
+  await p.locator('.actionApp #bar .barName').waitFor()
+  assert.equal(new URL(p.url()).pathname,'/'+page)
+  await routeScreens(p,'workspace-'+page)
+ }
+ assert.deepEqual(pageErrors,[])
  await p.locator('#actionForm').waitFor()
  // This account harness has an isolated database and no worker bridge.
  await p.locator('#workerStatus').waitFor()
@@ -169,6 +186,7 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await submit('join')
  await submit('login',{email:judge,password})
  await p.locator('.jury-review').waitFor()
+ await routeScreens(p,'jury-dashboard')
  await p.getByText('No automated investigations to review.').waitFor()
  for(const width of [320,768,1366]){
   await p.setViewportSize({width,height:760})

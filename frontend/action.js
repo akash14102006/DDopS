@@ -20,10 +20,11 @@ function actionShell(){
  $('#rail').innerHTML=`<div class="dock"><button data-a="nav:5" class="brand" aria-label="DDopS AI">${cube}DDopS<br>AI</button>${shortcuts.map(([i,ic])=>btn('nav:'+i,'',ic,view===i?'chosen':'',nav[i][0])).join('')}<div class="spacer"></div>${ib('nav:8','Settings','Settings')}${ib('account','UserRound','Account')}</div>
  <aside class="tray"><div class="trayTop">DDopS Action${ib('fold','ChevronsLeft','Collapse navigation')}</div>${btn('fresh','New investigation','Plus','newRun')}
  <div class="trayScroll"><button data-a="expandAgents" class="${view===5?'chosen':''}" aria-expanded="${menuOpen}">${icon('MessageSquare')}Agent workspace${icon(menuOpen?'ChevronDown':'ChevronRight',15)}</button>
- ${menuOpen?'<div class="branches">'+btn('nav:5','Investigations','FolderOpen')+btn('history','Run history','History')+'</div>':''}
+ ${menuOpen?'<div class="branches">'+btn('nav:5','Chat','MessageSquare')+go(13,'Investigations','FolderOpen')+btn('history','Run history','History')+'</div>':''}
  ${links.map(args=>go(...args)).join('')}${recent.length?'<div class="recent"><strong>Recent</strong>'+recent.map(recentRow).join('')+'</div>':''}</div>
  <div class="trayBase">${go(8,'Settings','Settings')}${go(7,'Connections','Plug')}</div></aside>`
  $('#bar').innerHTML=`${ib('fold','PanelLeft','Navigation')}<strong class="barName">${icon(view===5?'MessageSquare':nav[view][1],21)}${esc(nav[view][0])}</strong><span class="spacer"></span><span id="connection" class="connection" aria-live="polite"></span>${view===5?btn('history','History','History')+btn('usage','Usage','Layers'):ib('refresh','RefreshCw','Refresh data')+btn('nav:5','Ask an agent','MessageSquare','primary')}`
+ enhanceShell({me,view,desk,icon,btn,kind:skillType})
  connected()
 }
 
@@ -31,7 +32,7 @@ function actionShell(){
 
 function modelOptions(){
  const choices=catalog(desk.sources)
- if(!choices.length)return '<option disabled selected value="">Worker unavailable</option>'
+ if(!choices.length)return '<option disabled selected value="">Offline</option>'
  return choices.map(([k,v])=>'<option value="'+esc(k)+'" '+(modelChoice===k?'selected':'')+'>'+esc(v)+'</option>').join('')
 }
 let reviewSkill,reviewPlugin
@@ -210,6 +211,7 @@ async function openChat(id){
  if(version!==chatVersion)return
  if(r.agent&&rolesUI[r.agent])focusAgent=r.agent
  activeThread=r
+ if(location.pathname!=='/investigations/'+id)history.pushState(null,'','/investigations/'+id)
  view=5;document.body.classList.remove('open')
  sessionStorage.setItem('ddops-thread',id)
  draw()
@@ -359,7 +361,12 @@ async function startCase(c){
 }
 async function actionClick(key,v){
  switch(key){
- case 'fold':document.body.classList.toggle(matchMedia('(max-width:1000px)').matches?'open':'narrow');return
+ case 'fold':{
+  const mobile=matchMedia('(max-width:1000px)').matches
+  const folded=document.body.classList.toggle(mobile?'open':'narrow')
+  if(!mobile)localStorage.setItem('ddops-fold',folded?'1':'0')
+  return
+ }
  case 'expandAgents':menuOpen=!menuOpen;actionShell();return
  case 'fresh':chatVersion++;chatStream?.close();activeThread=null;clearReview();draft='';focusAgent='auto';sessionStorage.removeItem('ddops-thread');return goto(5)
  case 'history':return historyDrawer()

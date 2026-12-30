@@ -5,7 +5,7 @@ export function catalog(sources){
  const worker=sources?.companion
  if(!worker||worker.status==='unavailable'||!worker.groq)return []
  const choices=new Map()
- if(worker.groq.configured===true)choices.set(hostedModel,'Groq · GPT-OSS 20B')
+ if(worker.groq.configured===true)choices.set(hostedModel,'Groq · 20B')
  if(sources.hosted===false){
   if(sources.infra?.embeddedModel)choices.set('embedded-qwen','Qwen 2.5')
   for(const name of sources.infra?.provider||[]){
