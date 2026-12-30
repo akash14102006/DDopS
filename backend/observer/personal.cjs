@@ -7,14 +7,14 @@ const filters={
  recent_metrics:e=>Number.isFinite(e.ms),
  recent_traces:e=>Boolean(e.trace)
 }
-module.exports=async function readPersonal(rows,tools){
+module.exports=async function readPersonal(rows,tools,limit=3){
  if(!Array.isArray(tools)||tools.length>3||tools.some(t=>typeof t!=='string'||!Object.hasOwn(filters,t)))throw Error('Unsupported private tool')
  const events=rows.flatMap(row=>JSON.parse(row.evidence)).reverse().sort((a,b)=>b.at-a.at)
  const server=new McpServer({name:'ddops-private',version:'1.0.0'})
  const client=new Client({name:'ddops-agent',version:'1.0.0'})
  for(const [name,filter] of Object.entries(filters)){
   server.registerTool(name,{description:'Read the current account investigation history',annotations:{readOnlyHint:true}},async()=>{
-   const data=events.filter(filter).slice(0,3).map(({at,action,result,ms,trace})=>({at,action,result,ms,trace}))
+   const data=events.filter(filter).slice(0,limit).map(({at,action,result,ms,trace,span,level,event})=>({at,action,result,ms,trace,span,level,event}))
    return {content:[{type:'text',text:JSON.stringify(data)}]}
   })
  }

@@ -1,3 +1,4 @@
+import {privateSignals} from './private-signals.mjs'
 import {accounts} from './accounts.mjs'
 import {publicPage} from './public-pages.mjs'
 import {fileURLToPath} from 'node:url'
@@ -51,6 +52,7 @@ if(process.env.USERS_FILE){
 }
 const cookie=prod?'__Host-ddops':'ddops'
 const ttl=8*3600
+const signals=privateSignals()
 const identity=accounts(DB,origin,cookie)
 await identity.box.verifyMail()
 identity.maintain()
@@ -153,7 +155,7 @@ async function handleRequest(req,res){
   }
   const sid=req.headers.cookie?.split('; ').find(p=>p.startsWith(cookie+'='))?.slice(cookie.length+1)
   const sessionKey=hash(sid||'')
-  if(url.pathname.startsWith('/api/account/'))return await identity.handle(req,res,url,sessionKey,monitor?.handle(req,()=>monitor.traceId()))
+  if(url.pathname.startsWith('/api/account/'))return await identity.handle(req,res,url,sessionKey,monitor?.handle(req,()=>monitor.traceId()),signals)
   const session=identity.session(sessionKey)||sessions.get(sessionKey)
   const active=()=>!!session&&!auth&&session.expires>Date.now()&&(session.personal?!!identity.session(sessionKey):sessions.get(sessionKey)===session)
   let who=auth?users.get(hash(auth)):session?.expires>Date.now()?session.user:null

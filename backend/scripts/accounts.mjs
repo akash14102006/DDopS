@@ -92,7 +92,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
   })
  }
  const generic={message:'If eligible, check your inbox. Links expire after 15 minutes.'}
- async function handle(req,res,url,hash,trace){
+ async function handle(req,res,url,hash,trace,signals){
   const op=url.pathname.slice('/api/account/'.length),id=randomUUID()
   let a=current(hash),loginFailure,googleFailure
   const respond=(data,status=200)=>res.writeHead(status,{'Content-Type':'application/json','X-Request-ID':id}).end(JSON.stringify(data))
@@ -257,11 +257,19 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
    check(a,'Sign in again.',401)
    if(op==='terms'){terms();tx(()=>{if(!accepted(a.id))choice(a.id,'terms',true)});return respond({ok:true})}
    check(accepted(a.id),'Accept current terms.',409)
-   throttle('account:'+a.id,30)
-   if(['personal-usage','personal-ask','personal-history'].includes(op)){
+   if(op==='personal-signals')throttle('signal:'+a.id,15)
+   else throttle('account:'+a.id,30)
+   if(['personal-usage','personal-ask','personal-history','personal-signals'].includes(op)){
     const valid=()=>{const u=current(hash);return u?.id===a.id&&u.scope===a.scope&&u.scope.startsWith('org-')&&u.role==='viewer'&&accepted(u.id)}
     check(valid())
     check(b.expectedAccount===undefined||b.expectedAccount===a.id,'Account changed. Reload the workspace.',401)
+    if(op==='personal-signals'){
+     check(!!signals,'Monitoring unavailable.',409)
+     const data=await signals.snapshot(a)
+     check(valid(),'Sign in again.',401)
+     return respond(data)
+    }
+    signals?.note(a,op,trace)
     if(op==='personal-history')return respond({usage:b.includeUsage===true?personal.usage(a):undefined,reports:all('SELECT id,created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=? ORDER BY created DESC LIMIT 50',a.id,a.scope)})
     if(op==='personal-usage')return respond(personal.usage(a))
     return respond(await personal.ask(a,b.question,valid,b,trace))

@@ -17,7 +17,7 @@ function copy(file){
 for(const f of ['dist/server/index.js','agents/client.cjs','graph/model.cjs','graph/inputs.cjs',
  'graph/public/app.js','graph/public/index.html','graph/public/style.css','src/api.js','src/ops.js','src/fedex.js'])copy(f)
 for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')))copy('drizzle/'+f)
-for(const f of ['action-system','bridge','cloud-history','history-sync','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','policies','public-pages','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
+for(const f of ['action-system','bridge','cloud-history','history-sync','diagnosis','ranking-cache','extensions','intake','investigator','live-logs','llm','observer','private-signals','policies','public-pages','server','signals','sqlite'])copy('scripts/'+f+'.mjs')
 copy('scripts/preload.cjs')
 copy('scripts/catalyst-runtime.mjs')
 copy('scripts/postgres.mjs')
@@ -33,7 +33,7 @@ for(const [dep,root] of [['zcatalyst-sdk-node','.'],['@langchain/langgraph','.']
  if(names)writeFileSync(dir+'/public.mjs','import mod from "./index.js"; export const {'+names+'}=mod;')
  writeFileSync(dir+'/package.json',JSON.stringify({name:dep,type:'commonjs',main:names?'public.mjs':'index.js'}))
 }
-for(const f of ['connector','mcp']){
+for(const f of ['connector','mcp','personal']){
  await build({entryPoints:['observer/'+f+'.cjs'],bundle:true,platform:'node',target:'node24',format:'cjs',outfile:out+'/observer/'+f+'.cjs',external:['./store.cjs','./mcp.cjs'],minify:true,logLevel:'error'})
 }
 writeFileSync(out+'/observer/package.json','{"type":"commonjs"}')
