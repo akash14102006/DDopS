@@ -111,3 +111,13 @@ body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purp
 #enrollment details{margin:12px 0}
 #enrollment code{overflow-wrap:anywhere}
 @media print{#enrollment{display:none}}
+.jury-review{max-width:880px;margin:auto;padding:24px clamp(16px,4vw,44px)}
+.jury-review :is(header,article,.jr-tools){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--st-line)}
+.jury-review :is(strong,button){display:inline-flex;align-items:center;gap:8px}
+.jury-review .jr-mode{margin:40px 0 6px;color:var(--st-purple);letter-spacing:.12em;font-weight:700;font-size:12px}
+.jury-review h1{font-size:clamp(24px,4vw,34px);margin:0;line-height:1.2}
+.jury-review :is(p,time,[role=status]){color:var(--st-soft)}
+.jury-review :is(a,b){color:var(--st-purple)}
+.jury-review button{border:1px solid var(--st-line);border-radius:8px;background:white;padding:8px 12px;color:var(--st-purple)}
+.jury-review .jr-results{background:white;padding:6px 20px;border:1px solid var(--st-line);border-radius:12px;margin-top:16px}
+.jury-review article:last-child{border:0}

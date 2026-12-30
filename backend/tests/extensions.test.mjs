@@ -4,7 +4,7 @@ import {createBridge} from '../scripts/bridge.mjs'
 import {openDB} from '../scripts/sqlite.mjs'
 import {juryLimit} from '../scripts/extensions.mjs'
 
-function setup(t){
+function setup(t,role='reviewer'){
  const db=openDB(),jobs=[],reads=[]
  t.after(()=>db.close())
  const bridge=createBridge(db,'aaaaaaaa',{
@@ -13,14 +13,22 @@ function setup(t){
  })
  bridge.registerReader(async(tool,args)=>{reads.push([tool,args]);return []})
  const call=(input,endpoint='investigations')=>bridge.route({
-  actor:'guest-a',guest:true,role:'jury',method:input?'POST':'GET',scope:'local',env:{INTERACTIVE:true,PRIVATE_READER:true},
+  actor:'guest-a',guest:true,role,method:input?'POST':'GET',scope:'local',env:{INTERACTIVE:true,PRIVATE_READER:true},
   request:new Request('http://localhost'),url:new URL('http://localhost'),path:'/api/ops/'+endpoint
  },input)
  return {db,jobs,reads,call}
 }
 const data={key:'review-key',model:'groq/openai/gpt-oss-20b',question:'Check status',
  skill:'---\nname: Latency\n---\nCompare durations.',plugin:{name:'HTTP',tools:['recent_traces']}}
-test('Jury shares model availability only and forwards a skill once',async t=>{
+test('Jury cannot read raw sources or start work through the bridge',async t=>{
+ const {call,jobs,reads}=setup(t,'jury')
+ for(const endpoint of ['sources','investigations','llm','incidents','journeys']){
+  assert.equal((await call(null,endpoint)).status,403)
+  assert.equal((await call(data,endpoint)).status,403)
+ }
+ assert.equal(jobs.length+reads.length,0)
+})
+test('Restricted reviewer sees model availability and forwards a skill once',async t=>{
  const {call,jobs,reads}=setup(t)
  assert.deepEqual((await (await call(null,'sources')).json()).companion,{groq:{configured:true}})
  assert.equal((await call(data)).status,202)

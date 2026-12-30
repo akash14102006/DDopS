@@ -581,6 +581,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
 async function locked(){
  try{await accountPage('login')}catch{$('#main').textContent='Account service unavailable. Reload to retry.'}
 }
+import {juryWorkspace} from './jury-workspace.js'
 async function start(){
  const link=/^#(reset|verify|email|setup)=([\w-]{43})$/.exec(location.hash)
  if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
@@ -589,6 +590,7 @@ async function start(){
  if(['#account','#legal'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
  if(me.personalWorkspace||location.pathname.startsWith('/settings'))return accountPage('account')
+ if(me.role==='jury')return juryWorkspace({api,icon,esc})
  if(privateDesk())view=5
  const signedAt=Number(sessionStorage.getItem('ddops-verified'))
  sessionStorage.removeItem('ddops-verified')

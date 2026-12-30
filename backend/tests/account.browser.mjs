@@ -48,6 +48,7 @@ try{
  const openLink=async k=>{
   for(let i=0;i<50;i++){
    const link=mail.join('\n').match(new RegExp('#'+k+'=[\\w-]{43}'))
+   if(link)mail.length=0
    if(link){await p.goto('about:blank');await p.goto(root+'/'+link[0]);return}
    await wait(500)
   }

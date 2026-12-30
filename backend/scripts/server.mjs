@@ -147,7 +147,7 @@ async function handleRequest(req,res){
      LEFT JOIN accounts a ON a.id=j.actor AND a.revision=s.revision
      WHERE j.id=? AND j.state NOT IN ('cancelled','failed') AND
       (j.actor='system' OR (s.expires>? AND g.deadline>? AND a.state='active' AND a.scope='local'
-       AND a.role IN ('admin','reviewer','jury')))`).bind(run,now,now).first()
+       AND a.role IN ('admin','reviewer')))`).bind(run,now,now).first()
    res.writeHead(permitted?200:403,{'Content-Type':'application/json'}).end(JSON.stringify({allowed:!!permitted}))
    return
   }
@@ -169,6 +169,10 @@ async function handleRequest(req,res){
    if(req.headers.origin!==origin){res.writeHead(403).end();return}
    identity.logout(sessionKey)
    sessions.delete(hash(sid||''));res.writeHead(catalyst?200:204,{'Content-Type':'application/json','Set-Cookie':cookie+'=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'+(prod?'; Secure':'')}).end(catalyst?JSON.stringify({signedIn:false}):undefined);return
+  }
+  if(who?.role==='jury'&&url.pathname!=='/api/me'&&
+     (url.pathname.startsWith('/api/')||url.pathname==='/mcp'||url.pathname.startsWith('/ops/graph'))){
+   return res.writeHead(403,{'Content-Type':'application/json'}).end('{"error":"Jury access is read-only."}')
   }
   if(who?.account&&who.scope.startsWith('org-')&&url.pathname!=='/api/me'&&
      (url.pathname.startsWith('/api/')||url.pathname==='/mcp'||url.pathname.startsWith('/graph'))){

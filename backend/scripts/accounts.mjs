@@ -128,8 +128,16 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
      return res.writeHead(303,{Location:'/'}).end()
     }
     check(a,'Sign in again.',401)
+    if(op==='jury'){
+     check(a.role==='jury'&&a.scope==='local'&&accepted(a.id))
+     const records=all(`SELECT created,state FROM ai_runs
+      WHERE kind='auto' AND actor='system'
+      AND state IN ('complete','evidence_only','failed','awaiting_review','reject','approve','send_back','cancelled')
+      ORDER BY created DESC,id DESC LIMIT 50`)
+     return respond({records})
+    }
     if(op==='me'){
-     const profile={loginEmail:!!one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id),personalWorkspace:a.scope.startsWith('org-'),name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
+     const profile={accountId:a.id,loginEmail:!!one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id),personalWorkspace:a.scope.startsWith('org-'),name:a.name,email:a.email,role:a.role,mfa:!!a.mfa,consent:!!a.analytics,terms:accepted(a.id),password:!!a.password,google:!!a.google,
       sessions:all('SELECT created,expires,digest=? AS current FROM account_sessions WHERE actor=? AND expires>? ORDER BY created DESC',hash,a.id,Date.now()),
       choices:all('SELECT purpose,value,hash,at FROM choices WHERE actor=? ORDER BY at DESC LIMIT 50',a.id),
       requests:all('SELECT id,kind,status,created FROM privacy WHERE actor=? ORDER BY created DESC LIMIT 50',a.id),
@@ -346,7 +354,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       return {logout:true}
      }else if(op==='join'){
       const invite=one("DELETE FROM team_invites WHERE email=? AND scope=? AND expires>? RETURNING *",a.email,b.scope,Date.now())
-      check(invite&&a.role==='viewer'&&a.scope.startsWith('org-')&&one("SELECT 1 FROM accounts WHERE id=? AND role='admin' AND state='active' AND scope=?",invite.issuer,invite.scope))
+      check(invite&&roles.includes(invite.role)&&a.role==='viewer'&&a.scope.startsWith('org-')&&one("SELECT 1 FROM accounts WHERE id=? AND role='admin' AND state='active' AND mfa IS NOT NULL AND scope=?",invite.issuer,invite.scope))
       revoke(a.id);box.withdraw(a)
       run('UPDATE accounts SET scope=?,role=?,analytics=0,subject=? WHERE id=?',invite.scope,invite.role,randomUUID(),a.id)
       audit(a,op);return {logout:true}

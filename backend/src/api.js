@@ -65,7 +65,7 @@ async function api(request,env,local){
   const interactive=/^\/api\/ops\/(llm|investigations(?:\/[a-f0-9]{32}\/(library|cancel))?)$/
   if(!env.CATALYST||!env.ACTIVE_SESSION?.()||url.search||!(method==='GET'?readOnly.test(path):method==='POST'&&interactive.test(path)))throw new Problem(403,'Private invitation required.')
  }
- if(role==='jury'&&method!=='GET'&&!(method==='POST'&&/^\/api\/ops\/(investigations(?:\/[a-f0-9]{32}\/(library|cancel))?|llm(?:\/investigate)?)$/.test(path)))throw new Problem(403,'A workspace administrator or reviewer is required.')
+ if(role==='jury'&&(method!=='GET'||path!=='/api/me'))throw new Problem(403,'Jury access is read-only.')
  function allow(action){if(!roles[role].includes(action))throw new Problem(403,'Insufficient permissions.')}
  if(method==='POST'&&path!=='/mcp'){
   if(!incoming&&(request.headers.get('X-DDOps')!=='console'||(request.headers.has('Origin')&&request.headers.get('Origin')!==url.origin&&!env.LOOPBACK)))throw new Problem(403,'Invalid request origin.')

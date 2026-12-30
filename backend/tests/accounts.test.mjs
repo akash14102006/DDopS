@@ -157,6 +157,28 @@ test('A fresh session grants admin reads only to the designated MFA account',asy
  await call('login',{...user,code:codes[1]})
  const team=(await call('operations')).team
  assert.equal(team.find(x=>x.id===target).role,'admin')
+ const jury={...user,email:'judge@example.invalid'}
+ await call('invite',{email:jury.email,role:'jury'})
+ await app.box.work()
+ await call('logout-all',{})
+ await call('signup',jury,202)
+ await call('verify',{token:await receive(),password:jury.password})
+ await call('login',jury)
+ await call('jury',null,403)
+ await call('join',{scope:'local'})
+ assert.equal(app.session(sid()),undefined)
+ await call('login',jury)
+ assert.equal(app.session(sid()).user.role,'jury')
+ await call('operations',null,403)
+ for(const [id,actor,kind] of [['public','system','auto'],['private',target,'manual'],['foreign',target,'auto']]){
+  sql("INSERT INTO ai_runs(id,actor,request_key,question,created,version,kind,state) VALUES(?,?,?,'confidential',1000,1,?,'complete')",id,actor,id,kind).run()
+ }
+ assert.deepEqual(await call('jury'),{records:[{created:1000,state:'complete'}]})
+ const judgeSession=sid()
+ const judge=app.session(judgeSession).user.actor
+ await call('login',{...user,code:codes[2]})
+ await call('remove',{actor:judge})
+ assert.equal(app.session(judgeSession),undefined)
  await call('logout-all',{})
  const viewer={...user,email:'independent@example.invalid'}
  await call('signup',viewer,202)

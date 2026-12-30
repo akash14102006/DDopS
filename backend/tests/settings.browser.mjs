@@ -108,4 +108,29 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password}){
  await p.click('#accountOps summary')
  await p.locator('[data-account=invite]').waitFor()
  console.log('PASS isolated MFA, verified administrator and access controls')
+ await p.setViewportSize({width:1366,height:840})
+ const judge='settings-judge@example.invalid'
+ await p.selectOption('[data-account=invite] select','jury')
+ await submit('invite',{email:judge})
+ await p.getByText('Invitation queued.').waitFor()
+ await p.click('[data-acct=logout]')
+ await p.click('[data-acct=signup]')
+ await p.check('[data-account=signup] [name=terms]')
+ await submit('signup',{email:judge,password})
+ await openLink('verify')
+ await submit('verify',{password})
+ await submit('login',{email:judge,password})
+ await submit('join')
+ await submit('login',{email:judge,password})
+ await p.locator('.jury-review').waitFor()
+ await p.getByText('No automated investigations to review.').waitFor()
+ for(const width of [320,768,1366]){
+  await p.setViewportSize({width,height:760})
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ for(const [path,method] of [['/api/ops/investigations','POST'],['/api/ops/llm','POST'],
+    ['/api/observer/summary','GET'],['/api/account/operations','GET'],['/ops/graph/','GET']]){
+  assert.equal(await p.evaluate(async([url,method])=>(await fetch(url,{method,headers:{'X-DDOps':'console'}})).status,[path,method]),403)
+ }
+ console.log('PASS invited jury read-only workspace and private API isolation')
 }

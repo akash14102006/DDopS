@@ -228,7 +228,7 @@ export function createBridge(DB,run,companion=localClient){
  }
  async function submit(row){
   try{
-   if(row.actor.startsWith('u-')&&!one("SELECT 1 FROM accounts a JOIN account_sessions s ON s.actor=a.id AND s.revision=a.revision JOIN run_access r ON r.session=s.digest WHERE a.id=? AND r.run=? AND s.expires>? AND r.deadline>? AND a.state='active' AND a.scope='local' AND a.role IN ('admin','reviewer','jury')",row.actor,row.id,Date.now(),Date.now())){
+   if(row.actor.startsWith('u-')&&!one("SELECT 1 FROM accounts a JOIN account_sessions s ON s.actor=a.id AND s.revision=a.revision JOIN run_access r ON r.session=s.digest WHERE a.id=? AND r.run=? AND s.expires>? AND r.deadline>? AND a.state='active' AND a.scope='local' AND a.role IN ('admin','reviewer')",row.actor,row.id,Date.now(),Date.now())){
     write("UPDATE ai_runs SET state='cancelled' WHERE id=?",row.id)
     return
    }
@@ -348,7 +348,7 @@ export function createBridge(DB,run,companion=localClient){
   return r&&(r.actor===c.actor||r.kind==='auto'||c.role==='admin'||(c.role==='reviewer'&&r.state==='awaiting_review'))}
  async function route(c,body){
   const {path,method,role,scope,env,actor,request,url}=c
-  if(scope!=='local'||!env.PRIVATE_READER||!['admin','reviewer','jury'].includes(role)||request.headers.has('X-FedEx-Service')||url.search)return reply({error:'Private investigation access required'},403)
+  if(scope!=='local'||!env.PRIVATE_READER||!['admin','reviewer'].includes(role)||request.headers.has('X-FedEx-Service')||url.search)return reply({error:'Private investigation access required'},403)
   if(method==='POST'&&!env.INTERACTIVE)return reply({error:'Interactive sign-in required'},403)
   if(!['GET','POST'].includes(method))return reply({error:'Method unavailable'},405)
   if(method==='POST'&&(!body||typeof body!=='object'||Array.isArray(body)))return reply({error:'Expected JSON object'},422)
