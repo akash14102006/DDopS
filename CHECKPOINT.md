@@ -260,3 +260,11 @@ Verified personal accounts now land on /dashboard. Shared workspace permissions 
 * Neon Singapore production has no user tables. Both projects list one main branch and no snapshots. Applied 0012 twice in development only. Worker denied access to personal reports. Web and worker restart checks passed.
 * Private reports and observed activity trees are account and scope restricted. Local browser passed personal routes, access isolation, MFA, jury and 17 stages. Account suite passed 18 tests.
 * Isolated Windows runner with Neon development reused a verified session across replacement and enforced logout. MCP correlated be6b81a1 with HTTP 401, matching log, database child and 4xx count 2 to 3. Worker resumed awaiting review. Provider verification failed because the two-call five-hour quota was already consumed. No retry or limit changes. Prior 3885d1b6 provider and request IDs match both stored events. No hosted cutover.
+
+## 30 December 2026 · 17:09 UTC · Catalyst hosted verification
+
+* Existing AppSail Development URL retained. Web 45026000000214134 serves 62c3cab, client SHA-256 a3fb10fa70bd29eab0d8f06b0796b1d3e22460b7bf1c64f6c6c832e9a75afd15. Worker 45026000000215006 accepted through normal deployment. No formal scanner clearance confirmed. CI 52798012062 passed.
+* Corrected PostgreSQL aggregate ambiguity, evidence ordering and instance cursor handling. Dashboard, readiness and security routes returned 200. Anonymous identity returned 401. Google and MFA advertised. FedEx disabled.
+* Production Neon and authenticated worker independently returned run fc1e506b awaiting review with a report and 17 distinct stages. Neon retained nine checkpoints. This evidence-only run made no model calls.
+* Fresh authentication store. Zero accounts, account sessions, personal reports and worker requests. Only Google event was the denied no-consent check. No old identities imported. Keep encrypted archives private.
+* Pending a traceable Google callback, verify personal report ownership, real inference receipts, isolation across two accounts and persistence after re-login and restart. Personal inference and shared LangGraph processing are separate paths. Earlier Groq receipts predate this worker deployment.

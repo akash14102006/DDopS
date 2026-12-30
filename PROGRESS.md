@@ -212,3 +212,11 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Hosted Chrome at 1366 and 390 px loaded the older client without overflow. Direct unauthenticated dashboard and security paths returned 401. Web SHA-256 remains b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58.
 * New shells and static responses include X-DDopS-Client-SHA256. Route tests verify it against the exact served client while retaining no-store and no-transform.
 * Read-only archive recheck matched all 14 records and 448 events. Neon development restart probes passed for web and worker. No production data transfer or service replacement.
+
+## 30 December 2026 · 17:09 UTC · Catalyst hosted verification
+
+* Existing AppSail Development URL retained. Web 45026000000214134 serves 62c3cab, client SHA-256 a3fb10fa70bd29eab0d8f06b0796b1d3e22460b7bf1c64f6c6c832e9a75afd15. Worker 45026000000215006 accepted through normal deployment. No formal scanner clearance confirmed. CI 52798012062 passed.
+* Corrected PostgreSQL aggregate ambiguity, evidence ordering and instance cursor handling. Dashboard, readiness and security routes returned 200. Anonymous identity returned 401. Google and MFA advertised. FedEx disabled.
+* Production Neon and authenticated worker independently returned run fc1e506b awaiting review with a report and 17 distinct stages. Neon retained nine checkpoints. This evidence-only run made no model calls.
+* Fresh authentication store. Zero accounts, account sessions, personal reports and worker requests. Only Google event was the denied no-consent check. No old identities imported. Keep encrypted archives private.
+* Pending a traceable Google callback, verify personal report ownership, real inference receipts, isolation across two accounts and persistence after re-login and restart. Personal inference and shared LangGraph processing are separate paths. Earlier Groq receipts predate this worker deployment.
