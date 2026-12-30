@@ -100,6 +100,7 @@ export function createBridge(DB,run,companion=localClient){
  }
  function sources(){
   const {edges,...infra}=system.status()
+  infra.embeddedModel=process.env.DDOPS_CATALYST!=='1'&&existsSync(new URL('../models/qwen.gguf',import.meta.url))
   return {infra,hosted:process.env.DDOPS_CATALYST==='1',process:run,clock:iso(Date.now()),database:'read',index:one('SELECT * FROM ai_source WHERE source=?',source),
    discovery,lastTool,partial:gapUntil>Date.now(),watcher:lastRead,companion:health,modelReceipt,deliveries:journeys.filter(x=>x.signal==='delivery').length,feed:!process.env.DDOPS_DISPATCH_SOURCE?'No shipment source connected':health.status==='unavailable'||!lastRead?'Shipment source unavailable':journeys.some(x=>x.signal==='delivery')?'First-party scans recorded':'No scans received from configured source',fedex:'disabled'}
  }
@@ -164,7 +165,7 @@ export function createBridge(DB,run,companion=localClient){
   }
   if(model===groq&&!health.groq?.configured)deny(503,'Groq is not configured or is starting. Check Settings.')
   if(parent)deny(422,'Start a separate run.')
-  if(!['auto','metric','trace','log','sql','api','code','delivery','judge','file'].includes(agent)||!(hosted&&model==='evidence')&&model!==groq&&model!=='embedded-qwen'&&!system.status().provider.includes(model))deny(422,'Select an available agent and model.')
+  if(!['auto','metric','trace','log','sql','api','code','delivery','judge','file'].includes(agent)||model!=='evidence'&&model!==groq&&model!=='embedded-qwen'&&!system.status().provider.includes(model))deny(422,'Select an available agent and model.')
   const {prompt,names}=extensions(input,question,model,validText)
   const addon=input.plugin||input.skill?digest([input.skill,input.plugin]):null
   const upload=files?digest(files):null

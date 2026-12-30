@@ -1,18 +1,16 @@
 import './motion.js'
-let liveEvents,activeThread,restored=false,selectedModel=false
+import {catalog,hostedModel} from './model-catalog.mjs'
+let liveEvents,activeThread,restored=false
 const scene=name=>'<ddops-motion aria-hidden="true" name="'+name+'"></ddops-motion>'
 let desk={runs:[],sources:{},cases:[],journeys:[]}
-const privateDesk=()=>me?.local&&['admin','reviewer','jury'].includes(me.role)
+const privateDesk=()=>me?.local&&['admin','reviewer'].includes(me.role)
 const phases={queued:'Queued',submitting:'Connecting',running:'Collecting evidence',awaiting_review:'Awaiting review',complete:'Completed',evidence_only:'Evidence only',unavailable:'Backend unavailable',failed:'Failed',cancelled:'Cancelled',interrupted:'Interrupted',approve:'Approved',reject:'Rejected',send_back:'Returned'}
 const formatPhase=s=>phases[s]||s
 async function syncDesk(){
  if(!privateDesk())return
  const [p,runs,sources,journeys]=await Promise.all(['incidents','investigations','sources','journeys'].map(k=>ops(k).catch(()=>null)))
- if(sources?.hosted){
-  if(!sources.companion?.groq?.configured)modelChoice='evidence'
-  else if(!selectedModel)modelChoice=hostedModel
- }
- else if(me.role==='jury'&&modelChoice===hostedModel&&!sources?.companion?.groq?.configured)modelChoice='embedded-qwen'
+ const choices=catalog(sources)
+ if(choices.length&&!choices.some(([key])=>key===modelChoice))modelChoice='evidence'
  desk={...p,cases:p?.cases||[],runs:runs||[],sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
 }
 function hero(){

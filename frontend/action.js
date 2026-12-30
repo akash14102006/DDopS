@@ -2,7 +2,7 @@ import {Ellipsis as ChatMore,Pin as ChatPin,PinOff as ChatUnpin,Pencil as ChatEd
 Object.assign(icons,{ChatMore,ChatPin,ChatUnpin,ChatEdit,ChatLock,ChatUnlock,ChatTrash,ChatLink,ChatShare,ChatArchive,ChatRestore,ChatMove,ChatRemove,MessageSquare,TriangleAlert,GitFork,ArrowRight,Scale,FolderOpen,CodeXml,ChevronsLeft,PanelRight,ChartNoAxesColumn,Settings,Database})
 const rolesUI={auto:['Auto agent','Bot'],log:['Logs','FileText'],metric:['Metrics','ChartNoAxesColumn'],trace:['Traces','GitFork'],sql:['Database','Database'],api:['API','CodeXml'],code:['Code','SquareTerminal'],delivery:['Delivery','Box'],judge:['Judge','Scale']}
 const cube=`<svg viewBox="0 0 100 112" class="cube" aria-hidden="true"><path fill="#eddbff" d="M50 0 98 28 50 56 2 28Z"/><path fill="#dfb9ff" d="M50 0 98 28 50 56Z"/><path fill="#bc77ff" d="M2 28 50 56 50 112 2 84Z"/><path fill="#791ce3" d="M2 84 50 56 50 112Z"/><path fill="#a951fa" d="M98 28 98 84 50 112 50 56Z"/><path fill="#9232ec" d="M50 56 98 84 50 112Z"/></svg>`
-const hostedModel='groq/openai/gpt-oss-20b'
+
 let focusAgent='auto',modelChoice=hostedModel,selectedFiles=[],draft='',alertFilter='active',alertChoice='',requesting=false,chatStream,chatVersion=0,streamLost=false,menuOpen=true,actionPanel='usage',lastPoll=0,polling=false
 const uploadIndexes=new Map()
 const shortTime=t=>new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
@@ -14,7 +14,7 @@ const fmtAgent=n=>rolesUI[n]?.[0]||({file:'Files',planner:'Coordinator',diagnosi
 const moreAgents=()=>Object.entries(rolesUI).slice(1)
 function actionShell(){
  const shortcuts=[[5,'MessageSquare'],[3,'Bell'],[11,'GitFork'],[1,'Package'],[2,'MapPin']]
- const links=[...(['admin','jury'].includes(me.role)?[[12,'LLM observability','ChartNoAxesColumn']]:[]),[3,'Alerts','Bell'],[11,'Knowledge graph','GitFork'],[0,'Delivery overview','ChartNoAxesColumn'],[1,'Deliveries','Package'],[2,'Tracking map','MapPin'],[4,'Tasks','ListChecks']]
+ const links=[...((me.role==='admin')?[[12,'LLM observability','ChartNoAxesColumn']]:[]),[3,'Alerts','Bell'],[11,'Knowledge graph','GitFork'],[0,'Delivery overview','ChartNoAxesColumn'],[1,'Deliveries','Package'],[2,'Tracking map','MapPin'],[4,'Tasks','ListChecks']]
  const go=(i,label,ic)=>btn('nav:'+i,label,ic,view===i?'chosen':'')
  const recent=desk.runs.filter(r=>r.kind==='manual'&&r.actor===me.actor&&!r.archived).slice(0,12)
  $('#rail').innerHTML=`<div class="dock"><button data-a="nav:5" class="brand" aria-label="DDopS AI">${cube}DDopS<br>AI</button>${shortcuts.map(([i,ic])=>btn('nav:'+i,'',ic,view===i?'chosen':'',nav[i][0])).join('')}<div class="spacer"></div>${ib('nav:8','Settings','Settings')}${ib('account','UserRound','Account')}</div>
@@ -30,11 +30,9 @@ function actionShell(){
 
 
 function modelOptions(){
- if(desk.sources.hosted){
-  const choices=desk.sources.companion?.groq?.configured?[[hostedModel,'Groq · GPT-OSS 20B']]:[]
-  return [...choices,['evidence','Evidence only']].map(([k,label])=>'<option value="'+k+'" '+(modelChoice===k?'selected':'')+'>'+label+'</option>').join('')
- }
- return [...(me.role!=='jury'||desk.sources.companion?.groq?.configured?[[hostedModel,'Groq · 20B']]:[]),['embedded-qwen','Qwen 2.5'],...(desk.sources.infra?.provider||[]).map(x=>[x,x])].map(([k,v])=>'<option value="'+esc(k)+'" '+(modelChoice===k?'selected':'')+'>'+esc(v)+'</option>').join('')
+ const choices=catalog(desk.sources)
+ if(!choices.length)return '<option disabled selected value="">Worker unavailable</option>'
+ return choices.map(([k,v])=>'<option value="'+esc(k)+'" '+(modelChoice===k?'selected':'')+'>'+esc(v)+'</option>').join('')
 }
 let reviewSkill,reviewPlugin
 const reviewSkills=['# Root cause\nSeparate observations from hypotheses. Identify the missing proof and a read-only validation step.','# Latency\nCompare request durations and pinpoint the slowest observed operation.']
@@ -55,7 +53,7 @@ function composer(){
  <div class="composeTools"><input hidden id="files" type="file" multiple><input hidden id="folder" type="file" webkitdirectory multiple>
  <label class="pick">${icon(rolesUI[focusAgent][1])}<select aria-label="Choose agent" id="focusAgent">${Object.entries(rolesUI).map(([k,[v]])=>'<option value="'+k+'" '+(focusAgent===k?'selected':'')+'>'+v+'</option>').join('')}</select></label>
  <label class="pick">${icon('Box')}<select aria-label="Investigation model" id="modelChoice">${modelOptions()}</select></label>
- <span class="spacer"></span>${pending(activeThread)?ib('stopChat','Pause','Cancel investigation'):'<button type="submit" aria-label="Investigate" class="send" '+(requesting?'disabled':'')+'>'+icon('ArrowRight',23)+'</button>'}</div>
+ <span class="spacer"></span>${pending(activeThread)?ib('stopChat','Pause','Cancel investigation'):'<button type="submit" aria-label="Investigate" class="send" '+(requesting||!catalog(desk.sources).length?'disabled':'')+'>'+icon('ArrowRight',23)+'</button>'}</div>
  </form>`
 }
 function fileChips(){
@@ -101,7 +99,8 @@ function actionPage(){
  ${r?logArea(r):''}
  ${composer()}
 
- <p class="reviewPrivacy" ${modelChoice===hostedModel?'':'hidden'}>Groq receives your question, skill instructions and filtered evidence.</p>
+ <p id="workerStatus" role="status" ${catalog(desk.sources).length?'hidden':''}>Worker unavailable. Retrying… Check Connections if this continues.</p>
+ <p class="reviewPrivacy" ${catalog(desk.sources).length&&modelChoice===hostedModel?'':'hidden'}>Groq receives your question, skill instructions and filtered evidence.</p>
  <div class="specialists">${moreAgents().map(([k,[label,ic]])=>`<button data-a="focus:${k}" ${pending(r)||requesting?"disabled":""} aria-pressed="${focusAgent===k}" title="Investigate ${label}">${icon(ic,23)}${label}</button>`).join('')}</div>
  ${r?'':logArea(r)}</section>`
 }
@@ -243,6 +242,7 @@ async function openChat(id){
 async function submitAction(question,target=null,minutes=15){
  if(requesting)return
  const chosen=selectedFiles.slice(),skill=reviewSkill?.text,plugin=reviewPlugin
+ if(!catalog(desk.sources).some(([id])=>id===modelChoice))return notify('Worker unavailable. Check Connections and retry.')
  if(skill&&modelChoice==='evidence')return notify('Choose a language model to use a skill.')
 
  question=question?.trim()||(chosen.length?'File review':rolesUI[focusAgent][0])
@@ -260,7 +260,7 @@ async function submitAction(question,target=null,minutes=15){
   if(focusAgent==='log'){websiteFeed.paused=false;websiteFeed.expanded=true}
   draft='';clearReview();requesting=false
   await openChat(run_id)
- }finally{requesting=false;if(send)send.disabled=false}
+ }finally{requesting=false;if(send)send.disabled=!catalog(desk.sources).length}
 }
 function addSelection(files){
  const allowed=Array.from(files).filter(f=>/\.(ts|tsx|js|jsx|mjs|cjs|py|java|cs|go|rb|php|rs|json|ndjson|jsonl|txt|log|csv|md|sql|yaml|yml|xml|html|css|scss|vue|properties)$/i.test(f.name)&&!/(?:^|\/)(?:\.|node_modules\/|dist\/|build\/|coverage\/|target\/)|credential|private[-_]?key|secrets?\.|passwords?\.|(?:package-lock|yarn.lock|pnpm-lock)/i.test(f.webkitRelativePath||f.name))
@@ -283,7 +283,7 @@ document.addEventListener('change',e=>{
  if(['skillInput','pluginInput'].includes(el.id)){importReview(el.files[0],el.id==='skillInput').catch(error);el.value=''}
  if(['files','folder'].includes(el.id)){addSelection(el.files);el.value=''}
  if(el.id==='focusAgent'){focusAgent=el.value;draw()}
- if(el.id==='modelChoice'){modelChoice=el.value;selectedModel=true;draw()}
+ if(el.id==='modelChoice'){modelChoice=el.value;draw()}
 })
 document.addEventListener('dragover',e=>{if(e.target.closest('#actionForm,.triageDrop'))e.preventDefault()})
 document.addEventListener('drop',e=>{
@@ -363,7 +363,7 @@ async function actionClick(key,v){
  case 'expandAgents':menuOpen=!menuOpen;actionShell();return
  case 'fresh':chatVersion++;chatStream?.close();activeThread=null;clearReview();draft='';focusAgent='auto';sessionStorage.removeItem('ddops-thread');return goto(5)
  case 'history':return historyDrawer()
- case 'usage':if(['admin','jury'].includes(me.role)){lm.tab=me.guest?'Metrics':'Activity';return goto(12)}modal('Usage & cost','<div id="usageLive">'+usagePanel()+'</div>');return updateUsage()
+ case 'usage':if((me.role==='admin')){lm.tab=me.guest?'Metrics':'Activity';return goto(12)}modal('Usage & cost','<div id="usageLive">'+usagePanel()+'</div>');return updateUsage()
  case 'chatMenu':return chatMenu(v)
  case 'library':return libraryAction(v)
  case 'editChat':return editChat(v)
@@ -404,10 +404,15 @@ async function pulse(){
  const before=JSON.stringify([desk.cases,desk.graph]),locations=JSON.stringify(desk.journeys)
  try{
   await syncDesk()
-  if(view===5&&$('#modelChoice')&&desk.sources.hosted){
+  if($('#modelChoice')){
    const el=$('#modelChoice')
-   if($('.reviewPrivacy'))$('.reviewPrivacy').hidden=modelChoice!==hostedModel
-   if(el.value!==modelChoice||el.options.length!==(desk.sources.companion?.groq?.configured?2:1))el.innerHTML=modelOptions()
+   if($('.reviewPrivacy'))$('.reviewPrivacy').hidden=!catalog(desk.sources).length||modelChoice!==hostedModel
+   const choices=catalog(desk.sources)
+   if(el.value!==(choices.length?modelChoice:'')||el.options.length!==(choices.length||1)||
+      choices.some(([id],i)=>el.options[i]?.value!==id))el.innerHTML=modelOptions()
+   const send=$('#actionForm .send')
+   if(send)send.disabled=requesting||!choices.length
+   if($('#workerStatus'))$('#workerStatus').hidden=!!choices.length
   }
   if(view===5&&pending(activeThread)){
    const current=desk.runs.find(x=>x.id===activeThread.id)

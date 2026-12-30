@@ -354,7 +354,7 @@ function draw(){
  initMap()
 }
 async function refresh(){
- if(view===12&&d&&['admin','jury'].includes(me.role)){draw();return}
+ if(view===12&&d&&me.role==='admin'){draw();return}
  if(view===9&&d){draw();return}
  const n=++last
  let [next,conf]=await Promise.all([ops('overview'),ops('settings'),syncDesk()])
@@ -435,7 +435,7 @@ function editLib(x){
 }
 async function act(a){
  const [key,...rest]=a.split(':'),v=rest.join(':'),p=d.parcels.find(x=>x.reference===v)
- if(key==='llm'&&['admin','jury'].includes(me.role))return llmClick(rest)
+ if(key==='llm'&&me.role==='admin')return llmClick(rest)
  const finish=async (msg,artwork)=>{close();notify(msg,artwork);await refresh()}
  if(['caseState','saveState','reconcile','analyze','refreshDesk','journey','diagnostic','abortRun','retryRun','vote'].includes(key))return workAction(key,v)
  if(key==='report')return showReport(v)
@@ -459,7 +459,7 @@ async function act(a){
   catch(e){await refresh();throw e}
  }
  if(privateDesk()&&actionKeys.includes(key))return actionClick(key,v)
- if(key==='nav'){if(+v===12&&(!privateDesk()||!['admin','jury'].includes(me.role)))return;if(+v===11?!privateDesk():[9,10].includes(+v)&&!can('manage'))return;if(+v===1){term='';filter='All deliveries'}return goto(+v)}
+ if(key==='nav'){if(+v===12&&(!privateDesk()||me.role!=='admin'))return;if(+v===11?!privateDesk():[9,10].includes(+v)&&!can('manage'))return;if(+v===1){term='';filter='All deliveries'}return goto(+v)}
  if(key==='menu')document.body.classList.toggle('open')
  if(key==='close')close()
  if(key==='account'&&me.account)return accountRoute()
