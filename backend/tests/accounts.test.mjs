@@ -402,3 +402,19 @@ test('Brevo rejection leaves no setup proof and never retries the expired Google
  await app.box.work()
  assert.equal(attempts,1)
 })
+
+test('Personal quota uses the signed-in ID and rejects excess before provider access',async t=>{
+ const {db,call,enroll,app,sid}=await harness(t,{GROQ_API_KEY:'unreachable'})
+ await enroll()
+ const actor=app.session(sid()).user.actor
+ const add=(id,ms,tokens)=>db.prepare('INSERT INTO admission_events(k,t) VALUES(?,?)').bind('personal:'+digest(id)+':test:'+tokens,Date.now()-ms).run()
+ add('other',0,60000)
+ assert.equal((await call('personal-usage',{actor:'other'})).windows[0].count,0)
+ add(actor,0,6000)
+ await call('personal-ask',{question:'Review activity',actor:'other'},429)
+ add(actor,3600000,18000)
+ add(actor,21600000,36000)
+ assert.deepEqual((await call('personal-usage',{})).windows.map(w=>w.used),[6000,24000,60000])
+ await call('logout-all',{})
+ await call('personal-usage',{},401)
+})

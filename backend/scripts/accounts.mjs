@@ -1,3 +1,4 @@
+import {personalAgent} from './personal-agent.mjs'
 import {localProviders} from './local-providers.mjs'
 import {rankings} from './ranking-cache.mjs'
 import {randomUUID} from 'node:crypto'
@@ -11,6 +12,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
  const stmt=(q,...p)=>DB.prepare(q).bind(...p)
  const one=(...p)=>stmt(...p).first(),all=(...p)=>stmt(...p).all().results,run=(...p)=>stmt(...p).run().meta.changes
  const tx=DB.transaction,secure=origin.startsWith('https:')?'; Secure':''
+ const personal=personalAgent({one,all,run,tx,env})
  const box=outbox({one,all,run,tx,origin,env,transport})
  const otp=mfa(env.DDOPS_MFA_KEY),oidc=google(env,origin)
  run('INSERT OR IGNORE INTO legal_versions VALUES(?,?,?)',policies.hash,policies.version,JSON.stringify(policies))
@@ -256,6 +258,12 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
    if(op==='terms'){terms();tx(()=>{if(!accepted(a.id))choice(a.id,'terms',true)});return respond({ok:true})}
    check(accepted(a.id),'Accept current terms.',409)
    throttle('account:'+a.id,30)
+   if(op==='personal-usage'||op==='personal-ask'){
+    const valid=()=>{const u=current(hash);return u?.id===a.id&&u.scope===a.scope&&u.scope.startsWith('org-')&&u.role==='viewer'&&accepted(u.id)}
+    check(valid())
+    if(op==='personal-usage')return respond(personal.usage(a))
+    return respond(await personal.ask(a,b.question,valid))
+   }
    if(op==='set-password'){
     // Only a fresh Google-only session can add its first local credential.
     const eligible=u=>u?.google&&!u.password&&!u.mfa&&u.role==='viewer'&&u.verified&&

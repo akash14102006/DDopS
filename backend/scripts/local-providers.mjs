@@ -31,6 +31,13 @@ export function localProviders(env=process.env){
    if(typeof stored[name]!=='string'||!/^[!-~]{1,512}$/.test(stored[name]))throw Error()
    config[name]=stored[name]
   }
+  if(!config.GROQ_API_KEY&&existsSync(join(env.LOCALAPPDATA,'DDopS','groq.dpapi'))){
+   const key=spawnSync(executable,['-NoProfile','-NonInteractive','-Command',
+    "$ErrorActionPreference='Stop';$s=ConvertTo-SecureString (Get-Content -Raw (Join-Path $env:LOCALAPPDATA 'DDopS/groq.dpapi'));[Console]::Write(([Net.NetworkCredential]::new('',$s)).Password)"],
+    {windowsHide:true,timeout:8000,maxBuffer:2048,env:{SystemRoot:process.env.SystemRoot,LOCALAPPDATA:env.LOCALAPPDATA}})
+   if(key.status===0&&/^gsk_[a-zA-Z0-9_-]+$/.test(key.stdout.toString()))config.GROQ_API_KEY=key.stdout.toString()
+   key.stdout?.fill(0)
+  }
   return config
  }catch{
   throw Error('Cannot open local DDopS settings. Run the provider setup under the correct Windows account.')
