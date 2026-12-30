@@ -9,13 +9,14 @@ export function prepare(question,{agent='auto',evidence='',skill='',account=fals
  return {question,evidence,skill,agent,account:account===true}
 }
 // All state belongs to this invocation. Never read the shared observer.
-export async function investigate(input,infer,events){
+export async function investigate(input,infer,events,progress=()=>{}){
  const schema=Annotation.Root({signals:Annotation(),answer:Annotation()})
  const graph=new StateGraph(schema)
  const add=(name,fn)=>graph.addNode(name,async state=>{
   const start=Date.now()
   const result=await fn(state)
-  events.push({action:name,result:'ok',at:Date.now(),ms:Date.now()-start})
+  const completed={action:name,result:'ok',at:Date.now(),ms:Date.now()-start}
+  events.push(completed);progress(completed)
   return result
  })
  const lines=(input.evidence||input.question).split(/\r?\n/).filter(Boolean)

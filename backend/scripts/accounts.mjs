@@ -272,7 +272,22 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     signals?.note(a,op,trace)
     if(op==='personal-history')return respond({usage:b.includeUsage===true?personal.usage(a):undefined,reports:all('SELECT id,created,model,tokens,answer,evidence FROM personal_reports WHERE actor=? AND scope=? ORDER BY created DESC LIMIT 50',a.id,a.scope)})
     if(op==='personal-usage')return respond(personal.usage(a))
-    return respond(await personal.ask(a,b.question,valid,b,trace))
+    if(b.stream!==true)return respond(await personal.ask(a,b.question,valid,b,trace,signals))
+    const emit=packet=>{
+     if(res.destroyed||res.writableEnded)return
+     if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no','X-Request-ID':id})
+     res.write(JSON.stringify(packet)+'\n')
+    }
+    try{
+     const report=await personal.ask(a,b.question,valid,b,trace,signals,event=>emit({event}))
+     if(valid())emit({report})
+     else emit({error:'Session expired.'})
+    }catch(err){
+     if(!res.headersSent)throw err
+     audit(a,op,'denied',id)
+     emit({error:err.status?err.message:'Investigation failed. Retry from the workspace.'})
+    }
+    return res.end()
    }
    if(op==='set-password'){
     // Only a fresh Google-only session can add its first local credential.
