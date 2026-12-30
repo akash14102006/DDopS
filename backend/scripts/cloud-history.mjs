@@ -108,6 +108,20 @@ export function cloudHistory(storage,key,scope){
  async function find(run,state){
   return (await indexedRecord(run,state))?.evidence??null
  }
+ // Complete an interrupted publication only after authenticating every evidence chunk.
+ // This path can insert the missing index, never an evidence row or a new claim.
+ async function reconcile(run,state,authorized){
+  const current=await indexedRecord(run,state)
+  if(current)return current
+  const pointer=lookup(run,state)
+  const id=await storage.get('v1'+pointer.slice(2))
+  if(id===null)return null
+  const record=await read(id)
+  if(!record||record.row.id!==run||record.row.state!==state||!record.history.length)fail()
+  if(authorized()!==true)return null
+  await index(pointer,id,record)
+  return {id,evidence:record}
+ }
  async function publish(record){
   const {id,state}=validateRecord(record).row
   const pointer=lookup(id,state)
@@ -117,14 +131,17 @@ export function cloudHistory(storage,key,scope){
    return {id:existing,created:false,indexed:false}
   }
   const result=await save(record,'v1'+pointer.slice(2))
+  return {...result,indexed:await index(pointer,result.id,record)}
+ }
+ async function index(pointer,address,record){
   let indexed=true
-  try{await storage.insert([{SnapshotKey:pointer,Payload:result.id}])}
+  try{await storage.insert([{SnapshotKey:pointer,Payload:address}])}
   catch{
-   if(await storage.get(pointer)!==result.id)fail()
+   if(await storage.get(pointer)!==address)fail()
    indexed=false
   }
-  if(!isDeepStrictEqual(await find(id,state),record))fail()
-  return {...result,indexed}
+  if(!isDeepStrictEqual(await find(record.row.id,record.row.state),record))fail()
+  return indexed
  }
  async function restore(){
   const records=[]
@@ -135,5 +152,5 @@ export function cloudHistory(storage,key,scope){
   }
   return records
  }
- return {save,read,restore,publish,find,indexedRecord}
+ return {save,read,restore,publish,find,reconcile}
 }

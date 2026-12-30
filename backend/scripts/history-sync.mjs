@@ -99,7 +99,7 @@ export function historySync(db,connect,worker=client){
     // Older workers return an empty event list if the run disappears between reads.
     if(!ownsLease())return
     if(Array.isArray(history)&&history.length===0){
-     result=await archive.indexedRecord(id,state)
+     result=await archive.reconcile(id,state,()=>!!ownsLease())
      if(!result)refuse()
     }else{
      const row={id,created:detail.created,state,kind:detail.kind}

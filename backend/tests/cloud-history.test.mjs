@@ -286,3 +286,38 @@ test('An empty event response cannot reserve an incomplete version',async()=>{
  await archive.publish(record)
  assert.deepEqual(await archive.find(record.row.id,'complete'),record)
 })
+
+test('A recycled worker can finish indexing fully stored evidence only while authorized',async t=>{
+ const db=openDB()
+ t.after(()=>db.close())
+ const {record,store,rows,archive,key}=fixture()
+ const {id,state}=record.row
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ sql("INSERT INTO ai_runs(id,actor,request_key,question,created,version,state) VALUES(?,'system',?,'',1,1,?)",id,id,state).run()
+ const interrupted=cloudHistory({...store,async insert(batch){
+  if(batch.some(row=>row.SnapshotKey.startsWith('i1')))throw Error('Index unavailable')
+  return store.insert(batch)
+ }},key,'a')
+ await assert.rejects(interrupted.publish(record))
+ const stored=[...rows]
+ assert.equal(stored.length,2)
+ assert.equal(await archive.find(id,state),null)
+ assert.equal(await archive.reconcile(id,state,()=>false),null)
+ const wrong=cloudHistory({...store,async get(k){
+  return k.startsWith('v1')?stored.find(([name])=>name.startsWith('r1'))[0]:store.get(k)
+ }},key,'a')
+ await assert.rejects(wrong.reconcile(randomBytes(16).toString('hex'),state,()=>true))
+ assert.deepEqual([...rows],stored)
+ const principal={actor:'member',account:true,role:'jury',scope:'local'}
+ const gone={async detail(){throw Object.assign(Error('Run missing'),{status:404})}}
+ const sync=async(active)=>{
+  sql('UPDATE history_archive SET due=0 WHERE run=?',id).run()
+  await historySync(db,()=>archive,gone)({},principal,id,active)
+ }
+ await sync(()=>true)
+ assert.deepEqual(await archive.find(id,state),record)
+ assert.equal(rows.size,3)
+ for(const [k,value] of stored)assert.equal(rows.get(k),value)
+ assert.equal(sql('SELECT receipt FROM history_archive WHERE run=?',id).first().receipt,
+  stored.find(([k])=>k.startsWith('r1'))[0])
+})
