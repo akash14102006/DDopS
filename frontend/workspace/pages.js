@@ -6,7 +6,7 @@ const empty=what=>'<p class="ws-empty">No '+esc(what)+' available.</p>'
 const missing='<p class="ws-empty" role="status">Investigation service unavailable. '+link('connectors','Check connections')+'</p>'
 export function workspacePage(index,{desk,me,roles,phase,nav,historyPanel,icon,actions}){
  const {sources:s,runs,cases}=desk
- const thread=r=>item(r.title||r.question||'Investigation',date(r.created)+' · '+phase(r.state),link('investigations/'+r.id,'Open'))
+ const thread=r=>item(r.title||r.displayTitle||r.question||'Investigation',date(r.created)+' · '+phase(r.state),link('investigations/'+r.id,'Open'))
  const active=runs.filter(r=>!r.archived)
  const panel=(heading,body)=>'<section class="ws-list"><h2>'+esc(heading)+'</h2>'+body+'</section>'
  const list=(rows,render,noun)=>rows.map(render).join('')||empty(noun)

@@ -1,4 +1,5 @@
 import './motion.js'
+import {investigationTitles} from './workspace/titles.mjs'
 import {catalog,hostedModel} from './model-catalog.mjs'
 let liveEvents,activeThread,restored=false
 const scene=name=>'<ddops-motion aria-hidden="true" name="'+name+'"></ddops-motion>'
@@ -11,7 +12,7 @@ async function syncDesk(){
  const [p,runs,sources,journeys]=await Promise.all(['incidents','investigations','sources','journeys'].map(k=>ops(k).catch(()=>null)))
  const choices=catalog(sources)
  if(choices.length&&!choices.some(([key])=>key===modelChoice))modelChoice='evidence'
- desk={...p,runsAvailable:Array.isArray(runs),casesAvailable:Array.isArray(p?.cases),cases:p?.cases||[],runs:runs||[],sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
+ desk={...p,runsAvailable:Array.isArray(runs),casesAvailable:Array.isArray(p?.cases),cases:p?.cases||[],runs:investigationTitles(runs||[],p?.cases),sources:sources||{},journeys:journeys||[],partial:!p||!runs||!sources||!journeys}
 }
 function hero(){
  if(!privateDesk())return ''
@@ -54,8 +55,8 @@ function sourcePanel(){
 }
 function historyPanel(){
  if(!privateDesk())return ''
- return '<article class="rows">'+sub('Investigations','Persisted LangGraph threads · local workspace',btn('refreshDesk','Refresh','RefreshCw','small'))+
- (desk.runs.filter(r=>!r.archived).map(r=>'<button class="line" data-a="thread:'+r.id+'"><i class="tile purple">'+icon('Waypoints')+'</i><div><strong>'+esc(r.title||r.question)+'</strong><small>'+esc(exact(r.created))+' · '+esc(r.kind)+' · '+esc(r.id.slice(0,10))+'</small></div><span class="spacer"></span>'+tag(formatPhase(r.state),r.state==='awaiting_review'?'orange':'gray')+'</button>').join('')||blank(desk.partial?'Investigation service unavailable':'Ask a question','Completed runs and review decisions will appear here.','BrainCircuit'))+'</article>'
+ return '<article class="rows">'+sub('Investigations','Saved runs and review decisions',btn('refreshDesk','Refresh','RefreshCw','small'))+
+ (desk.runs.filter(r=>!r.archived).map(r=>'<button class="line" data-a="thread:'+r.id+'"><i class="tile purple">'+icon('Waypoints')+'</i><div><strong>'+esc(r.title||r.displayTitle||r.question)+'</strong><small>'+esc(exact(r.created))+' · '+esc(r.kind)+' · '+esc(r.id.slice(0,10))+'</small></div><span class="spacer"></span>'+tag(formatPhase(r.state),r.state==='awaiting_review'?'orange':'gray')+'</button>').join('')||blank(desk.partial?'Investigation service unavailable':'Ask a question','Completed runs and review decisions will appear here.','BrainCircuit'))+'</article>'
 }
 function factsPanel(r){
  const f=r.facts

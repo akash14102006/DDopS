@@ -2,6 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {paths,permitted,route,urlFor} from '../../frontend/workspace/routes.mjs'
 import {serve} from '../dist/server/index.js'
+import {investigationTitles} from '../../frontend/workspace/titles.mjs'
+test('Automatic investigations use only linked trace operations and respect renamed titles',()=>{
+ const target='a'.repeat(32),run={kind:'auto',target,question:'Inspect'}
+ const rows=investigationTitles([run,{...run,title:'Pinned'}, {...run,kind:'manual'}, {...run,target:'b'.repeat(32)}],
+  [{operation:'api.me',items:[{trace:target}]}])
+ assert.equal(rows[0].displayTitle,'api.me · Trace aaaaaaaa')
+ assert.equal(rows[1].displayTitle,undefined)
+ assert.equal(rows[2].displayTitle,undefined)
+ assert.equal(rows[3].displayTitle,'Website investigation · Trace bbbbbbbb')
+ assert.equal(run.displayTitle,undefined)
+})
 const admin={role:'admin',local:true}
 const investigator={...admin,role:'reviewer'}
 test('Workspace start page and deep links respect the authenticated role',()=>{
