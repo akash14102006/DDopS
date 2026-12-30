@@ -1,6 +1,7 @@
+import {proofCharts} from './proof.js'
 export function watchSignals(root,request,esc){
  let stopped=false,timer
- root.innerHTML='<div class="ws-item"><strong>OpenTelemetry · MCP</strong><span role="status">Reading requests…</span></div><p>Personal workspace · Up to 12 requests in the last 15 minutes on this server</p><div class="signal-list"></div>'
+ root.innerHTML='<div class="ws-item"><strong>OpenTelemetry · MCP</strong><span role="status">Reading requests…</span></div><p>Personal workspace · Up to 12 requests in the last 15 minutes on this server</p><div class="live-proof"><div class="live-plots"></div><div class="signal-list"></div></div>'
  const list=root.querySelector('.signal-list'),status=root.querySelector('[role=status]')
  async function refresh(){
   if(stopped)return
@@ -11,6 +12,7 @@ export function watchSignals(root,request,esc){
    const rows=data.recent_traces
    const open=list.querySelector('details[open]')?.dataset.trace
    status.textContent='Updated '+new Date().toLocaleTimeString()
+   root.querySelector('.live-plots').innerHTML=proofCharts(rows)
    const failures=rows.filter(r=>Number(r.result)>=400)
    const metrics=rows.length?'<div class="signal-metrics"><span>'+rows.length+' traces</span><span>'+failures.length+' errors</span><span>'+Math.max(...rows.map(r=>r.ms))+' ms peak</span></div>':''
    list.innerHTML=metrics+rows.map(row=>{

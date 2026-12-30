@@ -38,6 +38,10 @@ export function personalAgent({one,all,run,tx,env}){
    const history=input.account?all('SELECT at,action,result FROM security_events WHERE actor=? AND scope=? ORDER BY at DESC LIMIT 5',a.id,a.scope):[]
    const events=[...history]
    const record=entry=>{events.push(entry);progress(entry)}
+   if(env.FEDEX_ENABLED==='false'&&/fedex|shipment|scheduler/i.test(question)){
+    input.fedex='disabled'
+    record({action:'fedex_config',result:'disabled',at:Date.now()})
+   }
    if(options.live===true&&observer){
     progress({action:'read_signals',result:'running',at:Date.now()})
     const snapshot=await observer.snapshot(a)
@@ -45,12 +49,13 @@ export function personalAgent({one,all,run,tx,env}){
     const selected=options.selectedTrace
     const rows=snapshot.recent_traces.filter(e=>!selected||e.trace===selected)
     if(selected)check(rows.length,'Trace is no longer available. Refresh telemetry.',409)
-    input.telemetry=[...rows].sort((a,b)=>Number(+b.result>=400)-Number(+a.result>=400)).slice(0,5).map(({at,trace,action,result,ms,event})=>({at,trace:trace.slice(0,10),action,http:result,ms,event}))
+    const sample=[...rows].sort((a,b)=>Number(+b.result>=400)-Number(+a.result>=400)).slice(0,5)
+    input.telemetry=sample.map(({at,action,result,ms,event},i)=>({ref:'R'+(i+1),at,action,http:result,ms,event}))
     for(const name of ['recent_logs','recent_metrics','recent_traces']){
      const count=snapshot[name].filter(e=>!selected||e.trace===selected).length
      record({action:'mcp_'+name,at:Date.now(),result:String(count)})
     }
-    for(const row of rows.filter(e=>input.telemetry.some(t=>t.trace===e.trace.slice(0,10))))record({...row,action:'observed_'+row.action})
+    for(const row of sample)record({...row,action:'observed_'+row.action})
    }
    if(trace)record({at:Date.now(),action:'request',trace,result:'received'})
    if(options.tools?.length){
@@ -84,7 +89,7 @@ export function personalAgent({one,all,run,tx,env}){
    tokens=data.usage?.total_tokens
    if(Number.isSafeInteger(tokens)&&tokens>=0)run('UPDATE admission_events SET k=? WHERE k=?',prefix+tokens,prefix+reserve)
    check(valid(),'Sign in again.',401)
-   record({at:Date.now(),action:'groq',result:String(response.status),input:data.usage?.prompt_tokens,output:data.usage?.completion_tokens,ms:Date.now()-started})
+   record({at:Date.now(),action:'groq',providerId:/^[\w-]{5,100}$/.test(data.id)?data.id:undefined,result:String(response.status),input:data.usage?.prompt_tokens,output:data.usage?.completion_tokens,ms:Date.now()-started})
    return data.choices?.[0]?.message?.content
    },events,progress)
    const id=randomUUID()

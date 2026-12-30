@@ -1,3 +1,4 @@
+import {reportProof} from './proof.js'
 import {esc} from '../settings/ui.js'
 const labels={request:'Request received',read_signals:'Reading private telemetry',inference:'Groq analyzing evidence',intake:'Parsed evidence',groq:'Groq response',review:'Checked response format',diagnosis:'Analysis returned',sql:'Checked database signals',metric:'Checked metrics',trace:'Checked traces',api:'Checked API signals',code:'Checked code references',log:'Checked log patterns'}
 const label=e=>labels[e.action]||e.action.replace(/^mcp_/,'MCP · ').replaceAll('_',' ')
@@ -11,21 +12,29 @@ const clean=s=>esc(s.replace(/^(?:[-*•]|\d+[.)])\s*/,'').replaceAll('**','').r
 export function answer(r){
  const events=r.evidence||[],receipt=events.find(e=>e.action==='groq')
  const lines=r.answer.trim().split(/\n+/).filter(s=>s.trim())
+ const {intro,proof}=reportProof(events)
+ let explanation=''
  const rows=[],points=[]
  const finding=lines.shift()||''
  for(const line of lines){
+  if(/^Explain:/i.test(line)){explanation=line.slice(8).trim();continue}
   const match=/^(?:[-*•]\s*)?(Evidence|Cause|Likely cause|Next step|Verify|Validation|Impact):\s*(.+)$/i.exec(line.replaceAll('**','').trim())
-  if(match)rows.push([match[1],match[2]])
+  if(match)rows.push([/cause/i.test(match[1])?'Possible cause':/^evidence$/i.test(match[1])?'AI reading':match[1],match[2]])
   else points.push(line)
  }
  const observations=events.filter(e=>e.action.startsWith('observed_'))
  if(!rows.length)rows.push(['Model',r.model],['Tokens',r.tokens??'Unknown'])
  if(observations.length)rows.push(['Requests',observations.length+' analyzed · '+observations.filter(e=>Number(e.result)>=400).length+' HTTP errors'])
- const table='<table aria-label="Investigation summary"><tbody>'+rows.map(([k,v])=>'<tr><th scope="row">'+esc(k)+'</th><td>'+clean(String(v))+'</td></tr>').join('')+'</tbody></table>'
+ const cite=text=>clean(text).replace(/\bR([1-9]\d*)\b/g,(ref,n)=>{
+  const row=observations[Number(n)-1]
+  return row?.trace?'<button type="button" data-proof="'+esc(row.trace)+'">'+ref+'</button>':'Unverified reference'
+ })
+ const attachment=JSON.stringify({report:r.id,model:r.model,tokens:r.tokens,evidence:events},null,2)
+ const table='<table aria-label="Investigation summary"><tbody>'+rows.map(([k,v])=>'<tr><th scope="row">'+esc(k)+'</th><td>'+cite(String(v))+'</td></tr>').join('')+'</tbody></table>'
  const bullets=points.length?'<ul>'+points.slice(0,4).map(line=>'<li>'+clean(line)+'</li>').join('')+'</ul>':''
- return '<article class="run-answer"><strong><u>'+clean(finding)+'</u></strong>'+bullets+
+ return '<article class="run-answer">'+intro+'<small>AI interpretation · Check against the attached records</small><strong><u>'+cite(finding)+'</u></strong>'+(explanation?'<p class="brief-intro">'+cite(explanation)+'</p>':'')+bullets+
  (points.length>4?'<details><summary>More detail</summary><p>'+points.slice(4).map(clean).join('<br>')+'</p></details>':'')+
- table+'<small><em>'+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens'+(receipt?' · HTTP '+esc(receipt.result)+' · '+esc(receipt.ms)+' ms':'')+'</em></small>'+activity(events)+'</article>'
+ table+proof+'<button type="button" data-receipt="'+esc(attachment)+'">Download evidence</button><small><em>'+esc(r.model)+' · '+esc(r.tokens??'Unknown')+' tokens'+(receipt?' · HTTP '+esc(receipt.result)+' · '+esc(receipt.ms)+' ms':'')+'</em></small>'+activity(events)+'</article>'
 }
 export async function streamAsk(body,update){
  const response=await fetch('/api/account/personal-ask',{method:'POST',headers:{'X-DDOps':'console','Content-Type':'application/json'},body:JSON.stringify({...body,stream:true})})
