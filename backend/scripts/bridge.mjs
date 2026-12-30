@@ -12,7 +12,7 @@ import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
-const source='local:ddops-website:development'
+const localSource='local:ddops-website:development'
 const groq='groq/openai/gpt-oss-20b'
 const hasEmbedded=()=>process.env.DDOPS_CATALYST!=='1'&&existsSync(new URL('../models/qwen.gguf',import.meta.url))
 export function defaultModel({hosted,automatic,autoGroq,configured,embedded}){
@@ -45,6 +45,8 @@ export function investigationHistory(db,{actor,role,scope,guest}){
   .bind(actor,actor,guest?1:0,role,role).all().results
 }
 export function createBridge(DB,run,companion=localClient){
+ // AppSail instances have independent SQLite event sequences but share PostgreSQL.
+ const source=process.env.DDOPS_CATALYST==='1'?'appsail:ddops-website:'+run:localSource
  const system=platform(run)
  const stmt=(q,...args)=>DB.prepare(q).bind(...args)
  const one=(...a)=>stmt(...a).first(),all=(...a)=>stmt(...a).all().results,write=(...a)=>stmt(...a).run()
@@ -67,7 +69,7 @@ export function createBridge(DB,run,companion=localClient){
    const rows=page(after)
    if(!rows.length)break
    const end=rows.at(-1),received=Date.now()
-   const ops=rows.filter(r=>r.service==='ddops-website').map(r=>{
+   const ops=rows.filter(r=>r.service==='ddops-website'&&(process.env.DDOPS_CATALYST!=='1'||r.run===run)).map(r=>{
     const ref=digest([source,r.run,r.signal,r.trace_id,r.span_id||r.id]),time=Date.parse(r.observed_at)
     return stmt('INSERT OR IGNORE INTO ai_evidence VALUES(?,?,?,?,?,?,?,?,?,?)',source,r.id,ref,time,received,r.trace_id,r.signal,r.run,JSON.stringify(r),time+86400000)
    })
