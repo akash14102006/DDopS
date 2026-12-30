@@ -323,3 +323,7 @@ Enter only the approved test address at the hidden terminal prompt. The check us
 * A retained reset job establishes queue activity in that interval. An accepted job means the SMTP server accepted it. Check the provider and mailbox separately. Two requests within one minute can share a single job because repeated requests are suppressed.
 * No matching jobs leaves the reset unresolved. Account cleanup, seven-day completed-job retention, an instance replacement or a different database can erase the evidence. A report archive contains investigation history and cannot substitute for account storage.
 * After release, use the displayed support reference in restricted logs. A request logged as no_password needs password setup. For not_verified, check signup and verification. For cooldown or already_running, follow the original job. For queued, correlate its job digest with account_mail_attempt. Change IP policy only if the provider identifies a blocked, verified application egress address.
+
+### Password recovery after a Brevo IP rejection
+
+For SMTP 525, confirm the sending address with Catalyst and match it to Brevo's blocked IP record before authorizing it. Keep IP protection enabled. The queue waits for successful SMTP authentication and allows at most three attempts within the original job lifetime. Never replay an expired link. For a new request, match its private support reference to the queue outcome and confirm delivery in Brevo and the inbox. HTTP 202 alone confirms neither account eligibility nor delivery.

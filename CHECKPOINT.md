@@ -224,3 +224,10 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Catalyst CLI returned only Development, with the prior web and worker deployments and no PostgreSQL configuration on either. Same-project encrypted captures preserved four additional reports across two checks. A protected Windows restore matched 14 reports, 448 events and all 14 index entries. The last two visible reports were automated reviews. Zero pending captures. No match to the known original or any record from before the loss.
 * The separate password account reset received HTTP 202 at 18:50 IST. The user reported no message and Brevo returned no event. The original Google-only sign-in cannot use password reset until a password is set. Added private request and SMTP outcome correlation for the next release. No existing hosted request was retroactively classified.
 * Release held. Zoho support email delivery was confirmed but no clearance found. Neon development retained 20 checkpoints, 68 events and the two previous Groq receipts. Production had zero user tables. No live data migration, AppSail replacement, new model call, MFA enrollment for the owner, administrator grant or FedEx activation.
+
+## 2026-12-30 — Mail recovery branch
+
+* Verified all 16 recovery manifest entries and imported seven commits. Fix ca3a606 retains a rejected SMTP 525 job for bounded retry after authorization. The isolated reset test verified one successful retry and password login.
+* Passed 92 Node, 10 graph, 24 Python and 18 blind checks. GitHub run 52774825872 passed security, agents and workspace.
+* Catalyst recorded two HTTP 202 reset responses at 18:47:33 and 18:50:41 IST. No signup or verification route in the queried window. No Brevo event for the alias. Neither account eligibility nor SMTP rejection can be inferred for those requests.
+* No hosted replacement or migration. Preserve the authoritative account store before release. Provider approval and hosted delivery verification remain open. FedEx stays disabled.
