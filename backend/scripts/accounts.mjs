@@ -263,7 +263,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     check(eligible(a),'Sign in with Google again and request a new setup link.',403)
     throttle('reauth:'+a.id,5)
     check(typeof b.token==='string'&&b.token.length===43,'Invalid setup link.',400)
-    const proof=digest(b.token)
+    const proof=digest(hash+':'+b.token)
     const matches=()=>one("SELECT 1 FROM account_links WHERE actor=? AND purpose='setup' AND target=? AND proof=? AND expires>?",a.id,a.email,proof,Date.now())
     check(matches(),'Expired or already used setup link.',410)
     const pass=await password(b.password)
@@ -291,6 +291,15 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
      box.send(a,'changed');audit(a,op)
     })
     return respond({logout:true})
+   }
+   let setupJob
+   if(op==='setup-link'){
+    check(a.google&&!a.password&&!a.mfa&&a.role==='viewer'&&a.scope.startsWith('org-'))
+    check(Date.now()-a.signed<4*minute,'Sign in with Google again before requesting a setup link.',403)
+    throttleMail(a)
+    throttle('setup-check:'+a.id,3)
+    check(box.mail&&otp,'Email unavailable. Retry after signing in again when service resumes.',409)
+    await box.verifyMail()
    }
    const answer=tx(()=>{
     a=current(hash)
@@ -339,7 +348,9 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
       check(a.google&&!a.password&&!a.mfa&&a.role==='viewer'&&a.scope.startsWith('org-'))
       check(box.mail&&otp,'Email and authenticator services must be available.',409)
       throttleMail(a)
-      box.send(a,'setup')
+      check(Date.now()-a.signed<4*minute,'Sign in with Google again before requesting a setup link.',403)
+      setupJob=box.send(a,'setup',digest(hash+':'+a.email))
+      check(setupJob,'Setup email already in progress.',409)
      }else if(op==='change-email'){
       check(box.mail&&!a.google,'Email change unavailable.',409)
       throttleMail(a)
@@ -386,6 +397,7 @@ export function accounts(DB,origin,cookie,env=localProviders(),transport){
     audit(a,op)
     return {ok:true}
    })
+   if(setupJob&&env.DDOPS_CATALYST==='1')console.info(JSON.stringify({event:'account_mail_request',request:id,kind:'setup',state:'queued',job:digest(setupJob).slice(0,24)}))
    return respond(answer)
   }catch(e){
    const status=Number.isInteger(e.status)&&e.status>=400&&e.status<500?e.status:503

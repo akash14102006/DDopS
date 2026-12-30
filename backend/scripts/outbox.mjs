@@ -68,6 +68,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
  function claim(){
   const now=Date.now()
   run("UPDATE jobs SET state=CASE WHEN kind='analytics' AND attempt<4 THEN 'retry' ELSE 'dead' END,reason='lease expired',lease=NULL WHERE state='running' AND expires<?",now)
+  run("UPDATE jobs SET state='cancelled',finished=?,ref=NULL WHERE kind='setup' AND state IN ('queued','retry') AND created<=?",now,now-5*minute)
   const enabled=type=>Number((circuit.get(type)?.until||0)<=now)
   const j=one(`SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?
    AND (CASE WHEN kind='analytics' THEN CAST(? AS INTEGER) ELSE CAST(? AS INTEGER) END)=1 ORDER BY kind='analytics',due LIMIT 1`,
@@ -96,6 +97,7 @@ export function outbox({one,all,run,tx,origin,env,transport}){
    }
    const a=one('SELECT * FROM accounts WHERE id=? AND scope=?',j.actor,j.scope)
    if(!a||Date.now()-j.created>3600000||(['closing','closed'].includes(a.state)&&j.kind!=='deletion'))return finish('cancelled')
+   let setupProof
    try{
     if(type==='analytics'){
      const e=one('SELECT * FROM product_events WHERE id=? AND subject=?',j.id,a.subject)
@@ -107,7 +109,12 @@ export function outbox({one,all,run,tx,origin,env,transport}){
      if(!response.ok)throw Object.assign(Error(),{retry:response.status===429||response.status>=500,seconds:Number(response.headers.get('Retry-After'))})
      run('UPDATE product_events SET accepted=? WHERE id=?',Date.now(),j.id)
     }else{
-     if(j.kind==='setup'&&(!a.google||a.password||a.mfa||a.role!=='viewer'||a.email!==j.ref||a.state!=='active'||Date.now()-j.created>=5*minute))return finish('cancelled')
+     let session
+     if(j.kind==='setup'){
+      session=all('SELECT digest,created FROM account_sessions WHERE actor=? AND revision=? AND expires>? AND created>?',a.id,a.revision,Date.now(),Date.now()-5*minute)
+       .find(s=>digest(s.digest+':'+a.email)===j.ref)
+      if(!session||!a.google||a.password||a.mfa||a.role!=='viewer'||!a.scope.startsWith('org-')||a.state!=='active')return finish('cancelled')
+     }
      if(j.kind==='login'&&(a.email!==j.ref||!one('SELECT 1 FROM account_notifications WHERE actor=? AND login_email=1',a.id)))return finish('cancelled')
      if(j.kind==='invite'&&!one("SELECT 1 FROM team_invites WHERE email=? AND issuer=? AND scope=? AND expires>?",j.ref,j.actor,j.scope,Date.now()))return finish('cancelled')
      if(j.kind==='reset'&&(!a.password||a.email!==j.ref)||j.kind==='verify'&&a.state!=='pending')return finish('cancelled')
@@ -115,18 +122,20 @@ export function outbox({one,all,run,tx,origin,env,transport}){
      let text='If you did not request this, contact your workspace administrator.'
      if(['verify','reset','email','setup'].includes(j.kind)){
       const token=secret()
-      run('INSERT OR REPLACE INTO account_links VALUES(?,?,?,?,?)',digest(token),a.id,j.kind,j.ref,j.kind==='setup'?j.created+5*minute:Date.now()+15*minute)
+      if(session)setupProof=digest(session.digest+':'+token)
+      run('INSERT OR REPLACE INTO account_links VALUES(?,?,?,?,?)',setupProof||digest(token),a.id,j.kind,session?a.email:j.ref,session?session.created+5*minute:Date.now()+15*minute)
       text=origin+'/#'+j.kind+'='+token+'\n\n'+(j.kind==='setup'?'Use the browser signed in to DDopS within five minutes of sign-in. ':'Expires in 15 minutes. ')+text
      }
      if(j.kind==='invite')text='Register or sign in to review your invitation at '+origin+'/'
      const subject='DDopS AI · '+mailTitles[j.kind]
-     const result=await mail.sendMail({from:env.SMTP_FROM,to:j.ref,subject,text,messageId:'<'+j.id+'@ddops.local>',
+     const result=await mail.sendMail({from:env.SMTP_FROM,to:session?a.email:j.ref,subject,text,messageId:'<'+j.id+'@ddops.local>',
       html:'<h2>'+subject+'</h2><p>'+text.replace(/(https?:\/\/\S+)/,'<a href="$1">Open DDopS</a>').replaceAll('\n','<br>')+'</p>'})
      if(!result.accepted?.length)throw Error()
     }
     finish('accepted')
     circuit.delete(type)
    }catch(e){
+    if(setupProof)run("DELETE FROM account_links WHERE actor=? AND purpose='setup' AND proof=?",a.id,setupProof)
     if(type==='mail'&&(e.code==='EAUTH'||e.responseCode===525))record(mailFailure(e),e)
     if(type==='mail'&&mailState==='ip_blocked'&&e.responseCode===525){
      // Brevo rejected the submission before acceptance. Wait for SMTP to verify again.

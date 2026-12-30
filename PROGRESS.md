@@ -201,3 +201,8 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Local checks passed 92 Node, 10 graph, 24 Python and 18 evaluations. Packaged browser run matched trace 30d15352d0102b0d2a490ccafbefdc3a, log and counter. LangGraph persisted a report awaiting review. No hosted inference asserted.
 * Neon development web and worker both passed write, restart and cleanup. Read-only Catalyst inspection matched 14 encrypted reports, 448 events, 14 index entries. Live /runs returned zero. No known original or pre-loss record found. Do not overwrite the service or infer deletion.
 * Hosted SMTP ready, sender active, no alias event. No migration, deployment, owner grant, mail resend, FedEx activation or transfer of live data.
+
+## Google setup delivery · recovery branch
+
+* Setup now checks authenticated SMTP before queueing and requires at least one minute left in the five-minute sign-in window. The queued job is bound to the original session. The link expires at sign-in plus five minutes. A rejected setup send revokes its proof. A 525 cooldown never extends enrollment.
+* All 16 isolated account tests passed, including three new enrollment regressions. No hosted mailbox delivery inferred.
