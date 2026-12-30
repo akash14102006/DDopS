@@ -8,6 +8,22 @@ from worker_release import digest, guard, release
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_runtime_pins_match_audited_wheels(self):
+        root = Path(__file__).resolve().parents[1]
+        locked = set()
+        for line in (root / "scripts/catalyst-linux.txt").read_text().splitlines():
+            self.assertRegex(line, r"^[\w.-]+==[\w.+-]+ --hash=sha256:[0-9a-f]{64}$")
+            locked.add(line.split()[0])
+        for component in ("agents", "collector", "graph"):
+            for pin in (root / component / "requirements.txt").read_text().splitlines():
+                # Azure Key Vault is optional on local installs and absent from AppSail.
+                if component == "agents" and pin.partition("==")[0] in {"azure-identity", "azure-keyvault-secrets"}:
+                    continue
+                with self.subTest(component=component, pin=pin):
+                    self.assertIn(pin.replace("psycopg[binary]", "psycopg"), locked)
+                    if pin.startswith("psycopg[binary]"):
+                        self.assertIn(pin.replace("psycopg[binary]", "psycopg-binary"), locked)
+
     def test_reject_local_files_and_wrong_platform(self):
         for path in ("vendor/bin/start.exe", ".env", "private.key", "vendor/__pycache__/a.pyc",
                      "state/users.db", "../escape", "vendor/x.so", "vendor/.venv/file"):
