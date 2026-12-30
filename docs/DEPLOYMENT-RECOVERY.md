@@ -199,3 +199,34 @@ After the updated release, use the support reference from the sign-in page to fi
 * **Google only** · Use Continue with Google with the original provider account. Set a DDopS password in Settings → Security after a fresh sign-in on the updated build. A matching email address alone never links accounts.
 * **Verification required** · Use the original signup password with the one-time verification link. A generic 202 response to resend or reset gives no delivery guarantee. Match the request to Brevo events.
 * **Password or factor rejected** · Use the password reset flow or a fresh authenticator or recovery code as appropriate. Keep every secret out of support correspondence.
+
+## PostgreSQL development rehearsal
+
+Only the empty, free Singapore development project was approved. **Do not attach the running Catalyst services, import live records or exercise live accounts there.** The CLI identity is separate from the application roles. The private development credentials and pins are protected with Windows DPAPI for the current user. Keep them outside Git and release bundles.
+
+| Owner | Current state | Opt-in store |
+| --- | --- | --- |
+| Web | SQLite in the service file system | `ddops_web` stores accounts, Google subjects, password hashes, sessions, MFA ciphertext, team approvals, jobs and leases, audit, investigation access, votes and archive receipts |
+| Worker | `runs.db`, `groq.db`, `checkpoints.db` | `ddops_worker` stores inbox, run state, inputs, events, model attempts and LangGraph checkpoints |
+| Recovery | Catalyst Data Store and protected local snapshots | Existing encrypted archive remains independent. It cannot restore identities or resume an erased review by itself |
+| Observer | Local telemetry store and read-only MCP | Unchanged. PostgreSQL does not replicate raw observer captures |
+
+### Run the isolated test
+
+Install the locked backend packages and Python worker requirements. Point `DDOPS_PG_BIN` to a PostgreSQL binary directory containing `initdb` and `pg_ctl`. As an unprivileged OS user, run `python postgres/check.py` from `backend` with the worker virtual environment active. The test starts its own password-protected loopback cluster on a temporary port. It creates isolated test identities and a review, closes the cluster and removes only its temporary directory. No external inbox or model is used.
+
+### Stage a future approved target
+
+1. Separate each environment. For a fresh direct PostgreSQL endpoint, create unprivileged login roles `ddops_web_app` and `ddops_worker_app` without memberships, schema creation or role administration. Keep the schema owner separate. Use TLS with hostname validation. Do not use a transaction pooler for session locks.
+2. Only the offline schema owner receives `DDOPS_MIGRATION_URL` and both 32-character lowercase hexadecimal installation pins. Use existing verified snapshot pins for an authorized migration. Run `python postgres/migrate.py` twice and verify the same installation. Never change a snapshot pin to force a match.
+3. Before a cutover, freeze all writers, drain jobs, verify consistent snapshots, preserve encryption keys and prove a restore in isolation. From `backend`, `python postgres/import_store.py WEB_SNAPSHOT WORKER_DIRECTORY` compares keys, values and counts. Even comparison sends queries to the target. **Never point this at an unapproved destination.** Only an approved offline development copy may use `--apply-offline-development`. Run twice and require all source rows matched. Conflicts roll back. Existing SQLite checkpoint threads or writes block application pending separate conversion review. Keep those sources and the original worker intact.
+4. Use `DDOPS_STORAGE=postgres` on both services. The web service receives only `DDOPS_WEB_POSTGRES` and `DDOPS_WEB_STORE_ID`. The worker receives only `DDOPS_WORKER_POSTGRES` and `DDOPS_WORKER_STORE_ID`. Use direct connection URIs without query options or fragments. Keep the existing MFA encryption key. Remove conflicting SQLite and alternate ledger settings. Keep FedEx disabled. The web adapter serializes transactions on one bounded connection per process. The worker permits one active investigation writer and a checkpoint pool of up to three connections. If the writer connection dies, stop the failed instance before replacement. No silent fallback or automatic replay of a disconnected transaction.
+5. Require service-side TLS checks, a staged login, an isolated Viewer denial, a cross-instance investigation read, checkpoint resume and one report after replacement. Confirm provider backups, free allowances and restore time before releasing. For rollback before writes, restore the prior configuration. After any new writes, freeze both sides, preserve both snapshots and reconcile post-cutover changes before routing back. Never point traffic at an older snapshot while newer records exist.
+
+### Administrator controls
+
+The web role cannot insert bootstrap audit records. For an approved offline PostgreSQL rehearsal only, an operator can provision a dedicated `ddops_web_bootstrap` login with the grants in `backend/postgres/operator.sql`. Use an isolated operator session with `DDOPS_STORAGE=postgres`, `DDOPS_BOOTSTRAP_POSTGRES`, `DDOPS_WEB_STORE_ID` and the correct protected MFA key. Exclude application and migration credentials. The existing private approval must pin the database as `postgresql://HOST[:PORT]/DATABASE` without credentials and match the installation, user, operator, scope and expiry. Use the existing interactive dry run before any grant and revoke operator access afterwards. No administrator credential belongs in AppSail. No real grant is approved for the empty Singapore project.
+
+### Pending Zoho follow-up · draft only
+
+Please confirm receipt and status of the AppSail Development review submitted on December 29 UTC for the India project ending 0001. The last working Python deployment ends in 6006. The rejected upsert returned VIRUS_DETECTED without a replacement deployment ID. Please identify the matching scan, archive digest, flagged path, detection category and supported remediation. Can the pre-loss instance volumes from December 29 around 19:03–19:17 UTC be preserved and recovered? Please also confirm whether the Development mail sender has a stable, dedicated outbound IP. No credentials, customer records or attachments are included.

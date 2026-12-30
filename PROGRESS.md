@@ -110,3 +110,10 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 * **09:43 IST** · ce43e59 rejects mixed worker databases. e2a0983 restores an interrupted index from authenticated evidence. Both deployment IDs remained unchanged. Hosted verification resend and password recovery returned generic HTTP 202. Brevo returned no matching delivery event.
 * **09:57 IST** · d6443c7 and 922b2bc added server-only diagnostic reasons, public support references and browser regression coverage. The hosted password 401 has no confirmed connection to the reported Google attempt.
 * **09:59 IST** · Final serial suite passed all 73 Node tests. The local release remains held pending authoritative primary persistence, provider clearance and hosted authentication checks. See [checkpoint](CHECKPOINT.md#recovery-and-sign-in--30-december-2026-ist). No hosted deployment or grant.
+
+## 30 December · PostgreSQL development
+
+* **10:38 IST** · Confirmed the free Singapore development target and installed version 1 with dedicated web and worker roles. Both adapters passed two independent cold reads with certificate verification. Zero rows in accounts, sessions, runs, events, checkpoints and requests. No operational data transferred.
+* **10:43 IST** · Isolated PostgreSQL 17.12 passed migration replay, dry run, two imports, conflicting row refusal, login and session checks across web clients, and LangGraph review on a replacement worker. The test caught an incompatible outbox predicate. The corrected query passed the verification and reset flow.
+* **10:45 IST** · 73 Node and 10 graph tests, 21 Python tests, 18 blind cases, Chrome and end-to-end observer checks passed. The participant confirmed hosted Google sign-in. The isolated browser verified separate Google and password actions. No live role change.
+* **10:50 IST** · c394df4 and fd04c10 verified role separation and the one-time MFA grant in isolation. Packaged web and Python worker adapters completed two independent read-only connections each. The local 71-wheel worker candidate passed archive validation. Release and actual administrator grant remain held.
