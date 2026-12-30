@@ -88,7 +88,7 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password,wi
  await openLink('verify')
  await submit('verify',{password})
  await submit('login',{email,password})
- await p.locator('[data-acct=request-access]').waitFor()
+ await p.locator('#private-agent textarea').waitFor()
  await p.click('.personal-tools a[href="/settings/security"]')
  await p.click('[data-acct=mfa]')
   const pixels=await p.locator('#enrollment canvas').evaluate(c=>({
@@ -209,6 +209,8 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password,wi
  await openLink('verify')
  await submit('verify',{password})
  await submit('login',{email:judge,password})
+ await p.waitForURL('**/dashboard')
+ await p.goto(root+'/access')
  await p.locator('[data-account=join]').waitFor()
  await routeScreens(p,'workspace-access')
  await submit('join')

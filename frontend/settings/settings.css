@@ -147,3 +147,10 @@ body.settingsView{--st-line:#e5e5f0;--st-ink:#1b1934;--st-soft:#65677f;--st-purp
 .personal-tools a>div{flex:1}
 @media(max-width:900px){.personal-tools{grid-template-columns:1fr}.personal-home #st-user{text-align:left}}
 @media(max-width:560px){.personal-home header{gap:6px;padding-bottom:12px}.personal-title{display:block}.personal-home #st-user{margin-top:14px}.personal-home nav{width:100%;justify-content:space-between}}
+#private-agent{background:white;border:1px solid var(--st-line);border-radius:18px;padding:clamp(16px,3vw,32px);margin:24px 0;overflow-wrap:anywhere}
+#private-agent label{font-weight:650;font-size:18px}
+#private-agent textarea{display:block;width:100%;min-height:105px;resize:vertical;font:inherit;border:1px solid #beb4de;border-radius:12px;padding:14px;margin:16px 0}
+.pa-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pa-controls small,.pa-usage{color:#615e78;line-height:1.7;font-size:13px}
+#private-agent [role=status]{white-space:pre-wrap;margin-top:14px}
+.pa-usage{border-top:1px solid var(--st-line);margin-top:18px;padding-top:14px}

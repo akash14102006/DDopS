@@ -1,4 +1,4 @@
-import {access} from '../settings/access.js'
+import {agentPanel} from './agent-panel.js'
 import {bindActions} from '../settings/actions.js'
 import {button,esc,date} from '../settings/ui.js'
 
@@ -8,14 +8,14 @@ export async function personalDashboard(ctx){
  const {cube,icon,api}=ctx
  document.body.classList.remove('juryGate')
  document.body.classList.add('settingsView')
- document.title='Workspace access · DDopS AI'
- history.replaceState(null,'','/access')
+ document.title='Agent workspace · DDopS AI'
+ history.replaceState(null,'','/dashboard')
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  window.addEventListener('pagehide',()=>root.replaceChildren(),{once:true})
  root.innerHTML='<div class="st-shell personal-home">'+
   '<header><div class="st-brand">'+cube+' DDopS AI</div><nav aria-label="Workspace">'+
   '<a href="/settings/profile">'+icon('Settings',17)+' Settings</a>'+button('logout','Sign out')+'</nav></header>'+
-  '<div class="personal-body"><div class="personal-title"><div><small>PERSONAL WORKSPACE</small><h1>Workspace access</h1></div>'+
+  '<div class="personal-body"><div class="personal-title"><div><small>PERSONAL WORKSPACE</small><h1>Agent workspace</h1></div>'+
   '<div id="st-user"></div></div><div id="st-status" role="status"></div><div id="personal-content"></div></div>'+
   '<dialog id="st-dialog" aria-labelledby="st-question"></dialog></div>'
  const body=root.querySelector('#personal-content')
@@ -25,12 +25,13 @@ export async function personalDashboard(ctx){
   if(refresh)ctx.profile=await api('me')
   const p=ctx.profile
   if(!p.personalWorkspace)return location.replace('/')
-  root.querySelector('#st-user').innerHTML='<strong>'+esc(p.name||p.email)+'</strong><span>Verified viewer</span>'
+  root.querySelector('#st-user').innerHTML='<strong>'+esc(p.name||p.email)+'</strong><span>Signed in</span>'
   const login=p.events.find(e=>e.action==='login'&&e.result==='ok')
-  body.innerHTML=access(ctx,true)+'<div class="personal-tools">'+
+  body.innerHTML='<section id="private-agent"></section>'+'<div class="personal-tools">'+
    shortcut('security','ShieldCheck','Sign-in security',p.mfa?'Two-factor authentication enabled':p.google&&!p.password?'Google sign-in · Set up security':'Manage password and authenticator')+
    shortcut('sessions','Monitor','Active sessions',p.sessions.length+' active · Review devices')+
    shortcut('activity','History','Last sign-in',date(login?.at))+'</div>'
+  await agentPanel(body.querySelector("#private-agent"),api)
  }
  bindActions(root,ctx,paint)
  await paint()

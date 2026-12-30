@@ -610,7 +610,7 @@ async function start(){
  const destination=sessionStorage.getItem('ddops-return')
  sessionStorage.removeItem('ddops-return')
  if(location.pathname==='/'&&destination&&/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(destination))return location.replace(destination)
- if(me.personalWorkspace)return accountPage(/^\/(?:settings(?:\/|$))/.test(location.pathname)?'account':'personal')
+ if(me.personalWorkspace)return accountPage(/^\/(?:settings(?:\/|$)|access\/?$)/.test(location.pathname)?'account':'personal')
  if(location.pathname.startsWith('/settings')||location.pathname.startsWith('/admin/'))return accountPage('account')
  if(me.role==='jury'){history.replaceState(null,'','/dashboard');return juryWorkspace({api,icon,esc})}
  const current=route(me,location.pathname)

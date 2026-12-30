@@ -250,3 +250,6 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Hosted Chrome at 1366 and 390 px loaded the older client without overflow. Direct unauthenticated dashboard and security paths returned 401. Web SHA-256 remains b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58.
 * New shells and static responses include X-DDopS-Client-SHA256. Route tests verify it against the exact served client while retaining no-store and no-transform.
 * Read-only archive recheck matched all 14 records and 448 events. Neon development restart probes passed for web and worker. No production data transfer or service replacement.
+
+## Direct personal workspace
+Verified personal accounts now land on /dashboard. Shared workspace permissions remain separate. A local Groq call returned 186 tokens. Browser tests covered personal, admin and jury routes. 18 targeted checks passed. Quotas use account IDs and rolling windows. Queue capacity applies per web process. Hosted deployment remains pending authoritative backup.
