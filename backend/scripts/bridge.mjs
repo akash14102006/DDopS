@@ -71,7 +71,7 @@ export function createBridge(DB,run,companion=localClient){
     const ref=digest([source,r.run,r.signal,r.trace_id,r.span_id||r.id]),time=Date.parse(r.observed_at)
     return stmt('INSERT OR IGNORE INTO ai_evidence VALUES(?,?,?,?,?,?,?,?,?,?)',source,r.id,ref,time,received,r.trace_id,r.signal,r.run,JSON.stringify(r),time+86400000)
    })
-   ops.push(stmt('INSERT INTO ai_source VALUES(?,?,?,?,?) ON CONFLICT(source) DO UPDATE SET watermark=excluded.watermark,last_read=excluded.last_read,last_event=excluded.last_event,dropped=dropped+excluded.dropped',source,end.id,received,Date.parse(end.observed_at),Math.max(0,rows[0].id-cursor-1)))
+   ops.push(stmt('INSERT INTO ai_source VALUES(?,?,?,?,?) ON CONFLICT(source) DO UPDATE SET watermark=excluded.watermark,last_read=excluded.last_read,last_event=excluded.last_event,dropped=ai_source.dropped+excluded.dropped',source,end.id,received,Date.parse(end.observed_at),Math.max(0,rows[0].id-cursor-1)))
    DB.batch(ops)
    cursor=after=end.id
    if(rows.length<256)break
