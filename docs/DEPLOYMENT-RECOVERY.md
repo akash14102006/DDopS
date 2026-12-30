@@ -306,3 +306,20 @@ In restricted Catalyst logs, match X-Request-ID to account_mail_request. A queue
 **Telemetry under load**
 
 The automatic scanner coalesces bursts. An exhausted MCP budget returns HTTP 429 without restarting the server. An actual disconnect returns 503 and triggers rediscovery. Check both paths with backend/tests/observer-recovery.test.mjs. Verify the trace, completion log and request counter together after recovery.
+
+### Investigating a reset on the older build
+
+HTTP 202 is a generic receipt. A ready SMTP connection is separate from a queued reset. The older build cannot reconstruct the decision from an HTTP log. Never restart the affected instance to gather this evidence.
+
+If an authorized, consistent web SQLite snapshot exists, inspect a protected copy on the operator machine. Do not upload the snapshot or use the development database as a substitute. Use Node 24.24 with the backend dependencies installed. Set DDOPS_WEB_STORE_ID from the independent record for that instance. From backend, run the following with the absolute path to the copy and the actual start and end timestamps. The example covers 18:50 IST on 30 December.
+
+```sh
+node scripts/inspect-reset.mjs /absolute/path/to/snapshot.db 2026-12-30T18:49:00+05:30 2026-12-30T18:52:00+05:30
+```
+
+Enter only the approved test address at the hidden terminal prompt. The check uses the interval from the start inclusive to the end exclusive, up to 24 hours. Run it separately for each time window and each retained instance. It opens a read-only connection and does not submit mail. Keep the result private.
+
+* The account status applies to the snapshot. Email, password and verification status can change. The job counts refer to the account currently associated with that address.
+* A retained reset job establishes queue activity in that interval. An accepted job means the SMTP server accepted it. Check the provider and mailbox separately. Two requests within one minute can share a single job because repeated requests are suppressed.
+* No matching jobs leaves the reset unresolved. Account cleanup, seven-day completed-job retention, an instance replacement or a different database can erase the evidence. A report archive contains investigation history and cannot substitute for account storage.
+* After release, use the displayed support reference in restricted logs. A request logged as no_password needs password setup. For not_verified, check signup and verification. For cooldown or already_running, follow the original job. For queued, correlate its job digest with account_mail_attempt. Change IP policy only if the provider identifies a blocked, verified application egress address.
