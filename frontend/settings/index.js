@@ -46,7 +46,7 @@ export async function settings(ctx){
   const group=({0:'Account',5:'Preferences',7:'Workspace'})[index]
   return (group?'<h3>'+group+'</h3>':'')+'<a href="/settings/'+s+'" class="st-'+s+'" '+(slug===s?'aria-current="page"':'')+'>'+icon(i,18)+t+'</a>'
  }).join('')
- const back=isAccess?'':ctx.profile.personalWorkspace?'<a href="/access">Workspace access</a>':'<a href="/">Back to workspace '+icon('ArrowUpRight',15)+'</a>'
+ const back='<a href="/">Back to workspace '+icon('ArrowUpRight',15)+'</a>'
  root.innerHTML='<div class="st-shell"><aside class="st-side"><div class="st-brand">'+cube+'DDopS AI<button aria-controls="st-nav" aria-expanded="false" id="st-toggle">Settings '+icon('ChevronDown',16)+'</button></div>'+
  '<nav id="st-nav" aria-label="Settings">'+links+more+'</nav><div id="st-user"></div></aside>'+
  '<div class="st-content"><header class="st-bar"><div><a href="/settings/profile">Settings</a>'+icon('ChevronRight',15)+'<strong>'+title+'</strong></div><div>'+back+'</div></header>'+

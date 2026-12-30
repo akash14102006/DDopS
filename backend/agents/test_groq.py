@@ -121,3 +121,29 @@ class QuotaTests(unittest.TestCase):
         self.assertEqual(states.count('five_hour_limit'),6)
         self.assertEqual(client.usage()['windows']['daily']['requests'],2)
 
+
+class HostedReceipts(unittest.TestCase):
+    def test_correlation_without_disclosing_requests(self):
+        import json
+        run = "c" * 32
+        with patch.dict("os.environ", X_ZOHO_CATALYST_LISTEN_PORT="9000"), patch("builtins.print") as log:
+            client.record_hosted(run, result={"status":"responded","data":"private",
+                "receipt":{"http":200,"input_tokens":120,"output_tokens":15,"elapsed_ms":214,
+                           "provider_id":"private","request_id":"private"}})
+            client.record_hosted(run, workflow="awaiting_review")
+            provider, workflow = [json.loads(c.args[0]) for c in log.call_args_list]
+            self.assertEqual(provider["run_tag"],workflow["run_tag"])
+            self.assertEqual(workflow["state"],"awaiting_review")
+            self.assertEqual(provider["output_tokens"],15)
+            self.assertNotIn("private",str(log.call_args_list))
+            self.assertNotIn(run,str(log.call_args_list))
+
+    def test_no_local_output_or_untrusted_fields(self):
+        with patch.dict("os.environ", X_ZOHO_CATALYST_LISTEN_PORT=""), patch("builtins.print") as log:
+            client.record_hosted(None, workflow="complete")
+            log.assert_not_called()
+        with patch.dict("os.environ", X_ZOHO_CATALYST_LISTEN_PORT="9000"), patch("builtins.print") as log:
+            client.record_hosted("private",result={"status":"private","receipt":{"http":"private"}})
+            self.assertNotIn("private",str(log.call_args_list))
+            log.side_effect=BrokenPipeError()
+            client.record_hosted(None,workflow="failed")

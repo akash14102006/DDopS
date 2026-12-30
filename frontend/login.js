@@ -1,3 +1,4 @@
+import {personalDashboard} from './workspace/personal.js'
 import {settings} from './settings/index.js'
 const accountAPI=(op,data)=>api('account/'+op,data)
 const acctButton=(op,label)=>'<button type="button" data-acct="'+op+'">'+esc(label)+'</button>'
@@ -13,7 +14,7 @@ async function accountPage(mode='login',token='',googleError=false){
  const pass=acctField('Password · 15 characters minimum','password','password','new-password')
  const choose=(op,label)=>acctButton(op,label)
  let profile
- if(['account','terms','login'].includes(mode)){
+ if(['account','terms','login','personal'].includes(mode)){
   profile=await accountAPI('me').catch(()=>null)
   if(profile&&!profile.terms)mode='terms'
   if(!profile&&mode!=='login')mode='login'
@@ -34,6 +35,8 @@ async function accountPage(mode='login',token='',googleError=false){
  if(mode==='legal'){
   html='<div class="acctPanel">'+back+'<h1>Privacy & terms</h1><p>'+esc(policy.status)+' · '+esc(policy.version)+'</p><input id="findLaw" aria-label="Search policies" placeholder="Search policies">'+
   [policy,...policy.versions].map((v,i)=>'<h2>'+(i?'Previous version '+esc(v.version):'Current notices')+'</h2>'+Object.entries(v.documents).map(([k,x])=>'<article><h3>'+esc(k)+'</h3><p>'+esc(x)+'</p></article>').join('')).join('')+(policy.contact?'<p>'+esc(policy.contact)+'</p>':'')+'</div>'
+ }else if(mode==='personal'&&profile){
+  return personalDashboard({api:accountAPI,icon,cube,download,profile,policy})
  }else if(mode==='account'&&profile){
   return settings({api:accountAPI,icon,cube,download,profile,policy})
  }else{
@@ -69,12 +72,31 @@ async function accountPage(mode='login',token='',googleError=false){
    if(op==='logout'){await fetch('/api/logout',{method:'POST'});return leave()}
    const data=await accountAPI(op,b)
    if(data.location){
+    sessionStorage.removeItem('ddops-return')
     if(location.pathname!=='/')sessionStorage.setItem('ddops-return',location.pathname)
     return location.assign(data.location)
    }
    if(data.logout||op==='terms')return leave()
    if(op==='login')return data.terms?(location.pathname!=='/'?location.reload():leave()):accountPage('terms')
-   if(data.message){await accountPage('login');$('#accountStatus').textContent=data.message;return}
+   if(data.message){
+    await accountPage('login')
+    const notice=$('#loginNotice')||$('#accountStatus')
+    notice.setAttribute('role','status')
+    const hints=[data.message]
+    if(op==='forgot'){
+     if(policy.google)hints.push('Only used Google? Continue with Google, then open Settings → Security to add a DDopS password.')
+     if(policy.mail)hints.push('Still signing up? Choose Resend verification.')
+    }
+    notice.textContent=hints.join(' ')
+    if(data.reference){
+     const ref=document.createElement('small')
+     ref.textContent='Support reference · '+data.reference
+     notice.append(ref)
+    }
+    notice.hidden=false
+    notice.focus()
+    return
+   }
    await accountPage('account')
   }catch(e){
    const notice=$('#loginNotice')
@@ -89,6 +111,7 @@ async function accountPage(mode='login',token='',googleError=false){
     if(policy.google)hints.push('Registered with Google? Use Continue with Google.')
     if(policy.mail)hints.push('New here? Create an account, then confirm your verification link.')
    }
+   notice.setAttribute('role','alert')
    notice.textContent=hints.join(' ')
    if(e.reference){
     const ref=document.createElement('small')

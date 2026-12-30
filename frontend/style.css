@@ -169,4 +169,5 @@ body.juryGate{background:radial-gradient(ellipse at top left,#e8e3ff,transparent
 .acctScroll td,.acctScroll th{padding:10px;border-bottom:1px solid #edf0f6}
 #accountStatus:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:min(90%,490px);color:white;background:#231c44;border-radius:12px;padding:13px 20px;z-index:21}
 #loginNotice:not([hidden]){margin:12px 0;padding:12px 14px;border-left:3px solid #b54708;background:#fff7ed;color:#7c2d12;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+#loginNotice[role=status]:not([hidden]){border-color:#5634c8;background:#f4f1ff;color:#31265f;overflow-wrap:anywhere}
 #loginNotice small{display:block;margin-top:6px;font-size:12px}

@@ -8,7 +8,7 @@ import {readFileSync,realpathSync,statSync} from 'node:fs'
 import {userInfo,homedir} from 'node:os'
 import {resolve,isAbsolute} from 'node:path'
 import {createInterface} from 'node:readline/promises'
-import {mfa} from './credentials.mjs'
+import {address,mfa} from './credentials.mjs'
 
 const idPattern=/^u-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 const hosted='https://ddops-50049432039.development.catalystappsail.in'
@@ -22,7 +22,8 @@ export function runtime(env){
 }
 
 // Database host only. The approval file and database must be protected by host ACLs.
-export function provision(db,approval,{operator,environment,key,code,apply=false,preview}){
+export function provision(db,approval,{operator,environment,key,code,apply=false,preview,checkGoogle}){
+ if(checkGoogle!==undefined&&apply)throw Error('Identity comparison is read-only')
  const {store,source,tenant,target,expires}=approval
  if(!idPattern.test(target)||!(source==='local'||(/^org-/.test(source)&&idPattern.test(source.replace(/^org-/,'u-'))))||
     !/^[a-z0-9-]{1,64}$/.test(tenant))throw Error('Invalid designation')
@@ -43,6 +44,13 @@ export function provision(db,approval,{operator,environment,key,code,apply=false
   if(one('SELECT 1 FROM admin_bootstrap WHERE scope=?',tenant)||
      one("SELECT 1 FROM accounts WHERE scope=? AND role='admin'",tenant))return finish('sealed')
   const a=one("SELECT * FROM accounts WHERE id=? AND scope=? AND role='viewer' AND state='active' AND verified IS NOT NULL",target,source)
+  // Verify a specific approved Google identity before asking the owner to enroll.
+  // No lookup by email, no fallback to another store, and no identifying output.
+  if(checkGoogle!==undefined){
+   const expected=address(checkGoogle)
+   if(!a?.google||a.email!==expected)return 'not matched'
+   return 'matched'
+  }
   if(!a?.mfa||!a.password||!one("SELECT 1 FROM choices WHERE actor=? AND purpose='terms' AND value=1 AND hash=?",target,policies.hash)||
      (source!==tenant&&one('SELECT 1 FROM accounts WHERE scope=? AND id<>?',source,target)))return finish('ineligible')
   const otp=mfa(key)
@@ -70,7 +78,7 @@ export function provision(db,approval,{operator,environment,key,code,apply=false
 
 async function main(){
  if(!process.stdin.isTTY||!process.stdout.isTTY||process.argv.length>3||
-    !['--apply','--dry-run'].includes(process.argv[2]||'--dry-run'))throw Error()
+    !['--apply','--dry-run','--check-google'].includes(process.argv[2]||'--dry-run'))throw Error()
  try{process.loadEnvFile('.env')}catch(e){if(e.code!=='ENOENT')throw e}
  const env=process.env,environment=runtime(env),operator=userInfo().username
  const file=resolve(homedir(),'.ddops','bootstrap-approval.json')
@@ -96,6 +104,15 @@ async function main(){
  }
  try{
   const options={operator,environment,key:env.DDOPS_MFA_KEY}
+  if(process.argv[2]==='--check-google'){
+   process.stdout.write('Approved Google email to compare (hidden): ')
+   const output=new Writable({write(chunk,encoding,done){done()}})
+   const hidden=createInterface({input:process.stdin,output,terminal:true,historySize:0})
+   try{
+    const email=(await hidden.question('')).trim()
+    return provision(db,approval,{operator,environment,checkGoogle:email})
+   }finally{hidden.close();process.stdout.write('\n')}
+  }
   const result=provision(db,approval,{...options,preview:record=>console.log(JSON.stringify(record))})
   if(!apply)return result
   if(result!=='eligible')return provision(db,approval,{...options,apply:true})
@@ -116,7 +133,7 @@ if(import.meta.main){
  try{
   const result=await main()
   console.log('Bootstrap',result)
-  if(!['eligible','ok'].includes(result))process.exitCode=1
+  if(!['eligible','ok','matched'].includes(result))process.exitCode=1
  }catch{
   console.error('Bootstrap refused. Check protected approval, runtime, database and migration.')
   process.exitCode=1

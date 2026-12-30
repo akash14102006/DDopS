@@ -14,7 +14,7 @@ export function route(user,path){
  const page=path.replace(/^\//,'').replace(/\/$/,'')
  const thread=/^investigations\/([a-f0-9]{32})$/.exec(page)?.[1]
  const index=thread?5:page==='plugins'?6:paths.indexOf(page)
- const home=user.local&&user.role==='admin'?20:user.local&&user.role==='reviewer'?5:0
+ const home=user.role==='reviewer'&&permitted(user,13)?13:permitted(user,20)?20:0
  return {index:permitted(user,index)?index:home,thread:permitted(user,13)?thread:undefined,kind:page==='plugins'?'plugin':'skill'}
 }
 export function urlFor(index,kind,thread){

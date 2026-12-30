@@ -74,3 +74,13 @@ test('Credential rejection does not schedule repeated authentication attempts',a
  assert.equal(box.mailState,'authentication_failed')
  assert.equal(box.health().nextCheck,null)
 })
+
+test('Catalyst SMTP connection events contain only state and numeric status',async t=>{
+ const logs=[]
+ t.mock.method(console,'info',line=>logs.push(JSON.parse(line)))
+ const box=outbox({env:{DDOPS_CATALYST:'1',SMTP_HOST:'smtp-relay.brevo.com'},transport:{
+  async verify(){throw Object.assign(Error('private diagnostic'),{responseCode:525})}
+ }})
+ await box.verifyMail()
+ assert.deepEqual(logs,[{event:'smtp.connection',state:'ip_blocked',code:525}])
+})

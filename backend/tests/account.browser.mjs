@@ -55,7 +55,7 @@ try{
  proc.stderr.on('data',d=>console.log(d.toString().slice(0,135)))
  for(let i=0;i<80;i++){if(await fetch(root+'/healthz').then(r=>r.ok).catch(()=>false))break;await wait(250)}
  assert.equal(proc.exitCode,null)
- browser=await chromium.launch({channel:'chrome',headless:true})
+ browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),headless:true})
  const p=await browser.newPage({viewport:{width:390,height:844}})
  p.setDefaultTimeout(9000)
  p.on('pageerror',e=>console.error(e.message.slice(0,80)))
@@ -67,6 +67,7 @@ try{
   const r=await result
   console.log(k,r.status())
   assert.ok(r.ok())
+  return r
  }
  const openLink=async k=>{
   for(let i=0;i<50;i++){
@@ -136,11 +137,17 @@ try{
  await submit('verify',{password})
  await submit('login',{email,password})
  await p.waitForURL('**/access')
- for(const width of [390,1366]){
+ await p.getByRole('heading',{name:'Workspace access',exact:true}).waitFor()
+ assert.equal(await p.locator('.st-side,[data-acct=delete],.ws-page').count(),0)
+ for(const width of [320,390,1366]){
   await p.setViewportSize({width,height:840})
   await p.locator('[data-acct=request-access]').waitFor()
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await p.screenshot({path:'data/settings-shots/request-access-'+width+'.png',fullPage:true,mask:[p.locator('#st-user strong')]})
  }
+ await p.goto(root+'/investigations')
+ await p.waitForURL('**/access')
+ await p.locator('.personal-home [data-acct=request-access]').waitFor()
  await p.click('[data-acct=request-access]')
  await p.getByText('Waiting for an administrator').waitFor()
  await p.reload()
@@ -174,8 +181,22 @@ try{
  console.log('PASS isolated Viewer denied shared APIs before and after reload')
  await submit('profile',{name:'Settings Reviewer'})
  await viewerSettings(p,root,submit)
- await p.click('[data-acct="forgot"]')
- await submit('forgot',{email})
+ const resetHelp=async address=>{
+  await p.click('[data-acct="forgot"]')
+  const response=await submit('forgot',{email:address})
+  assert.equal(response.status(),202)
+  const id=response.headers()['x-request-id']
+  assert.match(id,/^[a-f0-9-]{36}$/)
+  const status=p.locator('#loginNotice[role=status]')
+  await status.waitFor()
+  const text=await status.innerText()
+  assert.ok(text.includes(id)&&!text.includes(address)&&text.includes('Resend verification'))
+  assert.equal(await status.evaluate(el=>el.scrollWidth<=el.clientWidth),true)
+  return text.replace(id,'[reference]')
+ }
+ const unknownHelp=await resetHelp('missing@example.invalid')
+ assert.equal(await resetHelp(email),unknownHelp)
+ console.log('Same reset guidance and a unique support reference for both outcomes')
  await openLink('reset')
  const next=randomBytes(20).toString('hex')
  await submit('reset',{password:next})

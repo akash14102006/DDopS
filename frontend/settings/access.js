@@ -1,6 +1,6 @@
 import {esc,button,form,date,label} from './ui.js'
 
-export function access({profile:p,icon}){
+export function access({profile:p,icon},compact=false){
  const invited=p.invitations.filter(i=>i.scope==='local')
  const pending=p.access?.state==='pending'
  const declined=p.access?.state==='declined'
@@ -12,6 +12,6 @@ export function access({profile:p,icon}){
   (declined?'Your request was declined on '+date(p.access.updated)+'. Wait 24 hours before requesting again. ':'')+
   'An administrator will see your verified email and can invite you to the team. Shared investigations stay private until you join.')+'</p>'+
   '<div class="access-buttons">'+action+button('retry','Refresh status')+'</div></div></section>'+
-  '<div class="access-links"><a href="/settings/security">'+icon('ShieldCheck',18)+' Sign-in & two-factor authentication</a>'+
-  '<a href="/settings/profile">'+icon('UserRound',18)+' Profile · '+label(p.role)+'</a></div>'
+  (compact?'':'<div class="access-links"><a href="/settings/security">'+icon('ShieldCheck',18)+' Sign-in & two-factor authentication</a>'+
+  '<a href="/settings/profile">'+icon('UserRound',18)+' Profile · '+label(p.role)+'</a></div>')
 }

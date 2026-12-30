@@ -67,6 +67,10 @@ async function api(path,body,signal){
   }
   throw err
  }
+ if(response.status===202&&['account/forgot','account/resend','account/signup'].includes(path)){
+  const id=response.headers.get('X-Request-ID')
+  if(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id||''))obj.reference=id
+ }
  return obj
 }
 const ops=(name,o)=>api('ops/'+name,o)
@@ -600,13 +604,14 @@ async function start(){
  const link=/^#(reset|verify|email|setup)=([\w-]{43})$/.exec(location.hash)
  if(link){history.replaceState(null,'','/');return accountPage(link[1],link[2])}
  const denied=/^#google-error(?:=([a-f0-9-]{36}))?$/.exec(location.hash)
- if(denied){history.replaceState(null,'','/');return accountPage('login','',denied[1]||true)}
+ if(denied){sessionStorage.removeItem('ddops-return');history.replaceState(null,'','/');return accountPage('login','',denied[1]||true)}
  if(['#account','#legal'].includes(location.hash))return accountPage(location.hash.slice(1))
  me=await api('me')
  const destination=sessionStorage.getItem('ddops-return')
  sessionStorage.removeItem('ddops-return')
  if(location.pathname==='/'&&destination&&/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(destination))return location.replace(destination)
- if(me.personalWorkspace||location.pathname.startsWith('/settings')||location.pathname.startsWith('/admin/'))return accountPage('account')
+ if(me.personalWorkspace)return accountPage(/^\/(?:settings(?:\/|$))/.test(location.pathname)?'account':'personal')
+ if(location.pathname.startsWith('/settings')||location.pathname.startsWith('/admin/'))return accountPage('account')
  if(me.role==='jury'){history.replaceState(null,'','/dashboard');return juryWorkspace({api,icon,esc})}
  const current=route(me,location.pathname)
  view=current.index;skillType=current.kind

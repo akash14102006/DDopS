@@ -89,7 +89,7 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password,wi
  await submit('verify',{password})
  await submit('login',{email,password})
  await p.locator('[data-acct=request-access]').waitFor()
- await p.click('.access-links a[href="/settings/security"]')
+ await p.click('.personal-tools a[href="/settings/security"]')
  await p.click('[data-acct=mfa]')
   const pixels=await p.locator('#enrollment canvas').evaluate(c=>({
    width:c.width,data:Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)
@@ -100,8 +100,12 @@ export async function adminSettings({p,root,submit,openLink,key,temp,password,wi
   assert.equal(params.get('issuer'),'DDopS')
   assert.ok(params.get('secret')===await p.locator('#enrollment code').textContent())
   const otp=new TOTP({secret:params.get('secret')})
- await submit('confirm-mfa',{code:otp.generate({timestamp:Date.now()-30000})})
+ const enrolledAt=Date.now()
+ await submit('confirm-mfa',{code:otp.generate({timestamp:enrolledAt})})
  const code=(await p.locator('.st-wrap pre').innerText()).split('\n')[0]
+ // Wait for a new authenticator interval before the separate grant challenge.
+ const nextStep=(Math.floor(enrolledAt/30000)+1)*30000
+ if(Date.now()<nextStep)await new Promise(resolve=>setTimeout(resolve,nextStep-Date.now()+100))
  const db=openDB(join(temp,'data','ddops.db'))
  try{
   const {id:target,scope:source}=db.prepare('SELECT id,scope FROM accounts WHERE email=?').bind(email).first()

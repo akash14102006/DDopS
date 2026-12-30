@@ -9,12 +9,12 @@ import {accounts} from '../scripts/accounts.mjs'
 import {policies} from '../scripts/policies.mjs'
 import {digest} from '../scripts/outbox.mjs'
 const origin='http://127.0.0.1:8787'
-async function harness(t,env={}){
+async function harness(t,env={},beforeSend=()=>{},verify=async()=>true){
  const db=openDB(),mail=[]
  t.after(()=>db.close())
  const key=randomBytes(32).toString('base64')
  const app=accounts(db,origin,'sid',{...env,DDOPS_MFA_KEY:key,DDOPS_ANALYTICS_APPROVED:'1',POSTHOG_HOST:'https://eu.i.posthog.com',POSTHOG_PROJECT_TOKEN:'test-only'},
- {async verify(){return true},async sendMail(m){mail.push(m);return {accepted:[m.to]}}})
+ {verify,async sendMail(m){await beforeSend(m);mail.push(m);return {accepted:[m.to]}}})
  await app.box.verifyMail()
  let sid=''
  async function call(op,data,expected=200,source=origin){
@@ -38,6 +38,37 @@ async function harness(t,env={}){
  }
  return {user,call,enroll,receive,app,db,key,sid:()=>sid}
 }
+test('Brevo 525 during reset delivery retains one job until SMTP reconnects',async t=>{
+ const now=Date.UTC(2026,11,30,13)
+ t.mock.timers.enable({apis:['Date'],now})
+ let attempts=0
+ const {user,call,enroll,receive,app,db}=await harness(t,{SMTP_HOST:'smtp-relay.brevo.com'},m=>{
+  if(m.subject.includes('Reset')&&++attempts===1)throw Object.assign(Error('private reply'),{responseCode:525,code:'EAUTH'})
+ })
+ await enroll()
+ await call('forgot',{email:user.email},202)
+ await app.box.work()
+ assert.equal(app.box.mailState,'ip_blocked')
+ const job=()=>db.prepare("SELECT id,state,attempt,due FROM jobs WHERE kind='reset'").bind().first()
+ const paused=job()
+ assert.equal(paused.state,'retry')
+ assert.equal(paused.due,now+30*60000)
+ t.mock.timers.tick(30*60000-1)
+ await app.box.work()
+ assert.equal(attempts,1)
+ t.mock.timers.tick(1)
+ const token=await receive()
+ assert.equal(app.box.mailState,'ready')
+ assert.equal(job().id,paused.id)
+ assert.equal(job().state,'accepted')
+ assert.equal(attempts,2)
+ const password=randomBytes(20).toString('hex')
+ await call('reset',{token,password})
+ await call('login',{...user,password})
+ await app.box.work()
+ assert.equal(attempts,2)
+})
+
 test('Hosted reset references correlate private delivery outcomes without revealing eligibility',async t=>{
  const {user,call,enroll,receive,db}=await harness(t,{DDOPS_CATALYST:'1'})
  const log=t.mock.method(console,'info',()=>{})
@@ -308,4 +339,66 @@ test('Google callback rejects ambiguous or missing state and exposes only an aud
    reason:suffix==='?state='+state?'expired_or_used':'state_mismatch'})
  }
  assert.equal(db.prepare('SELECT count(*) n FROM account_sessions').bind().first().n,0)
+})
+
+test('Pending and Google-only accounts receive the same reset response without creating a job',async t=>{
+ const {call,user,db}=await harness(t,{DDOPS_CATALYST:'1'})
+ const log=t.mock.method(console,'info',()=>{})
+ await call('signup',user,202)
+ const pending=await call('forgot',{email:user.email},202)
+ db.prepare("UPDATE accounts SET state='active',verified=?,google='test-subject',password=NULL WHERE email=?").bind(Date.now(),user.email).run()
+ const google=await call('forgot',{email:user.email},202)
+ assert.deepEqual(google,pending)
+ assert.deepEqual(Object.keys(google),['message'])
+ const rows=log.mock.calls.map(c=>JSON.parse(c.arguments[0])).filter(x=>x.kind==='reset')
+ assert.deepEqual(rows.map(x=>x.state),['not_verified','no_password'])
+ assert.ok(rows.every(x=>x.event==='account_mail_request'&&!x.job))
+ assert.notEqual(rows[0].request,rows[1].request)
+ assert.equal(db.prepare("SELECT count(*) n FROM jobs WHERE kind='reset'").bind().first().n,0)
+})
+
+test('Google setup verifies SMTP before queueing and respects a Brevo block',async t=>{
+ let checks=0
+ const {call,db,enroll}=await harness(t,{SMTP_HOST:'smtp-relay.brevo.com'},()=>{},async()=>{
+  if(++checks>1)throw Object.assign(Error(),{responseCode:525})
+  return true
+ })
+ await enroll()
+ db.prepare('UPDATE accounts SET google=?,password=NULL').bind(randomBytes(24).toString('hex')).run()
+ await call('setup-link',{},409)
+ await call('setup-link',{},409)
+ assert.equal(checks,2)
+ assert.equal(db.prepare("SELECT count(*) AS n FROM jobs WHERE kind='setup'").bind().first().n,0)
+})
+
+test('Delayed setup cannot outlive Google sign-in',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.now()})
+ let sent=0
+ const {call,db,enroll,app}=await harness(t,{},()=>{sent++})
+ await enroll()
+ db.prepare('UPDATE accounts SET google=?,password=NULL').bind(randomBytes(24).toString('hex')).run()
+ t.mock.timers.tick(180000)
+ await call('setup-link',{})
+ t.mock.timers.tick(121000)
+ await app.box.work()
+ assert.equal(sent,1)
+ assert.equal(db.prepare("SELECT state FROM jobs WHERE kind='setup'").bind().first().state,'cancelled')
+ await call('setup-link',{},403)
+})
+
+test('Brevo rejection leaves no setup proof and never retries the expired Google session',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.now()})
+ let attempts=0
+ const {call,db,enroll,app}=await harness(t,{SMTP_HOST:'smtp-relay.brevo.com'},m=>{
+  if(m.text.includes('#setup=')){attempts++;throw Object.assign(Error(),{responseCode:525})}
+ })
+ await enroll()
+ db.prepare('UPDATE accounts SET google=?,password=NULL').bind(randomBytes(24).toString('hex')).run()
+ await call('setup-link',{})
+ await app.box.work()
+ assert.equal(db.prepare("SELECT state FROM jobs WHERE kind='setup'").bind().first().state,'dead')
+ assert.equal(db.prepare("SELECT count(*) AS n FROM account_links WHERE purpose='setup'").bind().first().n,0)
+ t.mock.timers.tick(1800001)
+ await app.box.work()
+ assert.equal(attempts,1)
 })

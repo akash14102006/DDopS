@@ -1,4 +1,5 @@
 import {mkdir,readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 const src=file=>readFile('../frontend/'+file,'utf8')
 for(const folder of ['dist/server'])await mkdir(folder,{recursive:true})
@@ -23,4 +24,4 @@ const code=['const art='+JSON.stringify(art)+';','const contract='+JSON.stringif
  'export {fedView,serve,validate,investigate,rules,conforms,contract,fedexRules,classify,fedexConfig,retryAfter,fedTime};',
  'export default {fetch(request,env){return serve(request,env,null)}}'
 ].join('\n')
-await build({stdin:{contents:code,resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,define:{'process.env.NODE_ENV':'"production"'},outfile:'dist/server/index.js'})
+await build({stdin:{contents:code,resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,define:{DDOPS_WEB_BUILD:JSON.stringify(createHash('sha256').update(client).digest('hex')),'process.env.NODE_ENV':'"production"'},outfile:'dist/server/index.js'})

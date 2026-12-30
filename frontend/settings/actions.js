@@ -30,7 +30,7 @@ const prompts={
 }
 const messages={
  'request-access':'Request submitted.', 'approve-access':'Invitation queued.', 'cancel-access':'Request withdrawn.', 'decline-access':'Request declined.',
- 'setup-link':'Check your inbox for the setup link. Open it in this browser.',
+ 'setup-link':'Setup email queued. Open the link in this browser within five minutes of sign-in. If it does not arrive, sign in with Google again and request a new link.',
  profile:'Profile saved.',notifications:'Sign-in alerts updated.',consent:'Sharing preference saved.',
  'change-email':'Check your new address for a confirmation link.',invite:'Invitation queued.',
  request:'Request submitted.',remove:'Access removed.',resolve:'Review completed.',invalidate:'Rankings cleared.'

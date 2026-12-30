@@ -198,12 +198,14 @@ def execute(run, arg):
                 return
             c.execute("INSERT INTO events(run,at,node,phase,detail) VALUES (?,?,?,?,?)",
                       (run,stamp(),"workflow",state,"{}"))
+        groq_client.record_hosted(run,workflow=state)
     except Exception as e:  # noqa: BLE001 - isolate failures at the worker boundary
         with db() as c:
             c.execute("UPDATE runs SET state='failed' WHERE id=? AND state='running'", (run,))
             c.execute("DELETE FROM seen WHERE run=?", (run,))
         if load(run)['state']!='cancelled':
             emit(run, "workflow", "failed", {"type": type(e).__name__})
+            groq_client.record_hosted(run,workflow="failed")
 
 
 async def worker():

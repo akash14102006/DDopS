@@ -186,3 +186,29 @@ Workspace navigation | Added independent deep links and role-checked workspace p
 * Catalyst CLI returned only Development, with the prior web and worker deployments and no PostgreSQL configuration on either. Same-project encrypted captures preserved four additional reports across two checks. A protected Windows restore matched 14 reports, 448 events and all 14 index entries. The last two visible reports were automated reviews. Zero pending captures. No match to the known original or any record from before the loss.
 * The separate password account reset received HTTP 202 at 18:50 IST. The user reported no message and Brevo returned no event. The original Google-only sign-in cannot use password reset until a password is set. Added private request and SMTP outcome correlation for the next release. No existing hosted request was retroactively classified.
 * Release held. Zoho support email delivery was confirmed but no clearance found. Neon development retained 20 checkpoints, 68 events and the two previous Groq receipts. Production had zero user tables. No live data migration, AppSail replacement, new model call, MFA enrollment for the owner, administrator grant or FedEx activation.
+
+## 2026-12-30 — Mail recovery branch
+
+* Verified all 16 recovery manifest entries and imported seven commits. Fix ca3a606 retains a rejected SMTP 525 job for bounded retry after authorization. The isolated reset test verified one successful retry and password login.
+* Passed 92 Node, 10 graph, 24 Python and 18 blind checks. GitHub run 52774825872 passed security, agents and workspace.
+* Catalyst recorded two HTTP 202 reset responses at 18:47:33 and 18:50:41 IST. No signup or verification route in the queried window. No Brevo event for the alias. Neither account eligibility nor SMTP rejection can be inferred for those requests.
+* No hosted replacement or migration. Preserve the authoritative account store before release. Provider approval and hosted delivery verification remain open. FedEx stays disabled.
+
+## Workspace routing and recovery · 30 December 2026
+
+* Development web deployment 45026000000210039 serves app.js SHA-256 b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58. It routes personalWorkspace directly to Account & privacy. No source revision was attested. Worker deployment 45026000000216006 remains separate. Neither deployment has a PostgreSQL binding.
+* Personal accounts now open /access, reviewers /investigations, administrators /dashboard and jury the restricted dashboard. Existing accounts have one scope (0005_identity.sql). No multi-membership selector or role escalation. Browser verified request, withdrawal, invitation, reset login, MFA and jury isolation on loopback only.
+* Local checks passed 92 Node, 10 graph, 24 Python and 18 evaluations. Packaged browser run matched trace 30d15352d0102b0d2a490ccafbefdc3a, log and counter. LangGraph persisted a report awaiting review. No hosted inference asserted.
+* Neon development web and worker both passed write, restart and cleanup. Read-only Catalyst inspection matched 14 encrypted reports, 448 events, 14 index entries. Live /runs returned zero. No known original or pre-loss record found. Do not overwrite the service or infer deletion.
+* Hosted SMTP ready, sender active, no alias event. No migration, deployment, owner grant, mail resend, FedEx activation or transfer of live data.
+
+## Google setup delivery · recovery branch
+
+* Setup now checks authenticated SMTP before queueing and requires at least one minute left in the five-minute sign-in window. The queued job is bound to the original session. The link expires at sign-in plus five minutes. A rejected setup send revokes its proof. A 525 cooldown never extends enrollment.
+* All 16 isolated account tests passed, including three new enrollment regressions. No hosted mailbox delivery inferred.
+
+## Web release identification · 30 December 2026
+
+* Hosted Chrome at 1366 and 390 px loaded the older client without overflow. Direct unauthenticated dashboard and security paths returned 401. Web SHA-256 remains b1da6517f22f68e6625743675e9a5f497e195bc2fe2d4ef996b00fcabd036f58.
+* New shells and static responses include X-DDopS-Client-SHA256. Route tests verify it against the exact served client while retaining no-store and no-transform.
+* Read-only archive recheck matched all 14 records and 448 events. Neon development restart probes passed for web and worker. No production data transfer or service replacement.
