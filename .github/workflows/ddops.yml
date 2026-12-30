@@ -49,3 +49,12 @@ jobs:
           python -m pip install -r requirements.txt
           python -m unittest test_groq test_integration test_package
           python blind.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check PostgreSQL recovery in a private loopback cluster
+        working-directory: backend
+        run: |
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund
+          export DDOPS_PG_BIN="$(pg_config --bindir)"
+          python postgres/check.py
