@@ -135,3 +135,5 @@ Report finalized at 09:30 IST after the interruption. Development ended before 0
 * **Stage 2 · Owner and jury access** · The deployed client requires an existing password to show authenticator setup. Its Google-only account path lacks password enrollment. The owner confirmed neither control appeared. Current source already requires a fresh Google session and private email proof to add a first password.
 
 * **Stage 3 · Production storage** · Created the approved empty ddops-production project in the free organization, PostgreSQL 17 on AWS Singapore. Verified TLS and zero application tables. No live data moved. No deployment configuration changed.
+
+* **Stage 4 · Catalyst review** · The authenticated India CLI still lists web …0039 and worker …6006. Readiness, account policy and authenticated worker health each returned 200. Queue zero and FedEx disabled. The encrypted recovery table remains present.

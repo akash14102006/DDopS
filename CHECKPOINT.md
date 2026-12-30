@@ -160,3 +160,8 @@ The deployed client requires an existing password to show authenticator setup. I
 Created the approved empty ddops-production project in the free organization, PostgreSQL 17 on AWS Singapore. Verified TLS and zero application tables. No live data moved. No deployment configuration changed.
 * Catalyst returned zero visible worker rows twice. A separate protected restore matched all ten encrypted records and 320 events. None predates the loss. Preserve all copies. No earlier export or original three recovered.
 * Local PostgreSQL 17.12 passed isolated migration, replay, conflict rollback, two web connections, takeover, revocation, MFA, grant sealing, cold restore and pre-write rollback across 49 tables, then replacement worker resume. The local embedded binaries lack pg_dump and pg_restore. CI must exercise logical restore before release. Managed restore and live migration still need separate approval.
+
+## Stage 4 · Catalyst review · 30 December 2026 IST
+
+The authenticated India CLI still lists web …0039 and worker …6006. Readiness, account policy and authenticated worker health each returned 200. Queue zero and FedEx disabled. The encrypted recovery table remains present.
+* The retained worker archive SHA-256 fb34876c0509635d7b628ddc007124f440196e25fb5184fef5578afd5e54cc57 passed CRC checks for 3,681 entries. Local dependency and source comparison found 71 wheels and no missing or mismatched files. That does not establish scanner approval. No inbox or support ticket action is available to read a reply. The earlier request was delivered. No repeat submission, scanner bypass, deployment or restart.
