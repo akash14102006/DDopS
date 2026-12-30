@@ -14,7 +14,7 @@ const fmtAgent=n=>rolesUI[n]?.[0]||({file:'Files',planner:'Coordinator',diagnosi
 const moreAgents=()=>Object.entries(rolesUI).slice(1)
 function actionShell(){
  const shortcuts=me.personalWorkspace?[[5,'MessageSquare'],[13,'FolderOpen'],[11,'GitFork'],[12,'ChartNoAxesColumn']]:[[5,'MessageSquare'],[3,'Bell'],[11,'GitFork'],[1,'Package'],[2,'MapPin']]
- const links=me.personalWorkspace?[[12,'LLM observability','ChartNoAxesColumn'],[11,'Knowledge graph','GitFork'],[9,'Website telemetry','Activity']]:[...((me.role==='admin')?[[12,'LLM observability','ChartNoAxesColumn']]:[]),[3,'Alerts','Bell'],[11,'Knowledge graph','GitFork'],[0,'Delivery overview','ChartNoAxesColumn'],[1,'Deliveries','Package'],[2,'Tracking map','MapPin'],[4,'Tasks','ListChecks']]
+ const links=me.personalWorkspace?[[12,'LLM observability','ChartNoAxesColumn'],[11,'Knowledge graph','GitFork'],[9,'Website telemetry','Activity'],[2,'Tracking map','MapPin']]:[...((me.role==='admin')?[[12,'LLM observability','ChartNoAxesColumn']]:[]),[3,'Alerts','Bell'],[11,'Knowledge graph','GitFork'],[0,'Delivery overview','ChartNoAxesColumn'],[1,'Deliveries','Package'],[2,'Tracking map','MapPin'],[4,'Tasks','ListChecks']]
  const go=(i,label,ic)=>btn('nav:'+i,label,ic,view===i?'chosen':'')
  const recent=desk.runs.filter(r=>r.kind==='manual'&&r.actor===me.actor&&!r.archived).slice(0,12)
  $('#rail').innerHTML=`<div class="dock"><button data-a="nav:5" class="brand" aria-label="DDopS AI">${cube}DDopS<br>AI</button>${shortcuts.map(([i,ic])=>btn('nav:'+i,'',ic,view===i?'chosen':'',nav[i][0])).join('')}<div class="spacer"></div>${ib('nav:8','Settings','Settings')}${ib('account','UserRound','Account')}</div>

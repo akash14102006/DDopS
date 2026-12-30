@@ -32,3 +32,5 @@
 .private-skeleton div:first-child{height:26px;width:33%}
 @media(min-width:1001px){.private-settings .st-side{height:calc(100dvh - 62px)}}
 @media(min-width:1001px) and (max-width:1260px){.private-settings .st-shell{grid-template-columns:200px minmax(0,1fr)}.private-settings .st-wrap{padding:18px}}
+
+#street-area{height:clamp(300px,58vh,760px);border-radius:14px;isolation:isolate}#live-panel code{overflow-wrap:anywhere}#live-panel summary{cursor:pointer}

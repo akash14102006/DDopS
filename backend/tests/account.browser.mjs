@@ -155,10 +155,13 @@ try{
  const countReads=req=>{if(req.url().endsWith('/api/account/personal-history'))reads++}
  p.on('request',countReads)
  await p.evaluate(()=>{window.shellNodes=['#rail .tray','#bar .barName','#main'].map(s=>document.querySelector(s))})
- for(const [key,path] of [['nav:5','chat'],['nav:13','investigations'],['nav:14','reports'],['nav:11','knowledge-graph'],['nav:9','monitoring'],['nav:12','usage'],['nav:15','agents'],['nav:16','workflows'],['nav:17','memory'],['nav:19','models'],['kind:skill','skills'],['kind:plugin','plugins'],['nav:7','connectors'],['nav:8','settings/profile'],['nav:20','dashboard']]){
+ for(const [key,path] of [['nav:5','chat'],['nav:13','investigations'],['history','run-history'],['nav:2','tracking-map'],['nav:14','reports'],['nav:11','knowledge-graph'],['nav:9','monitoring'],['nav:12','usage'],['nav:15','agents'],['nav:16','workflows'],['nav:17','memory'],['nav:19','models'],['kind:skill','skills'],['kind:plugin','plugins'],['nav:7','connectors'],['nav:8','settings/profile'],['nav:20','dashboard']]){
   await p.locator('#rail .tray [data-a="'+key+'"]').first().click()
   await p.waitForURL(root+'/'+path)
   await p.locator('#main:not([aria-busy])').waitFor()
+  if(path==='run-history')await p.getByRole('heading',{name:'Run history',exact:true}).waitFor()
+  if(path==='tracking-map')await p.locator('#street-open').waitFor()
+  if(path==='monitoring')await p.locator('[data-trace] summary').first().waitFor({timeout:16000})
   if(path==='knowledge-graph')await p.frameLocator('iframe').getByText('No personal investigations yet.').waitFor()
   assert.ok(await p.evaluate(()=>window.shellNodes?.every(n=>n.isConnected)),path)
  }
@@ -168,7 +171,7 @@ try{
  await p.locator('.ws-stats').waitFor()
  assert.equal(reads,0)
  p.off('request',countReads)
- console.log('PASS 15 personal routes and back/forward without shell replacement or extra history requests')
+ console.log('PASS 17 personal routes and back/forward without shell replacement or extra history requests')
  for(const page of ['investigations','knowledge-graph','reports']){
   await p.goto(root+'/'+page)
   await p.waitForURL('**/'+page)

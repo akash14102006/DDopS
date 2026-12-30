@@ -1,11 +1,13 @@
 // Compiled with app.js and action.js. Keep the shared data plane out of personal sessions.
 import {paths as personalPaths} from './workspace/routes.mjs'
-let personalRows=[]
-const privatePages=[5,6,7,9,11,12,13,14,15,16,17,19,20]
+import {watchSignals,streetView} from './workspace/live.js'
+let disposePanel,personalRows=[]
+const privatePages=[2,5,6,7,9,11,12,13,14,15,16,17,19,20]
 let privateVersion=0,privateCache,privateLoad,privateContext,lastAnswer=''
 function privatePath(path){
  const slug=path.replace(/^\/|\/$/g,'')
  if(!slug)return 20
+ if(slug==='run-history')return 13
  if(slug==='plugins')return 6
  if(/^settings(\/|$)|^access$/.test(slug))return 8
  const index=personalPaths.indexOf(slug)
@@ -27,19 +29,20 @@ function privateChrome(){
  const rail=$('#rail')
  for(const button of rail.querySelectorAll('[data-a]')){
   const key=button.dataset.a
-  const chosen=key==='nav:'+view&&view!==6||key==='kind:'+skillType&&view===6||key==='expandAgents'&&view===5
+  const chosen=location.pathname==='/run-history'?key==='history':key==='nav:'+view&&view!==6||key==='kind:'+skillType&&view===6||key==='expandAgents'&&view===5
   button.classList.toggle('chosen',chosen)
   if(chosen&&view!==8)button.setAttribute('aria-current','page')
   else button.removeAttribute('aria-current')
  }
  const bar=$('#bar')
+ const heading=location.pathname==='/run-history'?'Run history':nav[view][0]
  bar.querySelector('.ws-user')?.removeAttribute('open')
- bar.querySelector('.barName').innerHTML='<a class="ws-crumb" href="/dashboard">DDopS</a><span class="ws-crumb">/</span>'+icon(view===5?'MessageSquare':nav[view][1],21)+esc(nav[view][0])
+ bar.querySelector('.barName').innerHTML='<a class="ws-crumb" href="/dashboard">DDopS</a><span class="ws-crumb">/</span>'+icon(view===5?'MessageSquare':nav[view][1],21)+esc(heading)
  bar.querySelectorAll('[data-a="history"],[data-a="usage"],[data-a="refresh"],[data-a="nav:5"]').forEach(el=>el.remove())
  bar.querySelector('.spacer').insertAdjacentHTML('afterend',view===5?btn('history','History','History')+btn('usage','Usage','Layers'):ib('refresh','RefreshCw','Refresh data')+btn('nav:5','Ask an agent','MessageSquare','primary'))
  document.body.classList.remove('open')
  document.body.classList.toggle('chat',view===5)
- document.title=nav[view][0]+' · DDopS AI'
+ document.title=heading+' · DDopS AI'
 }
 function openPersonal(ctx){
  privateContext=ctx
@@ -58,7 +61,7 @@ function openPersonal(ctx){
  document.body.classList.add('actionApp')
  if(localStorage.getItem('ddops-fold')==='1')document.body.classList.add('narrow')
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- window.addEventListener('pagehide',()=>{$('#main').replaceChildren();$('#rail').replaceChildren();privateCache=null},{once:true})
+ window.addEventListener('pagehide',()=>{disposePanel?.();$('#main').replaceChildren();$('#rail').replaceChildren();privateCache=null},{once:true})
  window.addEventListener('popstate',()=>personalNavigate())
  document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return
@@ -71,6 +74,7 @@ function openPersonal(ctx){
 }
 async function personalNavigate(path,force=false){
  if(path&&location.pathname+location.search!==path)history.pushState(null,'',path)
+ disposePanel?.();disposePanel=null
  const version=++privateVersion
  if(force){privateCache=null;privateLoad=null}
  view=privatePath(location.pathname)
@@ -122,6 +126,16 @@ function renderPersonal(h){
   $('#private-result').innerHTML=requesting?'Investigation in progress…':lastAnswer
   return
  }
+ if(view===2||view===9){
+  main.innerHTML=page('<div id="live-panel"></div>')
+  const panel=$('#live-panel')
+  disposePanel=view===2?streetView(panel,L):watchSignals(panel,()=>accountAPI('personal-signals',{expectedAccount:privateContext.profile.accountId}),esc)
+  return
+ }
+ if(location.pathname==='/run-history'){
+  main.innerHTML='<section class="ws-page"><h1>Run history</h1>'+(personalRows.map(r=>'<details class="ws-list"><summary>'+esc(r.title)+' · '+esc(r.model)+'</summary>'+timeline(r.evidence.map(e=>[e.action,exact(e.at)+' · '+e.result]))+'<a class="ws-link" href="/reports?run='+r.id+'">Open report</a></details>').join('')||empty)+'</section>'
+  return
+ }
  if(view===11){main.innerHTML='<section class="signalViewport"><iframe src="/personal-graph/" title="Interactive 3D knowledge graph" allow="fullscreen"></iframe></section>';return}
  if([13,14,17].includes(view)){
   const id=new URLSearchParams(location.search).get('run')
@@ -137,7 +151,7 @@ function renderPersonal(h){
   paintPersonalCharts()
   return
  }
- if(view===9){main.innerHTML=page(personalLog());return}
+
  if(view===7||view===6){
   main.innerHTML=page('<article class="ws-list">'+(view===7?'Groq · '+(u.ready?'Configured':'Unavailable')+'<p>FedEx disabled. Shared MCP telemetry requires separate authorization.</p>':skillType==='skill'?'Attach a Markdown skill in the agent composer.':'Use Plugins in the composer to query your own investigation logs, traces and metrics.')+btn('nav:5','Open agent','MessageSquare')+'</article>')
   return
@@ -191,7 +205,7 @@ function personalClick(key,v){
  if(key==='account')return personalNavigate('/settings/profile')
  if(key==='expandAgents'){const toggle=$('[data-a=expandAgents]');menuOpen=!menuOpen;toggle.setAttribute('aria-expanded',String(menuOpen));$('.branches').hidden=!menuOpen;return}
  if(key==='fresh'){if(requesting)return notify('Investigation in progress.');draft='';clearReview();lastAnswer='';focusAgent='auto';return go(5)}
- if(key==='history')return go(13)
+ if(key==='history')return personalNavigate('/run-history')
  if(key==='usage')return go(12)
  if(key==='refresh')return personalNavigate(null,true)
  if(key==='kind'){skillType=v;return go(6)}
